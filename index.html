@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Emoji Rocket</title>
+<style>
+  html, body {
+    margin: 0;
+    height: 100%;
+    height: 100dvh;           /* mobile: the visible height, without browser bars */
+    overflow: hidden;
+    overscroll-behavior: none;
+    touch-action: none;       /* no scrolling, pinch-zoom or pull-to-refresh */
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #1b1b1b;
+    background-image: radial-gradient(#333 1.5px, transparent 1.5px);
+    background-size: 12px 12px;
+    font-family: system-ui, sans-serif;
+  }
+  /* Comics panel: black border, wrapped in a white border */
+  #frame {
+    background: #fff;
+    padding: clamp(6px, 1.5vmin, 12px);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+  }
+  #panel {
+    position: relative;
+    width: min(80vw, 120vh);
+    height: min(60vw, 75vh);
+    border: clamp(3px, 0.8vmin, 6px) solid #000;
+    overflow: hidden;
+    background: linear-gradient(to bottom, #3a9be8 0%, #74c0f5 45%, #b8e2ff 100%);
+  }
+  /* Prefer each system's own color emoji font (on Linux, Noto Color Emoji),
+     so the art matches the facing table chosen in the script */
+  .cloud, #hero {
+    font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji",
+                 "Android Emoji", "Samsung Color Emoji", sans-serif;
+  }
+  .cloud {
+    position: absolute;
+    left: 0;
+    top: 0;
+    line-height: 1;
+    user-select: none;
+    pointer-events: none;
+    will-change: transform;
+  }
+  #hero {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    font-size: 72px;
+    line-height: 1;
+    user-select: none;
+    pointer-events: none;
+    transform: translate(-50%, -50%);
+    z-index: 10;
+  }
+  /* Phones and tablets held upright: a taller panel, room below for controls */
+  @media (orientation: portrait) {
+    #panel {
+      width: 88vw;
+      height: min(118vw, 62vh);
+    }
+    body { align-items: flex-start; padding-top: max(4vh, env(safe-area-inset-top)); box-sizing: border-box; }
+  }
+
+  /* Touch controls: a joystick to steer (slide in any direction) and a brake.
+     Shown on touchscreens only. */
+  :root { --stick: clamp(110px, 30vmin, 150px); }
+  #touch { display: none; }
+  body.touch #touch { display: block; }
+  #stick, #brake {
+    position: fixed;
+    bottom: max(24px, env(safe-area-inset-bottom));
+    border: 4px solid #000;
+    box-shadow: 0 0 0 4px #fff, 0 6px 16px rgba(0, 0, 0, 0.5);
+    border-radius: 50%;
+    touch-action: none;
+    z-index: 20;
+  }
+  #stick {
+    left: max(24px, env(safe-area-inset-left));
+    width: var(--stick);
+    height: var(--stick);
+    background: rgba(255, 255, 255, 0.85);
+  }
+  #knob {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 42%;
+    height: 42%;
+    border: 4px solid #000;
+    border-radius: 50%;
+    background: #ffd400;
+    box-sizing: border-box;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+  }
+  #brake {
+    right: max(24px, env(safe-area-inset-right));
+    width: clamp(76px, 20vmin, 96px);
+    height: clamp(76px, 20vmin, 96px);
+    margin-bottom: 14px;
+    background: #fff;
+    font-size: clamp(32px, 9vmin, 44px);
+    line-height: 1;
+    padding: 0;
+    font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  }
+  #brake.on { background: #ffd400; }
+
+  /* Phones held upright: controls sit side by side below the panel,
+     centered in the space under it */
+  @media (orientation: portrait) {
+    body.touch {
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+    }
+    body.touch #touch {
+      display: flex;
+      flex: 1;
+      width: 100%;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(24px, 10vw, 56px);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    body.touch #stick,
+    body.touch #brake {
+      position: relative;
+      left: auto;
+      right: auto;
+      bottom: auto;
+      margin: 0;
+    }
+  }
+
+  /* Phones held sideways: controls stacked in the space beside the panel,
+     on whichever side the bottom of the phone is (the script sets the
+     column's position). The panel narrows if needed to leave room. */
+  @media (orientation: landscape) {
+    body.touch #panel {
+      width: min(80vw, 120vh, calc(100vw - 2 * (var(--stick) + 56px)));
+    }
+    body.touch #touch {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(16px, 6vh, 40px);
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      z-index: 20;
+    }
+    body.touch #stick,
+    body.touch #brake {
+      position: relative;
+      left: auto;
+      right: auto;
+      bottom: auto;
+      margin: 0;
+    }
+  }
+</style>
+</head>
+<body>
+<div id="frame">
+  <div id="panel">
+    <div id="hero">😎</div>
+  </div>
+</div>
+<div id="touch">
+  <div id="stick" aria-label="Steer"><div id="knob"></div></div>
+  <button id="brake" aria-label="Brake">✋</button>
+</div>
+<script>
+  const panel = document.getElementById('panel');
+  const hero = document.getElementById('hero');
+
+  // WASD + QEZC: S goes down, X brakes hard
+  const DIRS = {
+    w: [0, -1], a: [-1, 0], d: [1, 0], s: [0, 1],
+    q: [-1, -1], e: [1, -1], z: [-1, 1], c: [1, 1]
+  };
+  const held = {};        // key -> seconds held
+  let braking = false;
+
+  const BASE_ACCEL = 300;   // px/s² when a key is first pressed
+  const ACCEL_GROWTH = 1.5; // acceleration grows the longer the key is held
+  const MAX_ACCEL = 2000;
+  const MAX_SPEED = 1400;
+  const DRAG = 0.25;        // gentle coasting drag
+  const BRAKE = 8.0;        // X brake strength (rapid slowdown)
+
+  let vx = 0, vy = 0;
+
+  window.addEventListener('keydown', e => {
+    const k = e.key.toLowerCase();
+    if (k === 'x') { braking = true; e.preventDefault(); return; }
+    if (DIRS[k]) {
+      if (!(k in held)) held[k] = 0;
+      e.preventDefault();
+    }
+  });
+  window.addEventListener('keyup', e => {
+    const k = e.key.toLowerCase();
+    if (k === 'x') braking = false;
+    delete held[k];
+  });
+  window.addEventListener('blur', () => {
+    for (const k in held) delete held[k];
+    braking = false;
+    releaseStick();
+    setTouchBrake(false);
+  });
+
+  // ---- Touch controls ----
+  // Joystick: slide the yellow knob in any direction to fly that way; the
+  // farther you slide it, the stronger the push, and holding it accelerates
+  // like holding a key. The ✋ button brakes like X.
+  const stickEl = document.getElementById('stick');
+  const knob = document.getElementById('knob');
+  const brakeBtn = document.getElementById('brake');
+  const touchBox = document.getElementById('touch');
+  const frameEl = document.getElementById('frame');
+
+  // Which side of the screen the bottom of a sideways phone is on.
+  // Turned counterclockwise (screen angle 90) the bottom is on the right;
+  // turned clockwise (270, or -90 on older iPhones) it's on the left.
+  function phoneBottomSide() {
+    let a = screen.orientation && typeof screen.orientation.angle === 'number'
+      ? screen.orientation.angle
+      : (typeof window.orientation === 'number' ? window.orientation : 90);
+    a = ((a % 360) + 360) % 360;
+    return a === 270 ? 'left' : 'right';
+  }
+
+  // Sideways: put the controls column in the gap beside the panel,
+  // on the bottom-of-the-phone side. Upright: leave them to the CSS.
+  function placeControls() {
+    if (!document.body.classList.contains('touch')) return;
+    if (window.matchMedia('(orientation: landscape)').matches) {
+      const r = frameEl.getBoundingClientRect();
+      if (phoneBottomSide() === 'left') {
+        touchBox.style.left = '0px';
+        touchBox.style.width = Math.max(0, r.left) + 'px';
+      } else {
+        touchBox.style.left = r.right + 'px';
+        touchBox.style.width = Math.max(0, window.innerWidth - r.right) + 'px';
+      }
+    } else {
+      touchBox.style.left = touchBox.style.width = '';
+    }
+  }
+  window.addEventListener('resize', placeControls);
+  window.addEventListener('orientationchange', () => setTimeout(placeControls, 100));
+  if (screen.orientation && screen.orientation.addEventListener) {
+    screen.orientation.addEventListener('change', placeControls);
+  }
+  const stick = { x: 0, y: 0, held: 0, id: null };
+  let touchBraking = false;
+
+  if (window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0) {
+    document.body.classList.add('touch');
+  }
+  window.addEventListener('touchstart', () => {
+    document.body.classList.add('touch');
+    placeControls();
+  }, { once: true, passive: true });
+  placeControls();
+
+  function moveStick(e) {
+    const r = stickEl.getBoundingClientRect();
+    const radius = r.width / 2;
+    let dx = (e.clientX - (r.left + radius)) / radius;
+    let dy = (e.clientY - (r.top + radius)) / radius;
+    const len = Math.hypot(dx, dy);
+    if (len > 1) { dx /= len; dy /= len; }
+    stick.x = dx;
+    stick.y = dy;
+    const travel = radius * 0.58;
+    knob.style.transform = `translate(calc(-50% + ${dx * travel}px), calc(-50% + ${dy * travel}px))`;
+  }
+  function releaseStick() {
+    stick.x = stick.y = 0;
+    stick.held = 0;
+    stick.id = null;
+    knob.style.transform = 'translate(-50%, -50%)';
+  }
+  stickEl.addEventListener('pointerdown', e => {
+    stick.id = e.pointerId;
+    stickEl.setPointerCapture(e.pointerId);
+    moveStick(e);
+    e.preventDefault();
+  });
+  stickEl.addEventListener('pointermove', e => {
+    if (e.pointerId === stick.id) moveStick(e);
+  });
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    stickEl.addEventListener(ev, e => { if (e.pointerId === stick.id) releaseStick(); });
+  }
+
+  function setTouchBrake(on) {
+    touchBraking = on;
+    brakeBtn.classList.toggle('on', on);
+  }
+  brakeBtn.addEventListener('pointerdown', e => {
+    brakeBtn.setPointerCapture(e.pointerId);
+    setTouchBrake(true);
+    e.preventDefault();
+  });
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    brakeBtn.addEventListener(ev, () => setTouchBrake(false));
+  }
+  brakeBtn.addEventListener('contextmenu', e => e.preventDefault());
+  stickEl.addEventListener('contextmenu', e => e.preventDefault());
+
+  // Clouds
+  const clouds = [];
+  const CLOUD_COUNT = 4 + Math.floor(Math.random() * 3); // 4–6
+  const FAR_PANELS = 2;   // off-screen objects are kept until this many panels away
+  const MAX_OBJECTS = 60; // upper limit on everything in the sky, on- and off-screen
+
+  function panelSize() {
+    return { w: panel.clientWidth, h: panel.clientHeight };
+  }
+
+  // Everything (sizes, speeds, motions) is designed for a panel about 600 px
+  // tall; on smaller or larger screens it all scales by K.
+  function computeScale() {
+    const { w, h } = panelSize();
+    return Math.max(0.45, Math.min(1.4, Math.min(w, h) / 600));
+  }
+  let K = computeScale();
+  hero.style.fontSize = (72 * K) + 'px';
+
+  // When the window is resized or the phone is turned, rescale what's in the sky
+  function rescale() {
+    const k = computeScale();
+    if (Math.abs(k - K) < 0.001) return;
+    const ratio = k / K;
+    K = k;
+    hero.style.fontSize = (72 * K) + 'px';
+    for (const c of clouds) {
+      c.size *= ratio;
+      c.x *= ratio;
+      c.y *= ratio;
+      c.el.style.fontSize = c.size + 'px';
+    }
+  }
+
+  // Other things flying around the sky
+  const FLIERS = ['🦅', '🎈', '✈️', '🛸', '🚁', '🦋', '🐝', '🪂', '🕊️',
+                  '🦇', '🪰', '🦟', '🛩️', '🚀'];
+
+  // Typical on-screen size (px) of each flier, smallest to largest real object
+  const REAL_SIZE = {
+    '🦟': 16, '🪰': 18, '🐝': 24, '🦋': 32, '🦇': 40, '🕊️': 46, '🦅': 60,
+    '🎈': 52, '🪂': 90, '🚁': 110, '🛩️': 110, '🛸': 120, '🚀': 130, '✈️': 150
+  };
+
+  // Typical speed (px/s) of each roaming flier: insects slow, aircraft fast
+  // (🎈 and 🪂 drift separately)
+  const REAL_SPEED = {
+    '🦟': 30, '🦋': 35, '🪰': 45, '🐝': 50, '🦇': 70, '🕊️': 80, '🦅': 100,
+    '🚁': 160, '🛸': 200, '🛩️': 220, '✈️': 300, '🚀': 380
+  };
+
+  // Which way each emoji points, for each platform's emoji art
+  // (checked against each set's images, Dec 2026).
+  // 'left'/'right': mirrored to face its travel, tilted up or down a little.
+  // A number: the angle (degrees) its nose points; rotated fully to its travel.
+  // { nose: n }: nose at n degrees; mirrored when going left, then rotated fully.
+  // Not listed (🎈 🛸 🦋 🪂, and front-view bats): drawn as is.
+  const FACING_SETS = {
+    // macOS, iOS, iPadOS
+    apple: {
+      '🦅': 'left', '🚁': 'left', '🐝': 'left', '🕊️': 'left', '🦇': 'left', '🦟': 'left',
+      '🛩️': { nose: 40 }, '✈️': -45, '🚀': -45, '🪰': -90
+    },
+    // Google Noto: Android, ChromeOS, and most Linux systems
+    google: {
+      '🦅': 'left', '🚁': 'left', '🐝': 'left', '🕊️': 'left', '🦟': 'left', '🪰': 'left',
+      '🛩️': { nose: 35 }, '✈️': -45, '🚀': -45
+    },
+    // Windows 10 and 11
+    microsoft: {
+      '🦅': 'left', '🚁': 'left', '🐝': 'left', '🕊️': 'left', '🦟': 'left', '🦇': 'right',
+      '🛩️': -45, '✈️': -45, '🚀': -45, '🪰': -90
+    },
+    // Samsung phones and tablets
+    samsung: {
+      '🦅': 'left', '🚁': 'left', '🐝': 'left', '🕊️': 'left', '🦟': 'left', '🪰': 'left',
+      '🛩️': { nose: 35 }, '✈️': -45, '🚀': -45
+    }
+  };
+
+  // Work out which emoji set this browser draws with.
+  // Add ?emoji=apple|google|microsoft|samsung to the address to force one.
+  function detectEmojiSet() {
+    const forced = new URLSearchParams(location.search).get('emoji');
+    if (forced && FACING_SETS[forced]) return forced;
+    const ua = navigator.userAgent;
+    const platform = (navigator.userAgentData && navigator.userAgentData.platform) ||
+                     navigator.platform || '';
+    if (/iPhone|iPad|iPod|Macintosh|Mac OS X/i.test(ua) || /^Mac|^iP/i.test(platform)) return 'apple';
+    if (/Windows/i.test(ua) || /^Win/i.test(platform)) return 'microsoft';
+    if (/SamsungBrowser|SAMSUNG|\bSM-[A-Z0-9]|\bGT-[A-Z0-9]/i.test(ua)) return 'samsung';
+    return 'google'; // Android, ChromeOS, Linux, and anything unknown
+  }
+  let emojiSet = detectEmojiSet();
+  let FACING = FACING_SETS[emojiSet];
+
+  // Chrome on Android hides the phone model in its user agent; ask for it,
+  // and switch to Samsung's art if it's a Samsung device.
+  if (emojiSet === 'google' && navigator.userAgentData &&
+      navigator.userAgentData.getHighEntropyValues &&
+      !new URLSearchParams(location.search).get('emoji')) {
+    navigator.userAgentData.getHighEntropyValues(['model']).then(v => {
+      if (/^(SM-|GT-|SCH-|SGH-)/i.test(v.model || '')) {
+        emojiSet = 'samsung';
+        FACING = FACING_SETS.samsung;
+        for (const c of clouds) c.face = faceTransform(c);
+      }
+    }).catch(() => {});
+  }
+
+  // How each flier moves as it flies, layered on its course:
+  // an offset (x, y in px), a rotation (r, deg) and a squash (sx, sy).
+  // t = seconds since the page opened plus the object's own random phase.
+  const S = Math.sin;
+  const MOTION = {
+    // clouds: slowly swell and shrink, a little unevenly, like billowing
+    '☁️': t => {
+      const g = 1 + 0.12 * S(t * 0.3);
+      return { sx: g * (1 + 0.04 * S(t * 0.21 + 2)), sy: g * (1 + 0.04 * S(t * 0.17)) };
+    },
+    // Wing flapping is a quick squash: sy for side views, sx for views from
+    // above or the front (fly, butterfly).
+    // mosquito: irregular jitter, strong vibration, whirring wings
+    '🦟': t => ({ x: 6 * S(t * 9) + 4 * S(t * 23) + 2 * S(t * 71),
+                  y: 5 * S(t * 11 + 1) + 3 * S(t * 19) + 2 * S(t * 83),
+                  sy: 1 + 0.08 * S(t * 90) }),
+    // fly: irregular jitter, whirring wings
+    '🪰': t => ({ x: 7 * S(t * 7) + 4 * S(t * 17), y: 6 * S(t * 13 + 2) + 3 * S(t * 29),
+                  sx: 1 + 0.07 * S(t * 85) }),
+    // bee: gentle bob with a fast buzzing vibration, whirring wings
+    '🐝': t => ({ y: 4 * S(t * 3) + 1.5 * S(t * 55), x: 1.5 * S(t * 67), r: 2 * S(t * 3),
+                  sy: 1 + 0.06 * S(t * 80) }),
+    // butterfly: fluttery rises and dips, wings flapping
+    '🦋': t => ({ y: 14 * S(t * 2.2) + 5 * S(t * 5.3), x: 6 * S(t * 1.3),
+                  sx: 0.75 + 0.25 * Math.abs(S(t * 9)) }),
+    // bat: darting swoops, quick deep wingbeats
+    '🦇': t => ({ y: 12 * S(t * 3) + 6 * S(t * 7.7), x: 5 * S(t * 5.1), r: 8 * S(t * 3),
+                  sy: 1 + 0.18 * S(t * 30) }),
+    // dove: steady wingbeats; it lifts a little on each downstroke
+    '🕊️': t => ({ y: 6 * S(t * 3.5) - 2 * S(t * 22), sy: 1 + 0.14 * S(t * 22) }),
+    // eagle: slow soaring sway with banking; a few slow flaps, then a glide
+    '🦅': t => ({ y: 10 * S(t * 0.8), r: 7 * S(t * 0.8 + 1),
+                  sy: 1 + 0.12 * Math.max(0, S(t * 0.6)) ** 2 * S(t * 10) }),
+    // balloon: swaying on its string
+    '🎈': t => ({ x: 8 * S(t * 1.2), r: 6 * S(t * 1.2 + 0.5) }),
+    // parachute: pendulum swing
+    '🪂': t => ({ x: 12 * S(t * 1.4), r: 10 * S(t * 1.4) }),
+    // helicopter: hovering bob and small tilts
+    '🚁': t => ({ y: 3 * S(t * 2.5), r: 2 * S(t * 1.3) }),
+    // UFO: perfectly stable, no bob or wobble
+    '🛸': t => ({}),
+    // small plane: light turbulence
+    '🛩️': t => ({ y: 4 * S(t * 1.1) + 1.5 * S(t * 5), r: 2 * S(t * 1.1) }),
+    // airliner: smooth and steady
+    '✈️': t => ({ y: 2 * S(t * 0.6) }),
+    // rocket: engine vibration
+    '🚀': t => ({ x: 1.2 * S(t * 60), y: 1.2 * S(t * 47) })
+  };
+
+  function motionTransform(c, now) {
+    const m = MOTION[c.el.textContent];
+    if (!m) return '';
+    const o = m(now / 1000 + c.phase);
+    return ` translate(${((o.x || 0) * K).toFixed(1)}px, ${((o.y || 0) * K).toFixed(1)}px)` +
+           ` rotate(${(o.r || 0).toFixed(1)}deg)` +
+           ` scale(${(o.sx || 1).toFixed(3)}, ${(o.sy || 1).toFixed(3)})`;
+  }
+
+  // Animals drawn side-on keep close to their usual upright pose: only a
+  // slight tilt. (Where the fly is drawn from above, it turns fully instead.)
+  const ANIMALS = new Set(['🦅', '🐝', '🕊️', '🦇', '🦟', '🪰']);
+  const ANIMAL_TILT = 8;  // max degrees an animal leans toward its travel
+  const MACHINE_TILT = 30;
+
+  // UFOs fade out, stay invisible a moment, then fade back in, every so often.
+  // Each cycle: visible, 1 s fade out, 2 s gone, 1 s fade in.
+  const UFO_FADE = 1, UFO_GONE = 2;
+  function ufoVisibility(c, now) {
+    const t = (now / 1000 + c.phase) % c.cloak;
+    const shown = c.cloak - 2 * UFO_FADE - UFO_GONE;
+    if (t < shown) return 1;
+    if (t < shown + UFO_FADE) return 1 - (t - shown) / UFO_FADE;
+    if (t < shown + UFO_FADE + UFO_GONE) return 0;
+    return (t - shown - UFO_FADE - UFO_GONE) / UFO_FADE;
+  }
+
+  function faceTransform(c) {
+    const e = c.el.textContent;
+    const f = FACING[e];
+    if (f === undefined || (c.ownVx === 0 && c.ownVy === 0)) return '';
+    const maxTilt = ANIMALS.has(e) ? ANIMAL_TILT : MACHINE_TILT;
+    if (typeof f === 'number') {
+      let deg = Math.atan2(c.ownVy, c.ownVx) * 180 / Math.PI - f;
+      deg = ((deg + 540) % 360) - 180;  // shortest turn
+      return ` rotate(${deg.toFixed(1)}deg)`;
+    }
+    const goingRight = c.ownVx > 0;
+    if (typeof f === 'object') {
+      const heading = Math.atan2(c.ownVy, Math.abs(c.ownVx)) * 180 / Math.PI; // -90..90
+      const deg = heading - f.nose;
+      return goingRight ? ` rotate(${deg.toFixed(1)}deg)`
+                        : ` rotate(${(-deg).toFixed(1)}deg) scaleX(-1)`;
+    }
+    const tilt = Math.max(-maxTilt, Math.min(maxTilt,
+      Math.atan2(c.ownVy, Math.abs(c.ownVx)) * 180 / Math.PI));
+    const flip = (f === 'left') === goingRight ? ' scaleX(-1)' : '';
+    return ` rotate(${(goingRight ? tilt : -tilt).toFixed(1)}deg)${flip}`;
+  }
+  const FLIER_COUNT = 2 + Math.floor(Math.random() * 2); // 2–3
+  const WIND = Math.random() < 0.5 ? -1 : 1;             // clouds drift left or right
+
+  function makeCloud(kind = 'cloud') {
+    const el = document.createElement('div');
+    el.className = 'cloud';
+    panel.insertBefore(el, hero);
+    const c = { el, kind, x: 0, y: 0, size: 0, depth: 1, ownVx: 0, ownVy: 0 };
+    styleCloud(c);
+    return c;
+  }
+
+  function styleCloud(c) {
+    if (c.kind === 'cloud') {
+      c.el.textContent = '☁️';
+      c.size = 40 + Math.random() * 120;        // 40–160px
+      c.depth = 0.35 + (c.size - 40) / 120 * 0.9; // bigger = closer = faster
+    } else {
+      // Size follows the real object (compressed so insects stay visible),
+      // then varies with distance: nearer = bigger and faster
+      c.el.textContent = FLIERS[Math.floor(Math.random() * FLIERS.length)];
+      const near = Math.random();                 // 0 = far, 1 = near
+      c.size = REAL_SIZE[c.el.textContent] * (0.7 + near * 0.6);
+      c.depth = 0.35 + near * 0.9;
+    }
+    // Everything travels on its own: clouds drift, balloons rise,
+    // parachutes sink, the rest roam
+    c.ownVx = c.ownVy = 0;
+    if (c.kind === 'cloud') {
+      // Clouds drift slowly with the wind; nearer (bigger) ones look faster
+      c.ownVx = WIND * (10 + Math.random() * 15) * c.depth;
+      c.ownVy = (Math.random() - 0.5) * 6;
+    } else {
+      const e = c.el.textContent;
+      if (e === '🎈') {
+        c.ownVx = (Math.random() - 0.5) * 40;
+        c.ownVy = -(30 + Math.random() * 50);
+      } else if (e === '🪂') {
+        c.ownVx = (Math.random() - 0.5) * 40;
+        c.ownVy = 30 + Math.random() * 50;
+      } else {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = REAL_SPEED[e] * (0.8 + Math.random() * 0.4);
+        c.ownVx = Math.cos(ang) * spd;
+        c.ownVy = Math.sin(ang) * spd * 0.5;   // mostly sideways
+      }
+    }
+    c.face = faceTransform(c);
+    c.phase = Math.random() * 100; // so no two move in step
+    c.big = c.kind === 'cloud' && c.size > 110;
+    c.size *= K;                 // scale to the screen
+    c.el.style.fontSize = c.size + 'px';
+    c.opacity = 0.75 + c.depth * 0.2;
+    c.el.style.opacity = c.opacity.toFixed(2);
+    c.cloak = 8 + Math.random() * 6; // UFOs: seconds between vanishings
+    // the nearest pass in front of the hero
+    c.el.style.zIndex = (c.kind === 'cloud' ? c.big : c.depth > 1.05) ? 11 : 1;
+  }
+
+  // Place an object just outside the edge it will drift in from,
+  // given the hero's motion and its own
+  function respawn(c) {
+    styleCloud(c);
+    const { w, h } = panelSize();
+    const s = c.size * 1.3;
+    const rvx = c.ownVx - vx * c.depth, rvy = c.ownVy - vy * c.depth;
+    const ax = Math.abs(rvx), ay = Math.abs(rvy);
+    const horizontal = Math.random() < ax / (ax + ay || 1);
+    if (horizontal) {
+      c.x = rvx < 0 ? w + 5 : -s - 5;
+      c.y = Math.random() * (h + s) - s;
+    } else {
+      c.y = rvy < 0 ? h + 5 : -s - 5;
+      c.x = Math.random() * (w + s) - s;
+    }
+  }
+
+  for (let i = 0; i < CLOUD_COUNT + FLIER_COUNT; i++) {
+    const c = makeCloud(i < CLOUD_COUNT ? 'cloud' : 'flier');
+    const { w, h } = panelSize();
+    c.x = Math.random() * (w - c.size);
+    c.y = Math.random() * (h - c.size);
+    clouds.push(c);
+  }
+
+  // Sky palettes (top, middle, bottom), blended from one to the next
+  const SKIES = [
+    ['#3a9be8', '#74c0f5', '#b8e2ff'], // bright day
+    ['#5b86d6', '#9fb7ef', '#f3c9d9'], // pink haze
+    ['#6a7fd0', '#c39ad8', '#ffc9a3'], // sunset glow
+    ['#4f8fd8', '#a7c9f0', '#fff0c4'], // golden morning
+    ['#2f86d0', '#5fb6ea', '#c9f0ff']  // clear blue
+  ];
+  const SKY_SECONDS = 25; // time to blend from one palette to the next
+
+  function hexToRgb(h) {
+    const n = parseInt(h.slice(1), 16);
+    return [n >> 16, (n >> 8) & 255, n & 255];
+  }
+  const SKY_RGB = SKIES.map(p => p.map(hexToRgb));
+
+  function updateSky(now) {
+    const t = now / 1000 / SKY_SECONDS;
+    const i = Math.floor(t) % SKY_RGB.length;
+    const j = (i + 1) % SKY_RGB.length;
+    const f = t - Math.floor(t);
+    const s = f * f * (3 - 2 * f); // ease in and out
+    const cols = SKY_RGB[i].map((a, k) => {
+      const b = SKY_RGB[j][k];
+      return `rgb(${a.map((v, m) => Math.round(v + (b[m] - v) * s)).join(',')})`;
+    });
+    panel.style.background =
+      `linear-gradient(to bottom, ${cols[0]} 0%, ${cols[1]} 45%, ${cols[2]} 100%)`;
+  }
+
+  // Make room by removing whatever is farthest from the panel's centre
+  function dropFarthest(w, h) {
+    let best = -1, bestD = -1;
+    clouds.forEach((c, i) => {
+      const d = Math.hypot(c.x + c.size / 2 - w / 2, c.y + c.size / 2 - h / 2);
+      if (d > bestD) { bestD = d; best = i; }
+    });
+    if (best >= 0) { clouds[best].el.remove(); clouds.splice(best, 1); }
+  }
+
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min((now - last) / 1000, 0.05);
+    last = now;
+
+    // Thrust from held keys
+    for (const k in held) {
+      held[k] += dt;
+      const accel = Math.min(BASE_ACCEL * (1 + held[k] * ACCEL_GROWTH) ** 2, MAX_ACCEL);
+      let [dx, dy] = DIRS[k];
+      const len = Math.hypot(dx, dy);
+      vx += dx / len * accel * dt;
+      vy += dy / len * accel * dt;
+    }
+
+    // Thrust from the touch joystick, in the direction it's pushed,
+    // stronger the farther it's pushed
+    const push = Math.hypot(stick.x, stick.y);
+    if (push > 0.15) {
+      stick.held += dt;
+      const accel = Math.min(BASE_ACCEL * (1 + stick.held * ACCEL_GROWTH) ** 2, MAX_ACCEL) * push;
+      vx += stick.x / push * accel * dt;
+      vy += stick.y / push * accel * dt;
+    } else {
+      stick.held = 0;
+    }
+
+    const damp = Math.exp(-(braking || touchBraking ? BRAKE : DRAG) * dt);
+    vx *= damp;
+    vy *= damp;
+
+    const speed = Math.hypot(vx, vy);
+    if (speed > MAX_SPEED) { vx *= MAX_SPEED / speed; vy *= MAX_SPEED / speed; }
+    if (speed < 1 && Object.keys(held).length === 0 && push <= 0.15) { vx = 0; vy = 0; }
+
+    rescale();
+
+    // Move the world opposite to the hero's motion
+    // Objects that leave the panel keep flying off-screen, so you can chase
+    // them; they are only dropped once they're far away.
+    const { w, h } = panelSize();
+    const far = Math.max(w, h) * FAR_PANELS;
+    const near = { cloud: 0, flier: 0 };
+    for (let i = clouds.length - 1; i >= 0; i--) {
+      const c = clouds[i];
+      c.x += (c.ownVx - vx * c.depth) * dt * K;
+      c.y += (c.ownVy - vy * c.depth) * dt * K;
+      const s = c.size * 1.3;
+      if (c.x > w + far || c.x < -s - far || c.y > h + far || c.y < -s - far) {
+        c.el.remove();
+        clouds.splice(i, 1);
+        continue;
+      }
+      // on screen or just about to enter
+      if (c.x < w + 20 && c.x > -s - 20 && c.y < h + 20 && c.y > -s - 20) near[c.kind]++;
+      c.el.style.transform = `translate(${c.x}px, ${c.y}px)${motionTransform(c, now)}${c.face}`;
+      if (c.el.textContent === '🛸') c.el.style.opacity = (c.opacity * ufoVisibility(c, now)).toFixed(2);
+    }
+
+    // Keep the sky full: bring in new ones at the edge you're heading toward
+    const want = { cloud: CLOUD_COUNT, flier: FLIER_COUNT };
+    for (const kind of ['cloud', 'flier']) {
+      for (let n = near[kind]; n < want[kind]; n++) {
+        if (clouds.length >= MAX_OBJECTS) dropFarthest(w, h);
+        const c = makeCloud(kind);
+        respawn(c);
+        c.el.style.transform = `translate(${c.x}px, ${c.y}px)${c.face}`;
+        clouds.push(c);
+      }
+    }
+
+    updateSky(now);
+
+    // Lean into the motion
+    const tilt = Math.max(-25, Math.min(25, vx * 0.03));
+    hero.style.transform = `translate(-50%, -50%) rotate(${tilt}deg)`;
+
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+</script>
+</body>
+</html>
