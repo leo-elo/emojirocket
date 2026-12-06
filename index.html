@@ -1019,6 +1019,7 @@
   const RIDES = new Set(['☄️', METEOR]);
   const LAND_TIME = 3;          // seconds of orbiting before touching down
   let mount = null, mountEl = null;
+  let rideUfo = false;          // riding or landed with UFO powers
 
   function mountOn(c, how) {
     mount = { emoji: c.el.textContent, kind: c.kind, wsize: c.size / K, tint: c.el.style.filter,
@@ -1026,13 +1027,16 @@
               home: c.kind === 'home', name: c.name, ball: c.ball || 0.42 };
     if (c.fixed) { mount.src = c; c.mounted = true; }    // the solar system stays put
     else c.el.remove();
+    // UFO powers carry through comet and meteor rides and planet landings
+    // (and from one to the next)
+    rideUfo = mode === 'ufo' || (mode === 'ride' && rideUfo);
     heroForm = mount.emoji;
     mode = how;
     gearEl.className = '';
     gearEl.innerHTML = `<div class="g mount">${mount.emoji}</div>`;
     mountEl = gearEl.firstChild;
     mountEl.style.filter = mount.tint;
-    faceEl.textContent = '😎';
+    faceEl.textContent = rideUfo ? '🤩' : '😎';
     actionBtn.textContent = ACTION_ICON[mode];
   }
 
@@ -1084,12 +1088,28 @@
     for (const c of clouds) c.x -= dx;
   }
 
+  // Rocket and UFO steering: rotate and thrust.
+  // Keys: left/right turn the nose, the action (or up) thrusts.
+  // Touch: the nose turns toward wherever the joystick points; the action
+  // button thrusts.
+  function steerShip(ix, iy, action, push, dt) {
+    if (push > 0.15) {
+      const target = Math.atan2(stick.y, stick.x) * 180 / Math.PI;
+      const diff = ((target - rocketH) % 360 + 540) % 360 - 180;     // shortest turn
+      rocketH += Math.max(-300 * dt, Math.min(300 * dt, diff));
+      return action;
+    }
+    rocketH += ix * 220 * dt;
+    return action || iy < -0.5;
+  }
+
   function takeOff(now) {
     const fromPlanet = mode === 'planet';
     const heading = Math.atan2(vy, vx) * 180 / Math.PI;
     const land = fromPlanet ? mount.land : 0;
     dismount(now);
-    takeForm('🚀');
+    // with UFO powers, a ride or a landing keeps them; otherwise a rocket
+    takeForm(rideUfo ? '🛸' : '🚀');
     if (fromPlanet) {
       // lift off straight out from where it stood
       rocketH = land * 180 / Math.PI;
@@ -1643,8 +1663,7 @@
       // Spacewar-style: no gravity and no drag. Left/right turn the nose;
       // the action (or up) fires the engine along the nose. Momentum keeps
       // it drifting until you turn and burn the other way.
-      rocketH += ix * 220 * dt;
-      const thrust = action || iy < -0.5;
+      const thrust = steerShip(ix, iy, action, push, dt);
       if (thrust) {
         const a = rocketH * Math.PI / 180;
         vx += Math.cos(a) * 1800 * dt;
@@ -1695,8 +1714,7 @@
     } else if (mode === 'ufo') {
       // Flies like the rocket (turn, thrust, no gravity, no drag), but the
       // thrust puffs out blue rings behind instead of fire
-      rocketH += ix * 220 * dt;
-      const thrust = action || iy < -0.5;
+      const thrust = steerShip(ix, iy, action, push, dt);
       const a = rocketH * Math.PI / 180;
       if (thrust) {
         vx += Math.cos(a) * 1800 * dt;
