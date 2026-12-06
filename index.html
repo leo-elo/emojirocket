@@ -26,17 +26,26 @@
     background-size: 12px 12px;
     font-family: system-ui, sans-serif;
   }
-  /* Comics panel: black border, wrapped in a white border */
+  /* Comics panel with rounded corners, inside a white cloud border with a
+     black outline (the cloud is an SVG drawn by the script to fit) */
   #frame {
-    background: #fff;
-    padding: clamp(6px, 1.5vmin, 12px);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+    position: relative;
+    padding: clamp(14px, 3vmin, 26px);
+  }
+  #cloudframe {
+    position: absolute;
+    z-index: 0;
+    overflow: visible;
+    pointer-events: none;
+    filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.55));
   }
   #panel {
     position: relative;
+    z-index: 1;
     width: min(80vw, 120vh);
     height: min(60vw, 75vh);
     border: clamp(3px, 0.8vmin, 6px) solid #000;
+    border-radius: clamp(18px, 4vmin, 36px);
     overflow: hidden;
     background: linear-gradient(to bottom, #3a9be8 0%, #74c0f5 45%, #b8e2ff 100%);
   }
@@ -55,6 +64,58 @@
     pointer-events: none;
     will-change: transform;
   }
+  /* Darkening toward space at the highest altitudes */
+  #space {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to bottom, #03050f, #151040 70%, #2a1d5c);
+    opacity: 0;
+    z-index: 0;
+    pointer-events: none;
+  }
+  /* The ground: grass on top of earth, with a comic outline */
+  #ground {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 0;
+    border-top: 4px solid #000;
+    background: linear-gradient(to bottom, #56bd48 0, #56bd48 18px, #3f9a35 18px,
+                                #3f9a35 26px, #8b5a2b 26px, #6e4520 100%);
+    pointer-events: none;
+  }
+  #ground::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 18px;
+    background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.16) 0 4px,
+                                          transparent 4px 46px);
+    background-position-x: var(--gx, 0px);
+  }
+  /* Ground decorations: plants on the surface, worms and beetles in the soil.
+     Scenery only: they sit behind the hero and never block it. */
+  #decor {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 0;
+    height: 0;
+    z-index: 1;
+    pointer-events: none;
+    font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji",
+                 "Android Emoji", "Samsung Color Emoji", sans-serif;
+  }
+  #decor .d { position: absolute; line-height: 1; }
+  #decor .plant { transform-origin: 50% 100%; animation: breeze 3.2s ease-in-out infinite alternate; }
+  #decor .worm { transform-origin: 50% 100%; animation: wiggle 1.3s ease-in-out infinite alternate; }
+  #decor .beetle { animation: scuttle 2.4s ease-in-out infinite alternate; }
+  @keyframes breeze { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+  @keyframes wiggle { from { transform: scaleX(1); } to { transform: scaleX(0.78) translateX(0.08em); } }
+  @keyframes scuttle { from { transform: translateX(-0.15em); } to { transform: translateX(0.15em); } }
   #hero {
     position: absolute;
     left: 50%;
@@ -66,6 +127,224 @@
     transform: translate(-50%, -50%);
     z-index: 10;
   }
+  /* Small status bubble (the parachute's updraft timer) */
+  /* In space: a marker at the panel's edge for each body of the solar
+     system that's out of sight, pointing to it (Earth's is bolder) */
+  .mark {
+    position: absolute; left: 0; top: 0; z-index: 12; display: none;
+    width: 1.5em; height: 1.5em; margin: -0.75em 0 0 -0.75em;
+    font-size: 17px; line-height: 1.5em; text-align: center;
+    background: #fff; border: 2px solid #000; border-radius: 50%;
+    pointer-events: none;
+    font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  }
+  .mark.home { font-size: 22px; border-width: 3px; z-index: 13; }
+  .mark .ico { display: inline-block; }
+  .mark .arr {
+    position: absolute; left: 50%; top: 50%; font-size: 0.7em; line-height: 1; color: #000;
+    font-family: system-ui, sans-serif;
+  }
+  #hud {
+    position: absolute;
+    left: 10px;
+    top: 8px;
+    z-index: 12;
+    display: none;
+    padding: 2px 10px;
+    background: #fff;
+    border: 3px solid #000;
+    border-radius: 12px;
+    font: bold 16px system-ui, sans-serif;
+    font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", system-ui, sans-serif;
+  }
+
+  /* ---- Parts the hero picks up from what it collides with ----
+     Sizes are in em, so they scale with the hero. */
+  #face { position: relative; z-index: 1; display: inline-block; }
+  #face.morph { animation: morph 0.35s ease-out; }
+  @keyframes morph { 0% { transform: scale(1.45); } 60% { transform: scale(0.9); } 100% { transform: scale(1); } }
+  #gear { position: absolute; left: 0; top: 0; width: 100%; height: 100%; --flap: 0.06s; }
+  #gear .g { position: absolute; line-height: 1; }
+  #gear .front { z-index: 2; }
+
+  /* wings: a left wing, and the same wing mirrored on the right; they only
+     flap while the action button is held (#gear.flapping), else they glide */
+  /* Wings sit low, at the sides of the face, with their roots hidden behind
+     it; .w is the main (fore)wing, .w2 a hindwing for bees and butterflies */
+  .wpair .side { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+  .wpair .side.r { transform: scaleX(-1); }
+  .wpair .w, .wpair .w2 { position: absolute; transform-origin: 100% 50%; transform: rotate(-8deg); }
+  .wpair .w2 { display: none; }
+
+  /* Insect wings: clear membranes with veins */
+  .veined { filter: drop-shadow(0 0 0.018em rgba(0, 0, 0, 0.8)); }
+  /* housefly: one pair of long smoky ovals, swept back */
+  .fly .w {
+    width: 0.78em; height: 0.34em; right: 0.15em; top: -0.26em;
+    border-radius: 55% 45% 45% 55% / 60% 50% 50% 40%;
+    background: repeating-linear-gradient(100deg, rgba(40, 45, 60, 0.45) 0 0.015em, transparent 0.015em 0.11em),
+                linear-gradient(160deg, rgba(150, 165, 185, 0.7), rgba(215, 225, 235, 0.5));
+  }
+  /* mosquito: very long, narrow, pale, with a scaly dark edge */
+  .mosq .w {
+    width: 0.95em; height: 0.17em; right: 0.15em; top: -0.16em;
+    border-radius: 50%;
+    background: linear-gradient(rgba(235, 238, 245, 0.75), rgba(200, 205, 215, 0.6));
+    box-shadow: inset 0 0 0 0.02em rgba(70, 70, 80, 0.7);
+  }
+  /* bee: a big forewing and a small hindwing, clear with amber-brown veins */
+  .bee .w, .bee .w2 {
+    background: repeating-linear-gradient(80deg, rgba(120, 75, 15, 0.45) 0 0.015em, transparent 0.015em 0.1em),
+                rgba(225, 238, 250, 0.55);
+  }
+  .bee .w { width: 0.66em; height: 0.3em; right: 0.15em; top: -0.3em; border-radius: 60% 40% 40% 60% / 60% 55% 45% 40%; }
+  .bee .w2 { display: block; width: 0.44em; height: 0.21em; right: 0.16em; top: -0.03em; border-radius: 55% 45% 45% 55%; }
+  /* butterfly (monarch): orange forewing and hindwing, black edges, white spots */
+  .bfly .w, .bfly .w2 {
+    box-sizing: border-box;
+    border: 0.045em solid #1a1a1a;
+    background: radial-gradient(circle at 14% 28%, #fff 0 0.035em, transparent 0.04em),
+                radial-gradient(circle at 24% 14%, #fff 0 0.03em, transparent 0.035em),
+                radial-gradient(circle at 10% 50%, #fff 0 0.03em, transparent 0.035em),
+                linear-gradient(135deg, #ffa32b, #e8590c);
+  }
+  .bfly .w { width: 0.95em; height: 0.7em; right: 0.1em; top: -0.62em;
+             border-radius: 75% 25% 20% 65% / 70% 30% 35% 45%; }
+  .bfly .w2 { display: block; width: 0.68em; height: 0.55em; right: 0.12em; top: -0.02em;
+              border-radius: 60% 25% 35% 70% / 45% 25% 60% 65%; }
+
+  /* Birds and bats */
+  .feathered { filter: drop-shadow(0 0 0.025em rgba(0, 0, 0, 0.65)); }
+  /* dove: white, rows of feathers, soft pointed tips */
+  .dove .w {
+    width: 1.05em; height: 0.55em; right: 0.15em; top: -0.32em;
+    clip-path: polygon(100% 25%, 70% 5%, 40% 0%, 12% 8%, 0% 22%, 14% 36%, 3% 50%, 19% 60%,
+                       9% 76%, 30% 80%, 25% 97%, 50% 88%, 75% 80%, 100% 72%);
+    background: repeating-linear-gradient(100deg, rgba(0, 0, 0, 0.09) 0 0.02em, transparent 0.02em 0.14em),
+                linear-gradient(#ffffff, #dde1e7);
+  }
+  /* eagle: broad and dark brown, with spread "finger" feathers at the tip */
+  .eagle .w {
+    width: 1.2em; height: 0.6em; right: 0.15em; top: -0.33em;
+    clip-path: polygon(100% 18%, 62% 0%, 30% 4%, 0% 8%, 13% 20%, 0% 28%, 14% 38%, 2% 48%,
+                       16% 57%, 6% 67%, 25% 73%, 40% 92%, 62% 86%, 100% 72%);
+    background: repeating-linear-gradient(100deg, rgba(0, 0, 0, 0.2) 0 0.02em, transparent 0.02em 0.15em),
+                linear-gradient(#6b4523, #2f1c0c);
+  }
+  /* bat: a dark skin membrane stretched between finger bones, scalloped edge */
+  .bat .w {
+    width: 0.98em; height: 0.56em; right: 0.15em; top: -0.3em;
+    clip-path: polygon(100% 25%, 65% 0%, 35% 12%, 0% 0%, 12% 55%, 26% 42%, 36% 78%, 52% 58%,
+                       66% 92%, 80% 68%, 100% 75%);
+    background: linear-gradient(115deg, transparent 47%, rgba(20, 12, 18, 0.7) 48% 50%, transparent 51%),
+                linear-gradient(80deg, transparent 47%, rgba(20, 12, 18, 0.7) 48% 50%, transparent 51%),
+                linear-gradient(#4a3946, #2c2029);
+  }
+
+  /* Flapping, only while the action button is held */
+  #gear.flapping .fly .w, #gear.flapping .mosq .w,
+  #gear.flapping .bee .w, #gear.flapping .bee .w2 {
+    animation: whirr var(--flap) linear infinite alternate;
+  }
+  #gear.flapping .bfly .w, #gear.flapping .bfly .w2 {
+    animation: bflap var(--flap) ease-in-out infinite alternate;
+  }
+  #gear.flapping .dove .w, #gear.flapping .eagle .w, #gear.flapping .bat .w {
+    animation: flap var(--flap) ease-in-out infinite alternate;
+  }
+  @keyframes whirr { from { transform: rotate(22deg); } to { transform: rotate(-24deg); } }
+  @keyframes bflap { from { transform: rotate(-8deg) scaleX(1); } to { transform: rotate(-8deg) scaleX(0.25); } }
+  @keyframes flap { from { transform: rotate(30deg); } to { transform: rotate(-25deg); } }
+
+  /* helicopter rotor */
+  .mast { left: 50%; top: -0.12em; width: 0.07em; height: 0.2em; margin-left: -0.035em; background: #333; }
+  .rotor {
+    left: 50%; top: -0.16em; width: 2.4em; height: 0.08em; margin-left: -1.2em;
+    background: #2b2b2b; border-radius: 0.04em;
+    animation: rotor 0.12s linear infinite;
+  }
+  @keyframes rotor { 0%, 100% { transform: scaleX(1); } 50% { transform: scaleX(0.1); } }
+
+  /* plane wings, jutting out to the sides from behind */
+  .planew {
+    left: 50%; top: 58%; width: 2.4em; height: 0.2em; transform: translate(-50%, -50%);
+    background: linear-gradient(#e64545, #b82f2f); border-radius: 0.1em;
+    box-shadow: 0 0 0 0.025em rgba(0, 0, 0, 0.5);
+  }
+  .jetw {
+    left: 50%; top: 60%; width: 2.8em; height: 0.18em; transform: translate(-50%, -50%);
+    background: linear-gradient(#eef2f6, #a9b3bf); border-radius: 0.09em;
+    box-shadow: 0 0 0 0.025em rgba(0, 0, 0, 0.45);
+  }
+  .eng { top: 66%; width: 0.32em; height: 0.17em; border-radius: 0.085em; background: #7d8896; }
+  .eng.l { left: calc(50% - 1em); }
+  .eng.r { left: calc(50% + 0.68em); }
+
+  /* a bunch of balloons tethered above and behind */
+  .tether {
+    position: absolute; left: 50%; top: 0.08em; width: 0; height: 0;
+    transform: rotate(var(--a));
+    animation: tsway 2.6s ease-in-out infinite alternate;
+  }
+  @keyframes tsway {
+    from { transform: rotate(calc(var(--a) - 6deg)); }
+    to { transform: rotate(calc(var(--a) + 6deg)); }
+  }
+  .tether .string { position: absolute; left: -0.015em; width: 0.03em; background: rgba(50, 50, 50, 0.8); }
+  .tether .bb { position: absolute; left: -0.42em; font-size: 0.8em; line-height: 1; }
+
+  /* parachute canopy and cords */
+  .canopy {
+    left: 50%; top: -1.35em; width: 1.9em; height: 0.75em; margin-left: -0.95em;
+    border-radius: 0.95em 0.95em 0.1em 0.1em / 0.75em 0.75em 0.1em 0.1em;
+    background: repeating-linear-gradient(90deg, #e84a3c 0 0.32em, #fff4d6 0.32em 0.64em);
+    box-shadow: 0 0 0 0.03em rgba(0, 0, 0, 0.45);
+  }
+  .cord { top: -0.62em; width: 0.03em; height: 1.48em; background: #555; transform-origin: 50% 0; }
+  /* from the canopy's edges down to one point behind the face */
+  .cord.l { left: calc(50% - 0.9em); transform: rotate(-37.6deg); }
+  .cord.r { left: calc(50% + 0.9em); transform: rotate(37.6deg); }
+
+  /* satellite: two solar panels on a boom, standing still (they don't flap) */
+  .boom { left: calc(50% - 1em); top: 50%; width: 2em; height: 0.06em; margin-top: -0.03em; background: #9aa3ad; }
+  .spanel {
+    top: 50%; width: 0.85em; height: 0.42em; margin-top: -0.21em;
+    background:
+      linear-gradient(90deg, rgba(255, 255, 255, 0.35) 0.02em, transparent 0.02em) 0 0 / 0.17em 100%,
+      linear-gradient(rgba(255, 255, 255, 0.35) 0.02em, transparent 0.02em) 0 0 / 100% 0.14em,
+      linear-gradient(135deg, #2a63c9, #12357a);
+    box-shadow: 0 0 0 0.03em #c9ced6, 0 0 0 0.055em rgba(0, 0, 0, 0.6);
+  }
+  .spanel.l { left: calc(50% - 1.65em); }
+  .spanel.r { left: calc(50% + 0.8em); }
+
+  /* a comet, meteor or planet the hero rides on (placed each frame by the script) */
+  .mount { left: 50%; top: 50%; line-height: 1; }
+
+  /* UFO power: blue rings puffed out behind, shrinking as they fade */
+  .ring {
+    position: absolute; left: 0; top: 0; width: 0.5em; height: 0.5em; margin: -0.25em 0 0 -0.25em;
+    border: 0.05em solid #49b6ff; border-radius: 50%; box-sizing: border-box;
+    box-shadow: 0 0 0.12em #49b6ff, inset 0 0 0.08em #49b6ff;
+    pointer-events: none; z-index: 9; will-change: transform, opacity;
+  }
+
+  /* rocket: fins, and a flame that only burns while thrusting */
+  .fin { top: 0.55em; width: 0.32em; height: 0.42em; background: #d6342b;
+         box-shadow: 0 0 0 0.025em rgba(0, 0, 0, 0.5); }
+  .fin.l { left: calc(50% - 0.62em); clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+  .fin.r { left: calc(50% + 0.3em); clip-path: polygon(0 0, 100% 100%, 0 100%); }
+  .flamebox { left: 50%; top: 50%; width: 0; height: 0; display: none; }
+  #gear.thrusting .flamebox { display: block; }
+  .flame {
+    position: absolute; left: 0; top: 0.45em; font-size: 0.85em; line-height: 1;
+    animation: flick 0.08s linear infinite alternate;
+  }
+  @keyframes flick {
+    from { transform: translateX(-50%) rotate(180deg) scale(1, 1); }
+    to { transform: translateX(-50%) rotate(180deg) scale(1.15, 1.35); }
+  }
+
   /* Phones and tablets held upright: a taller panel, room below for controls */
   @media (orientation: portrait) {
     #panel {
@@ -75,12 +354,12 @@
     body { align-items: flex-start; padding-top: max(4vh, env(safe-area-inset-top)); box-sizing: border-box; }
   }
 
-  /* Touch controls: a joystick to steer (slide in any direction) and a brake.
-     Shown on touchscreens only. */
+  /* Touch controls: a joystick to steer (slide in any direction) and the
+     action button (jump, flap, throttle…). Shown on touchscreens only. */
   :root { --stick: clamp(110px, 30vmin, 150px); }
   #touch { display: none; }
   body.touch #touch { display: block; }
-  #stick, #brake {
+  #stick, #action {
     position: fixed;
     bottom: max(24px, env(safe-area-inset-bottom));
     border: 4px solid #000;
@@ -108,18 +387,20 @@
     transform: translate(-50%, -50%);
     pointer-events: none;
   }
-  #brake {
+  #action {
     right: max(24px, env(safe-area-inset-right));
     width: clamp(76px, 20vmin, 96px);
     height: clamp(76px, 20vmin, 96px);
     margin-bottom: 14px;
     background: #fff;
+    color: #000;
     font-size: clamp(32px, 9vmin, 44px);
     line-height: 1;
     padding: 0;
     font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
   }
-  #brake.on { background: #ffd400; }
+  #action.on { background: #ffd400; }
+  #action.cool { opacity: 0.45; font: bold clamp(26px, 7vmin, 34px) system-ui, sans-serif; }
 
   /* Phones held upright: controls sit side by side below the panel,
      centered in the space under it */
@@ -139,7 +420,7 @@
       padding-bottom: env(safe-area-inset-bottom);
     }
     body.touch #stick,
-    body.touch #brake {
+    body.touch #action {
       position: relative;
       left: auto;
       right: auto;
@@ -167,7 +448,7 @@
       z-index: 20;
     }
     body.touch #stick,
-    body.touch #brake {
+    body.touch #action {
       position: relative;
       left: auto;
       right: auto;
@@ -179,38 +460,93 @@
 </head>
 <body>
 <div id="frame">
+  <svg id="cloudframe" aria-hidden="true"></svg>
   <div id="panel">
-    <div id="hero">😎</div>
+    <div id="space"></div>
+    <div id="ground"></div>
+    <div id="decor"></div>
+    <div id="hud"></div>
+    <div id="hero"><div id="gear"></div><span id="face">😎</span></div>
   </div>
 </div>
 <div id="touch">
   <div id="stick" aria-label="Steer"><div id="knob"></div></div>
-  <button id="brake" aria-label="Brake">✋</button>
+  <button id="action" aria-label="Action">⤴️</button>
 </div>
 <script>
   const panel = document.getElementById('panel');
   const hero = document.getElementById('hero');
+  const groundEl = document.getElementById('ground');
+  const spaceEl = document.getElementById('space');
+  const hudEl = document.getElementById('hud');
 
-  // WASD + QEZC: S goes down, X brakes hard
+  // ---- Controls ----
+  // Directions: W A S D, plus Q E Z C for diagonals (or the touch joystick).
+  // Action: left mouse button, Space or X (or the touch action button):
+  // jump on the ground, flap wings, plane throttle, rocket thrust, balloon
+  // lift, parachute updraft, UFO-power thrust.
   const DIRS = {
     w: [0, -1], a: [-1, 0], d: [1, 0], s: [0, 1],
     q: [-1, -1], e: [1, -1], z: [-1, 1], c: [1, 1]
   };
   const held = {};        // key -> seconds held
-  let braking = false;
+  let keyAction = false, mouseAction = false, touchAction = false;
 
   const BASE_ACCEL = 300;   // px/s² when a key is first pressed
   const ACCEL_GROWTH = 1.5; // acceleration grows the longer the key is held
   const MAX_ACCEL = 2000;
-  const MAX_SPEED = 1400;
-  const DRAG = 0.25;        // gentle coasting drag
-  const BRAKE = 8.0;        // X brake strength (rapid slowdown)
 
-  let vx = 0, vy = 0;
+  // ---- The world ----
+  // Altitude grows upward from the ground (world y = 0; y is negative above).
+  // The sky is stacked in layers, each LAYER high, lowest to highest:
+  //   0: insects | 1: clouds, birds, balloons | 2: clouds, helicopters,
+  //   parachutes | 3: clouds, airplanes, rockets | 4 and up: space, with stars.
+  // Space, counted from its first layer (1 = layer 4):
+  //   1: many satellites | 2: half as many | 3 and up ("outer" space):
+  //   comets and meteors. Rockets thin out the deeper you go; UFOs stay rare.
+  //   The solar system is laid out in space around the Sun, which is straight
+  //   above Earth (see "The solar system" below).
+  const LAYER = 1500;
+  const GRAVITY = 1400;
+  const HERO_HALF = 34;     // half the hero's height (world px)
+  const LAYER_FLIERS = [
+    ['🪰', '🦟', '🐝', '🦋'],
+    ['🦅', '🕊️', '🦇', '🎈'],
+    ['🚁', '🪂'],
+    ['✈️', '🛩️', '🚀']
+  ];
+  const METEOR = '🪨';   // (🌠 is drawn on a square night-sky tile, so a rock it is)
+  // What's in a space layer: each kind with how many of it you'd see at once
+  function spaceMix(layer, onPlanet) {
+    const n = layer - 3;                                  // 1 = the first space layer
+    const mix = [['🛸', 0.3], ['🚀', 1.2 * Math.pow(0.5, n - 1)]];
+    if (n === 1) mix.push(['🛰️', 2]);
+    else if (n === 2) mix.push(['🛰️', 1]);
+    else {
+      const k = onPlanet ? 0.15 : 0.35;                   // rare when seen from a planet
+      mix.push(['☄️', k], [METEOR, k]);
+    }
+    return mix;
+  }
+  function pickSpace(layer, onPlanet) {
+    const mix = spaceMix(layer, onPlanet);
+    let r = Math.random() * mix.reduce((a, m) => a + m[1], 0);
+    for (const [e, wt] of mix) { if ((r -= wt) < 0) return e; }
+    return mix[0][0];
+  }
+  const CLOUD_LAYERS = new Set([1, 2, 3]);
+  const STARS = ['⭐', '✨', '🌟'];
+  function layerAt(wy) { return Math.max(0, Math.floor(-wy / LAYER)); }
+
+  let vx = 0, vy = 0;                // the hero's velocity (world px/s)
+  let heroY = -HERO_HALF;            // the hero's altitude (world y of its centre)
+  let onGround = true;
+  let groundScroll = 0;
+  let camX = 0;                      // the hero's distance along the ground (world px)
 
   window.addEventListener('keydown', e => {
     const k = e.key.toLowerCase();
-    if (k === 'x') { braking = true; e.preventDefault(); return; }
+    if (k === 'x' || k === ' ') { keyAction = true; e.preventDefault(); return; }
     if (DIRS[k]) {
       if (!(k in held)) held[k] = 0;
       e.preventDefault();
@@ -218,23 +554,38 @@
   });
   window.addEventListener('keyup', e => {
     const k = e.key.toLowerCase();
-    if (k === 'x') braking = false;
+    if (k === 'x' || k === ' ') keyAction = false;
     delete held[k];
   });
   window.addEventListener('blur', () => {
     for (const k in held) delete held[k];
-    braking = false;
+    keyAction = mouseAction = false;
     releaseStick();
-    setTouchBrake(false);
+    setTouchAction(false);
   });
 
+  // Left mouse button (or a tap on the panel) = action
+  const pointerActions = new Set();
+  window.addEventListener('pointerdown', e => {
+    if (e.target.closest && e.target.closest('#touch')) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    pointerActions.add(e.pointerId);
+    mouseAction = true;
+  });
+  for (const ev of ['pointerup', 'pointercancel']) {
+    window.addEventListener(ev, e => {
+      pointerActions.delete(e.pointerId);
+      mouseAction = pointerActions.size > 0;
+    });
+  }
+  window.addEventListener('contextmenu', e => e.preventDefault());
+
   // ---- Touch controls ----
-  // Joystick: slide the yellow knob in any direction to fly that way; the
-  // farther you slide it, the stronger the push, and holding it accelerates
-  // like holding a key. The ✋ button brakes like X.
+  // Joystick: slide the yellow knob in any direction; the farther you slide
+  // it, the stronger the push, and holding it accelerates like holding a key.
   const stickEl = document.getElementById('stick');
   const knob = document.getElementById('knob');
-  const brakeBtn = document.getElementById('brake');
+  const actionBtn = document.getElementById('action');
   const touchBox = document.getElementById('touch');
   const frameEl = document.getElementById('frame');
 
@@ -266,13 +617,57 @@
       touchBox.style.left = touchBox.style.width = '';
     }
   }
+  // The cloud border: overlapping white puffs of slightly different sizes all
+  // around the panel, outlined in black. Redrawn whenever the frame resizes.
+  const cloudSvg = document.getElementById('cloudframe');
+  function puffSize(i) {                     // steady pseudo-random 0..1 per puff
+    const s = Math.sin(i * 12.9898) * 43758.5453;
+    return s - Math.floor(s);
+  }
+  function drawCloudFrame() {
+    const fw = frameEl.offsetWidth, fh = frameEl.offsetHeight;
+    if (!fw || !fh) return;
+    const pad = parseFloat(getComputedStyle(frameEl).paddingLeft) || 20;
+    const r = pad * 0.95;                    // typical puff radius
+    const M = r * 1.4;                       // room for puffs sticking out
+    const sw = Math.max(2, r * 0.16);        // outline thickness
+    const inset = r * 0.55;
+    const x0 = inset, y0 = inset, x1 = fw - inset, y1 = fh - inset;
+    const pts = [];
+    const edge = (ax, ay, bx, by) => {
+      const n = Math.max(1, Math.round(Math.hypot(bx - ax, by - ay) / (r * 1.25)));
+      for (let i = 0; i < n; i++) {
+        pts.push({ x: ax + (bx - ax) * i / n, y: ay + (by - ay) * i / n, corner: i === 0 });
+      }
+    };
+    edge(x0, y0, x1, y0);
+    edge(x1, y0, x1, y1);
+    edge(x1, y1, x0, y1);
+    edge(x0, y1, x0, y0);
+    const rad = pts.map((p, i) => r * (p.corner ? 1.25 : 0.85 + 0.35 * puffSize(i + 1)));
+    const circles = (extra, fill) => `<g fill="${fill}">` + pts.map((p, i) =>
+      `<circle cx="${(p.x + M).toFixed(1)}" cy="${(p.y + M).toFixed(1)}" r="${(rad[i] + extra).toFixed(1)}"/>`
+    ).join('') + '</g>';
+    cloudSvg.setAttribute('width', fw + 2 * M);
+    cloudSvg.setAttribute('height', fh + 2 * M);
+    cloudSvg.setAttribute('viewBox', `0 0 ${fw + 2 * M} ${fh + 2 * M}`);
+    cloudSvg.style.left = cloudSvg.style.top = -M + 'px';
+    cloudSvg.innerHTML =
+      circles(sw, '#000') +                                   // the outline
+      `<rect x="${x0 + M - sw}" y="${y0 + M - sw}" width="${x1 - x0 + 2 * sw}" height="${y1 - y0 + 2 * sw}" fill="#000"/>` +
+      circles(0, '#fff') +                                    // the white puffs
+      `<rect x="${x0 + M}" y="${y0 + M}" width="${x1 - x0}" height="${y1 - y0}" fill="#fff"/>`;
+  }
+  if (window.ResizeObserver) new ResizeObserver(drawCloudFrame).observe(frameEl);
+  else window.addEventListener('resize', drawCloudFrame);
+  drawCloudFrame();
+
   window.addEventListener('resize', placeControls);
   window.addEventListener('orientationchange', () => setTimeout(placeControls, 100));
   if (screen.orientation && screen.orientation.addEventListener) {
     screen.orientation.addEventListener('change', placeControls);
   }
   const stick = { x: 0, y: 0, held: 0, id: null };
-  let touchBraking = false;
 
   if (window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0) {
     document.body.classList.add('touch');
@@ -314,26 +709,25 @@
     stickEl.addEventListener(ev, e => { if (e.pointerId === stick.id) releaseStick(); });
   }
 
-  function setTouchBrake(on) {
-    touchBraking = on;
-    brakeBtn.classList.toggle('on', on);
+  function setTouchAction(on) {
+    touchAction = on;
+    actionBtn.classList.toggle('on', on);
   }
-  brakeBtn.addEventListener('pointerdown', e => {
-    brakeBtn.setPointerCapture(e.pointerId);
-    setTouchBrake(true);
+  actionBtn.addEventListener('pointerdown', e => {
+    actionBtn.setPointerCapture(e.pointerId);
+    setTouchAction(true);
     e.preventDefault();
   });
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-    brakeBtn.addEventListener(ev, () => setTouchBrake(false));
+    actionBtn.addEventListener(ev, () => setTouchAction(false));
   }
-  brakeBtn.addEventListener('contextmenu', e => e.preventDefault());
-  stickEl.addEventListener('contextmenu', e => e.preventDefault());
 
-  // Clouds
+  // ---- Sky objects ----
   const clouds = [];
   const CLOUD_COUNT = 4 + Math.floor(Math.random() * 3); // 4–6
+  const STAR_COUNT = 14;
   const FAR_PANELS = 2;   // off-screen objects are kept until this many panels away
-  const MAX_OBJECTS = 60; // upper limit on everything in the sky, on- and off-screen
+  const MAX_OBJECTS = 70; // upper limit on everything in the sky, on- and off-screen
 
   function panelSize() {
     return { w: panel.clientWidth, h: panel.clientHeight };
@@ -358,26 +752,24 @@
     for (const c of clouds) {
       c.size *= ratio;
       c.x *= ratio;
-      c.y *= ratio;
       c.el.style.fontSize = c.size + 'px';
     }
   }
 
-  // Other things flying around the sky
-  const FLIERS = ['🦅', '🎈', '✈️', '🛸', '🚁', '🦋', '🐝', '🪂', '🕊️',
-                  '🦇', '🪰', '🦟', '🛩️', '🚀'];
-
   // Typical on-screen size (px) of each flier, smallest to largest real object
   const REAL_SIZE = {
     '🦟': 16, '🪰': 18, '🐝': 24, '🦋': 32, '🦇': 40, '🕊️': 46, '🦅': 60,
-    '🎈': 52, '🪂': 90, '🚁': 110, '🛩️': 110, '🛸': 120, '🚀': 130, '✈️': 150
+    '🎈': 52, '🪂': 90, '🛰️': 95, '🚁': 110, '🛩️': 110, '🛸': 120, '🚀': 130, '✈️': 150,
+    '🪨': 70, '☄️': 120,
+    '🌕': 300, '🌍': 380, '🌎': 380, '🌏': 380, '🪐': 440
   };
 
   // Typical speed (px/s) of each roaming flier: insects slow, aircraft fast
   // (🎈 and 🪂 drift separately)
   const REAL_SPEED = {
     '🦟': 30, '🦋': 35, '🪰': 45, '🐝': 50, '🦇': 70, '🕊️': 80, '🦅': 100,
-    '🚁': 160, '🛸': 200, '🛩️': 220, '✈️': 300, '🚀': 380
+    '🛰️': 140, '🚁': 160, '🛸': 200, '🛩️': 220, '✈️': 300, '🚀': 380,
+    '🪨': 240, '☄️': 320
   };
 
   // Which way each emoji points, for each platform's emoji art
@@ -390,22 +782,22 @@
     // macOS, iOS, iPadOS
     apple: {
       '🦅': 'left', '🚁': 'left', '🐝': 'left', '🕊️': 'left', '🦇': 'left', '🦟': 'left',
-      '🛩️': { nose: 40 }, '✈️': -45, '🚀': -45, '🪰': -90
+      '🛩️': { nose: 40 }, '✈️': -45, '🚀': -45, '🪰': -90, '☄️': -135
     },
     // Google Noto: Android, ChromeOS, and most Linux systems
     google: {
       '🦅': 'left', '🚁': 'left', '🐝': 'left', '🕊️': 'left', '🦟': 'left', '🪰': 'left',
-      '🛩️': { nose: 35 }, '✈️': -45, '🚀': -45
+      '🛩️': { nose: 35 }, '✈️': -45, '🚀': -45, '☄️': 135
     },
     // Windows 10 and 11
     microsoft: {
       '🦅': 'left', '🚁': 'left', '🐝': 'left', '🕊️': 'left', '🦟': 'left', '🦇': 'right',
-      '🛩️': -45, '✈️': -45, '🚀': -45, '🪰': -90
+      '🛩️': -45, '✈️': -45, '🚀': -45, '🪰': -90, '☄️': 135
     },
     // Samsung phones and tablets
     samsung: {
       '🦅': 'left', '🚁': 'left', '🐝': 'left', '🕊️': 'left', '🦟': 'left', '🪰': 'left',
-      '🛩️': { nose: 35 }, '✈️': -45, '🚀': -45
+      '🛩️': { nose: 35 }, '✈️': -45, '🚀': -45, '☄️': 135
     }
   };
 
@@ -443,12 +835,15 @@
   // an offset (x, y in px), a rotation (r, deg) and a squash (sx, sy).
   // t = seconds since the page opened plus the object's own random phase.
   const S = Math.sin;
+  const twinkle = t => { const g = 1 + 0.25 * S(t * 3); return { sx: g, sy: g }; };
   const MOTION = {
     // clouds: slowly swell and shrink, a little unevenly, like billowing
     '☁️': t => {
       const g = 1 + 0.12 * S(t * 0.3);
       return { sx: g * (1 + 0.04 * S(t * 0.21 + 2)), sy: g * (1 + 0.04 * S(t * 0.17)) };
     },
+    // stars twinkle
+    '⭐': twinkle, '✨': twinkle, '🌟': twinkle,
     // Wing flapping is a quick squash: sy for side views, sx for views from
     // above or the front (fly, butterfly).
     // mosquito: irregular jitter, strong vibration, whirring wings
@@ -478,6 +873,10 @@
     '🪂': t => ({ x: 12 * S(t * 1.4), r: 10 * S(t * 1.4) }),
     // helicopter: hovering bob and small tilts
     '🚁': t => ({ y: 3 * S(t * 2.5), r: 2 * S(t * 1.3) }),
+    // satellite: a slow, slight turning
+    '🛰️': t => ({ r: 4 * S(t * 0.35) }),
+    // meteor: a tumbling rock
+    '🪨': t => ({ r: (t * 50) % 360 }),
     // UFO: perfectly stable, no bob or wobble
     '🛸': t => ({}),
     // small plane: light turbulence
@@ -537,27 +936,220 @@
     const flip = (f === 'left') === goingRight ? ' scaleX(-1)' : '';
     return ` rotate(${(goingRight ? tilt : -tilt).toFixed(1)}deg)${flip}`;
   }
+
+  // ---- Flight powers ----
+  // The hero starts on the ground. Touching an insect, a rocket or a balloon
+  // gives it that thing's flying power; after that, touching any non-cloud
+  // object switches to that object's power.
+  const MODE = {
+    '🪰': 'flap', '🦟': 'flap', '🐝': 'flap', '🦋': 'flap',
+    '🦅': 'flap', '🕊️': 'flap', '🦇': 'flap',
+    '🛩️': 'plane', '✈️': 'plane',
+    '🚁': 'heli', '🎈': 'balloon', '🪂': 'chute', '🚀': 'rocket', '🛸': 'ufo',
+    '🛰️': 'orbit'
+  };
+  const FROM_GROUND = new Set(['🪰', '🦟', '🐝', '🦋', '🚀', '🎈']);
+  // Flapping fliers: climb while flapping, glide (gently sinking) otherwise.
+  // climb/sink in px/s; hmax top sideways speed; hacc sideways push; flap = wingbeat
+  const FLAP = {
+    '🪰': { climb: 300, sink: 90,  hmax: 520, hacc: 1100, flap: '0.05s' },
+    '🦟': { climb: 240, sink: 100, hmax: 400, hacc: 900,  flap: '0.04s' },
+    '🐝': { climb: 270, sink: 110, hmax: 460, hacc: 950,  flap: '0.06s' },
+    '🦋': { climb: 200, sink: 45,  hmax: 280, hacc: 500,  flap: '0.25s' },
+    '🦇': { climb: 320, sink: 80,  hmax: 650, hacc: 1100, flap: '0.18s' },
+    '🕊️': { climb: 330, sink: 65,  hmax: 700, hacc: 900,  flap: '0.3s' },
+    '🦅': { climb: 360, sink: 35,  hmax: 900, hacc: 800,  flap: '0.45s' }
+  };
+  // Planes: hold altitude by default; the directions fly fast sideways and
+  // climb or dive at an angle; the action is the throttle (a speed boost).
+  // cruise / boost: sideways speeds (px/s); climb: up-down speed;
+  // grip: how quickly it answers the controls (per second)
+  const PLANE = {
+    '🛩️': { cruise: 800,  boost: 1400, climb: 520, grip: 2.2 },  // nimble
+    '✈️': { cruise: 1000, boost: 2000, climb: 420, grip: 1.3 }   // fast, heavier to turn
+  };
+  // The action button's icon on touchscreens, for each mode
+  const ACTION_ICON = {
+    ground: '⤴️', flap: '🔼', plane: '⚡', heli: '🔼', balloon: '🎈',
+    chute: '💨', rocket: '🔥', ufo: '🔵', orbit: '↕️',
+    ride: '🚀', landing: '🚀', planet: '🚀'      // take off like a rocket
+  };
+
+  const wings = cls => `<div class="wpair ${cls}">` +
+    '<div class="side l"><div class="w2"></div><div class="w"></div></div>' +
+    '<div class="side r"><div class="w2"></div><div class="w"></div></div></div>';
+  const tether = (a, len, hue) =>
+    `<div class="tether" style="--a:${a}deg">` +
+    `<div class="string" style="top:-${len}em;height:${len}em"></div>` +
+    `<div class="bb" style="top:-${len + 0.95}em;filter:hue-rotate(${hue}deg)">🎈</div></div>`;
+  const GEAR = {
+    '🪰': wings('veined fly'),
+    '🦟': wings('veined mosq'),
+    '🐝': wings('veined bee'),
+    '🦋': wings('bfly'),
+    '🦇': wings('feathered bat'),
+    '🕊️': wings('feathered dove'),
+    '🦅': wings('feathered eagle'),
+    '🎈': tether(-30, 0.75, 0) + tether(-11, 1.05, 200) + tether(9, 0.95, 110) + tether(28, 0.7, 50),
+    '🪂': '<div class="g canopy"></div><div class="g cord l"></div><div class="g cord r"></div>',
+    '🚁': '<div class="g mast"></div><div class="g rotor front"></div>',
+    '🛩️': '<div class="g planew"></div>',
+    '✈️': '<div class="g jetw"></div><div class="g eng l"></div><div class="g eng r"></div>',
+    '🚀': '<div class="g fin l"></div><div class="g fin r"></div>' +
+          '<div class="g flamebox"><div class="flame">🔥</div></div>',
+    '🛸': '',  // the UFO turns the face starry-eyed: 🤩
+    '🛰️': '<div class="g boom"></div><div class="g spanel l"></div><div class="g spanel r"></div>'
+  };
+  const gearEl = document.getElementById('gear');
+  const faceEl = document.getElementById('face');
+  let mode = 'ground';
+  let heroForm = null;                                   // null = on foot
+  const heroClock = { phase: Math.random() * 100 };
+  let planeFacing = 1;                                   // plane: last way it flew (1 right, -1 left)
+  let rocketH = -90;                                     // rocket: where its nose points (deg, -90 = up)
+  let orbitV = [0, 0], orbitW = 0, orbitBoost = 0;                  // orbit: the satellite's course, and a boost up or down
+  // In space (the top layer) wings, rotors and balloons stop working:
+  // the hero gets a parachute instead
+  const NEEDS_AIR = new Set(['flap', 'plane', 'heli', 'balloon']);
+  let chuteCool = 0;                                     // seconds until the next updraft
+
+  // ---- Riding a comet or meteor, landing on a planet ----
+  // The hero rides on top of it, tiny, with no control; the action takes off
+  // like a rocket, and the comet, meteor or planet goes on its way.
+  const RIDES = new Set(['☄️', METEOR]);
+  const LAND_TIME = 3;          // seconds of orbiting before touching down
+  let mount = null, mountEl = null;
+
+  function mountOn(c, how) {
+    mount = { emoji: c.el.textContent, kind: c.kind, wsize: c.size / K, tint: c.el.style.filter,
+              vx: c.ownVx, vy: c.ownVy, phase: c.phase, ox: 0, oy: 0, fx: 0, fy: 0, t: 0,
+              home: c.kind === 'home', name: c.name, ball: c.ball || 0.42 };
+    if (c.fixed) { mount.src = c; c.mounted = true; }    // the solar system stays put
+    else c.el.remove();
+    heroForm = mount.emoji;
+    mode = how;
+    gearEl.className = '';
+    gearEl.innerHTML = `<div class="g mount">${mount.emoji}</div>`;
+    mountEl = gearEl.firstChild;
+    mountEl.style.filter = mount.tint;
+    faceEl.textContent = '😎';
+    actionBtn.textContent = ACTION_ICON[mode];
+  }
+
+  // Let go of it: it carries on along its course
+  function dismount(now) {
+    if (!mount) return;
+    if (mount.src) {
+      // a body of the solar system: it was there all along
+      mount.src.mounted = false;
+      mount.src.ignoreUntil = now + 2500;
+      recenter(mount.fx, mount.fy);
+      mount = mountEl = null;
+      faceEl.style.fontSize = '';
+      faceEl.style.transform = '';
+      return;
+    }
+    const { w, h } = panelSize();
+    const c = makeCloud(mount.kind, mount.emoji);
+    c.el.style.filter = mount.tint;
+    c.size = mount.wsize * K;
+    c.el.style.fontSize = c.size + 'px';
+    c.ownVx = mount.vx;
+    c.ownVy = mount.vy;
+    c.depth = 1;
+    c.phase = mount.phase;
+    c.face = faceTransform(c);
+    c.opacity = 1;
+    c.el.style.opacity = '1';
+    c.el.style.zIndex = 1;
+    c.x = w / 2 + mount.ox - c.size * 0.55;
+    c.y = h / 2 + mount.oy - c.size * 0.5;
+    c.wy = worldY(c.y, h);
+    c.ignoreUntil = now + 2500;   // not caught again straight away
+    c.el.style.transform = `translate(${c.x}px, ${c.y}px)${c.face}`;
+    clouds.push(c);
+    // the view moves back onto the hero (it may have been off centre)
+    recenter(mount.fx, mount.fy);
+    mount = mountEl = null;
+    faceEl.style.fontSize = '';
+    faceEl.style.transform = '';
+  }
+
+  // Move the view by (dx, dy) screen px without moving anything in the world
+  function recenter(dx, dy) {
+    if (!dx && !dy) return;
+    camX += dx / K;
+    heroY += dy / K;
+    groundScroll -= dx;
+    for (const c of clouds) c.x -= dx;
+  }
+
+  function takeOff(now) {
+    const fromPlanet = mode === 'planet';
+    const heading = Math.atan2(vy, vx) * 180 / Math.PI;
+    const land = fromPlanet ? mount.land : 0;
+    dismount(now);
+    takeForm('🚀');
+    if (fromPlanet) {
+      // lift off straight out from where it stood
+      rocketH = land * 180 / Math.PI;
+      vx += Math.cos(land) * 350;
+      vy += Math.sin(land) * 350;
+    }
+    else if (Math.hypot(vx, vy) > 1) rocketH = heading;   // nose along the way it was going
+  }
+
+  function takeForm(e) {
+    if (e === heroForm || !MODE[e]) return;
+    if (mode === 'ground' && !FROM_GROUND.has(e)) return;
+    faceEl.style.fontSize = '';
+    faceEl.style.transform = '';
+    heroForm = e;
+    mode = MODE[e];
+    gearEl.innerHTML = GEAR[e] || '';
+    gearEl.className = '';
+    if (FLAP[e]) gearEl.style.setProperty('--flap', FLAP[e].flap);
+    faceEl.textContent = mode === 'ufo' ? '🤩' : '😎';
+    if (mode === 'plane') planeFacing = vx < 0 ? -1 : 1;
+    if (mode === 'rocket' || mode === 'ufo') rocketH = -90;
+    if (mode === 'orbit') orbitBoost = 0;
+    chuteCool = 0;
+    actionBtn.textContent = ACTION_ICON[mode];
+    faceEl.classList.remove('morph');
+    void faceEl.offsetWidth;          // restart the little "pop"
+    faceEl.classList.add('morph');
+  }
+
   const FLIER_COUNT = 2 + Math.floor(Math.random() * 2); // 2–3
   const WIND = Math.random() < 0.5 ? -1 : 1;             // clouds drift left or right
 
-  function makeCloud(kind = 'cloud') {
+  function makeCloud(kind, emoji) {
     const el = document.createElement('div');
     el.className = 'cloud';
     panel.insertBefore(el, hero);
-    const c = { el, kind, x: 0, y: 0, size: 0, depth: 1, ownVx: 0, ownVy: 0 };
-    styleCloud(c);
+    const c = { el, kind, x: 0, y: 0, wy: 0, size: 0, depth: 1, ownVx: 0, ownVy: 0 };
+    styleCloud(c, emoji);
     return c;
   }
 
-  function styleCloud(c) {
+  function styleCloud(c, emoji) {
     if (c.kind === 'cloud') {
       c.el.textContent = '☁️';
       c.size = 40 + Math.random() * 120;        // 40–160px
       c.depth = 0.35 + (c.size - 40) / 120 * 0.9; // bigger = closer = faster
+    } else if (c.kind === 'star') {
+      c.el.textContent = STARS[Math.floor(Math.random() * STARS.length)];
+      c.size = 12 + Math.random() * 18;
+      c.depth = 0.15 + Math.random() * 0.25;    // far away: barely moves
+    } else if (c.kind === 'body') {
+      // the moon or a planet, out where the hero is (so it can land)
+      c.el.textContent = emoji;
+      c.size = REAL_SIZE[emoji] * (0.9 + Math.random() * 0.2);
+      c.depth = 1;
     } else {
       // Size follows the real object (compressed so insects stay visible),
       // then varies with distance: nearer = bigger and faster
-      c.el.textContent = FLIERS[Math.floor(Math.random() * FLIERS.length)];
+      c.el.textContent = emoji;
       const near = Math.random();                 // 0 = far, 1 = near
       c.size = REAL_SIZE[c.el.textContent] * (0.7 + near * 0.6);
       c.depth = 0.35 + near * 0.9;
@@ -565,11 +1157,17 @@
     // Everything travels on its own: clouds drift, balloons rise,
     // parachutes sink, the rest roam
     c.ownVx = c.ownVy = 0;
-    if (c.kind === 'cloud') {
+    if (c.kind === 'body') {
+      // a slow drift, mostly sideways
+      const ang = ((Math.random() < 0.5 ? 0 : 180) + (Math.random() * 2 - 1) * 25) * Math.PI / 180;
+      const spd = 25 + Math.random() * 30;
+      c.ownVx = Math.cos(ang) * spd;
+      c.ownVy = Math.sin(ang) * spd;
+    } else if (c.kind === 'cloud') {
       // Clouds drift slowly with the wind; nearer (bigger) ones look faster
       c.ownVx = WIND * (10 + Math.random() * 15) * c.depth;
       c.ownVy = (Math.random() - 0.5) * 6;
-    } else {
+    } else if (c.kind === 'flier') {
       const e = c.el.textContent;
       if (e === '🎈') {
         c.ownVx = (Math.random() - 0.5) * 40;
@@ -592,6 +1190,23 @@
           const ang = ((Math.random() < 0.5 ? 0 : 180) + pitch) * deg;
           c.ownVx = Math.cos(ang) * spd;
           c.ownVy = Math.sin(ang) * spd;
+        } else if (e === '🛰️') {
+          // satellites orbit: straight sideways, nearly level
+          const ang = ((Math.random() < 0.5 ? 0 : 180) + (Math.random() * 2 - 1) * 3) * deg;
+          c.ownVx = Math.cos(ang) * spd;
+          c.ownVy = Math.sin(ang) * spd;
+        } else if (RIDES.has(e)) {
+          // comets and meteors streak through in any direction
+          const ang = Math.random() * Math.PI * 2;
+          c.ownVx = Math.cos(ang) * spd;
+          c.ownVy = Math.sin(ang) * spd;
+        } else if (e === '🚁') {
+          // helicopters cruise sideways: usually within 10° of horizontal,
+          // now and then a slow climb or descent, up to 35°
+          const pitch = (Math.random() * 2 - 1) * (Math.random() < 0.2 ? 35 : 10);
+          const ang = ((Math.random() < 0.5 ? 0 : 180) + pitch) * deg;
+          c.ownVx = Math.cos(ang) * spd;
+          c.ownVy = Math.sin(ang) * spd;
         } else {
           const ang = Math.random() * Math.PI * 2;
           c.ownVx = Math.cos(ang) * spd;
@@ -604,37 +1219,86 @@
     c.big = c.kind === 'cloud' && c.size > 110;
     c.size *= K;                 // scale to the screen
     c.el.style.fontSize = c.size + 'px';
-    c.opacity = 0.75 + c.depth * 0.2;
+    c.opacity = c.kind === 'star' ? 0.9 : 0.75 + c.depth * 0.2;
     c.el.style.opacity = c.opacity.toFixed(2);
     c.cloak = 8 + Math.random() * 6; // UFOs: seconds between vanishings
     // the nearest pass in front of the hero
-    c.el.style.zIndex = (c.kind === 'cloud' ? c.big : c.depth > 1.05) ? 11 : 1;
+    c.el.style.zIndex = c.kind === 'star' ? 0
+      : (c.kind === 'cloud' ? c.big : c.depth > 1.05) ? 11 : 1;
   }
 
-  // Place an object just outside the edge it will drift in from,
-  // given the hero's motion and its own
-  function respawn(c) {
-    styleCloud(c);
-    const { w, h } = panelSize();
-    const s = c.size * 1.3;
-    const rvx = c.ownVx - vx * c.depth, rvy = c.ownVy - vy * c.depth;
-    const ax = Math.abs(rvx), ay = Math.abs(rvy);
-    const horizontal = Math.random() < ax / (ax + ay || 1);
-    if (horizontal) {
-      c.x = rvx < 0 ? w + 5 : -s - 5;
-      c.y = Math.random() * (h + s) - s;
+  // World altitude <-> screen position
+  function screenY(wy, h) { return h / 2 + (wy - heroY) * K; }
+  function worldY(sy, h) { return heroY + (sy - h / 2) / K; }
+
+  // Bring a new object of this kind in at the edge the hero is heading
+  // toward, if that part of the sky holds such things. Returns it, or null.
+  function spawn(kind, w, h) {
+    // which edge: the camera's motion decides; when still, left or right
+    const ax = Math.abs(vx), ay = Math.abs(vy);
+    let edge;
+    if (ax + ay < 30) edge = Math.random() < 0.5 ? 'left' : 'right';
+    else if (Math.random() < ax / (ax + ay)) edge = vx > 0 ? 'right' : 'left';
+    else edge = vy > 0 ? 'bottom' : 'top';
+    let sy = edge === 'top' ? -60 : edge === 'bottom' ? h + 10 : Math.random() * h;
+    let wy = worldY(sy, h);
+    if (wy > -20) return null;                 // below ground: nothing there
+    const layer = layerAt(wy);
+    let emoji = null, launch = false, tint = '';
+    if (kind === 'cloud') {
+      if (!CLOUD_LAYERS.has(layer)) return null;
+    } else if (kind === 'star') {
+      if (layer < 4) return null;
+    } else if (layer >= 4) {
+      emoji = pickSpace(layer, mode === 'landing' || mode === 'planet');
     } else {
-      c.y = rvy < 0 ? h + 5 : -s - 5;
-      c.x = Math.random() * (w + s) - s;
+      const r = Math.random();
+      if (layer === 0 && r < 0.12) { emoji = '🎈'; launch = true; }      // rising from the ground
+      else if (layer === 0 && r < 0.22) { emoji = '🚀'; launch = true; } // lifting off
+      else {
+        const list = LAYER_FLIERS[layer];
+        emoji = list[Math.floor(Math.random() * list.length)];
+      }
     }
+    const c = makeCloud(kind, emoji);
+    c.el.style.filter = tint;
+    const s = c.size * 1.3;
+    if (launch) {
+      // starts on the ground somewhere around the view and goes up
+      c.x = Math.random() * (w * 1.4) - w * 0.2;
+      c.wy = -c.size / K;
+      if (emoji === '🚀') {
+        const ang = (-90 + (Math.random() * 2 - 1) * 10) * Math.PI / 180;
+        c.launchV = REAL_SPEED['🚀'] * (0.8 + Math.random() * 0.4);
+        c.dir = [Math.cos(ang), Math.sin(ang)];
+        c.ownVx = c.dir[0] * 40;
+        c.ownVy = c.dir[1] * 40;           // slow at lift-off, then speeds up
+        c.face = faceTransform(c);
+      }
+    } else {
+      if (edge === 'left') c.x = -s - 5;
+      else if (edge === 'right') c.x = w + 5;
+      else c.x = Math.random() * (w + s) - s;
+      if (edge === 'top') sy = -s - 5;
+      c.wy = worldY(sy, h);
+    }
+    if (emoji === '🛰️' && earth) orbitEarth(c, w, h);
+    c.y = screenY(c.wy, h);
+    clouds.push(c);
+    return c;
   }
 
-  for (let i = 0; i < CLOUD_COUNT + FLIER_COUNT; i++) {
-    const c = makeCloud(i < CLOUD_COUNT ? 'cloud' : 'flier');
+  // At the start: a few insects around the hero on the ground
+  {
     const { w, h } = panelSize();
-    c.x = Math.random() * (w - c.size);
-    c.y = Math.random() * (h - c.size);
-    clouds.push(c);
+    for (let i = 0; i < FLIER_COUNT + 1; i++) {
+      const list = LAYER_FLIERS[0];
+      const c = makeCloud('flier', list[Math.floor(Math.random() * list.length)]);
+      c.x = Math.random() * (w - c.size);
+      c.wy = -(40 + Math.random() * 240) - c.size / K;
+      c.y = screenY(c.wy, h);
+      clouds.push(c);
+    }
   }
 
   // Sky palettes (top, middle, bottom), blended from one to the next
@@ -665,67 +1329,452 @@
     });
     panel.style.background =
       `linear-gradient(to bottom, ${cols[0]} 0%, ${cols[1]} 45%, ${cols[2]} 100%)`;
+    // higher up, the sky darkens toward space (stars live up there)
+    const alt = -heroY;
+    spaceEl.style.opacity = Math.max(0, Math.min(0.92, (alt - 4 * LAYER + 1200) / 1800)).toFixed(3);
+  }
+
+  // ---- Ground decorations ----
+  // The ground is divided into spots TILE wide. Each spot's plant, worm or
+  // beetle is worked out from its number, so walking back finds the same
+  // ones. Only the spots near the view exist as elements.
+  const decorEl = document.getElementById('decor');
+  const PLANTS = ['🌱', '🌿', '🌷', '🌻', '🌾', '🍀', '🌼', '🍄', '🪴', '🌸'];
+  const TILE = 90;
+  const decorTiles = new Map();   // spot number -> its elements
+  let decorK = K;
+  function hash(n, salt) {
+    const s = Math.sin(n * 12.9898 + salt * 78.233) * 43758.5453;
+    return s - Math.floor(s);
+  }
+  function addDecor(cls, emoji, left, top, size, n) {
+    const el = document.createElement('div');
+    el.className = 'd ' + cls;
+    el.textContent = emoji;
+    el.style.left = left + 'px';
+    el.style.top = top + 'px';
+    el.style.fontSize = size + 'px';
+    el.style.animationDelay = -(hash(n, 9) * 3).toFixed(2) + 's';
+    decorEl.appendChild(el);
+    return el;
+  }
+  function makeTile(n) {
+    const els = [];
+    if (hash(n, 1) < 0.5) {
+      // a plant standing on the grass
+      const size = (22 + hash(n, 2) * 24) * K;
+      const x = (n + 0.2 + hash(n, 3) * 0.6) * TILE * K - size / 2;
+      els.push(addDecor('plant', PLANTS[Math.floor(hash(n, 4) * PLANTS.length)], x, -size * 0.9, size, n));
+    }
+    if (hash(n, 5) < 0.3) {
+      // a worm or beetle down in the soil
+      const size = (20 + hash(n, 6) * 14) * K;
+      const x = (n + hash(n, 7)) * TILE * K - size / 2;
+      const depth = (45 + hash(n, 8) * 220) * K;
+      els.push(addDecor(hash(n, 10) < 0.6 ? 'worm' : 'beetle',
+                        hash(n, 10) < 0.6 ? '🪱' : '🪲', x, depth, size, n));
+    }
+    return els;
+  }
+  function updateDecor(w, gy, groundVisible) {
+    if (!groundVisible) { decorEl.style.display = 'none'; return; }
+    decorEl.style.display = '';
+    if (decorK !== K) {                       // screen resized: rebuild at the new scale
+      for (const els of decorTiles.values()) els.forEach(el => el.remove());
+      decorTiles.clear();
+      decorK = K;
+    }
+    const first = Math.floor((camX - w / 2 / K) / TILE) - 1;
+    const lastT = Math.ceil((camX + w / 2 / K) / TILE) + 1;
+    for (const [n, els] of decorTiles) {
+      if (n < first || n > lastT) { els.forEach(el => el.remove()); decorTiles.delete(n); }
+    }
+    for (let n = first; n <= lastT; n++) {
+      if (!decorTiles.has(n)) decorTiles.set(n, makeTile(n));
+    }
+    decorEl.style.top = gy + 'px';
+    decorEl.style.transform = `translateX(${(w / 2 - camX * K).toFixed(1)}px)`;
   }
 
   // Make room by removing whatever is farthest from the panel's centre
   function dropFarthest(w, h) {
     let best = -1, bestD = -1;
     clouds.forEach((c, i) => {
+      if (c.fixed) return;
       const d = Math.hypot(c.x + c.size / 2 - w / 2, c.y + c.size / 2 - h / 2);
       if (d > bestD) { bestD = d; best = i; }
     });
     if (best >= 0) { clouds[best].el.remove(); clouds.splice(best, 1); }
   }
 
+  // Ease a value toward a target at a given rate per second
+  const approach = (v, target, rate, dt) => v + (target - v) * Math.min(1, rate * dt);
+
+  // ---- The solar system ----
+  // When the hero first reaches space, the solar system is laid out around
+  // where it went up: Earth at the edge of space, the Sun straight above it,
+  // and the planets around the Sun at their (compressed) distances. They stay
+  // put, so you can visit each one; a marker at the panel's edge points to
+  // each body that's out of sight. Earth shows one of its three views, picked
+  // each time it comes into sight; landing on Earth starts the game over.
+  const EARTHS = ['🌍', '🌎', '🌏'];
+  const pickEarth = () => EARTHS[Math.floor(Math.random() * EARTHS.length)];
+  const SUN_DIST = 24000;    // Earth to the Sun (world px)
+  // r: distance from the Sun (Earth = 1); a: where around the Sun (degrees,
+  // 0 = Earth's side, below it); size in world px; ball: the ball's radius
+  // as a share of the emoji's size; f: the tint that makes the emoji that planet
+  const SOLAR = [
+    { name: 'Sun',     e: '☀️', size: 1600, r: 0,    a: 0,    ball: 0.3 },
+    { name: 'Mercury', e: '🌕', size: 160,  r: 0.62, a: 120,  f: 'grayscale(1) brightness(0.8)' },
+    { name: 'Venus',   e: '🌕', size: 260,  r: 0.85, a: -60,  f: 'sepia(0.5) saturate(0.7) brightness(1.15)' },
+    { name: 'Earth',   home: true, size: 420, r: 1, a: 0 },
+    { name: 'Moon',    e: '🌕', size: 200,  moon: true },
+    { name: 'Mars',    e: '🌕', size: 220,  r: 1.23, a: 70,   f: 'sepia(1) saturate(5) hue-rotate(-30deg) brightness(0.85)' },
+    { name: 'Jupiter', e: '🌕', size: 900,  r: 2.28, a: -100, f: 'sepia(1) saturate(1.8) hue-rotate(-15deg) brightness(0.95)' },
+    { name: 'Saturn',  e: '🪐', size: 1000, r: 3.08, a: 150,  ball: 0.27 },
+    { name: 'Uranus',  e: '🪐', size: 520,  r: 4.38, a: -150, ball: 0.27, f: 'hue-rotate(150deg) saturate(0.7) brightness(1.1)' },
+    { name: 'Neptune', e: '🌕', size: 500,  r: 5.48, a: 95,   f: 'sepia(1) saturate(4) hue-rotate(185deg) brightness(0.8)' }
+  ];
+  const bodies = [];
+  let earth = null;
+
+  function placeBody(c, w, h) {
+    c.x = w / 2 + (c.wx - camX) * K - c.size * 0.55;
+    c.wy = c.wyc - c.size / K * 0.5;
+    c.y = screenY(c.wy, h);
+  }
+
+  function makeSolarSystem(w, h) {
+    const ex = camX, ey = -4 * LAYER;                // Earth: where the hero went up
+    const sy = ey - SUN_DIST;                        // the Sun, straight above
+    for (const d of SOLAR) {
+      const c = makeCloud('body', d.home ? pickEarth() : d.e);
+      c.kind = d.home ? 'home' : 'body';
+      c.fixed = true;
+      c.name = d.name;
+      c.ball = d.ball || 0.42;
+      c.el.style.filter = d.f || '';
+      c.size = d.size * K;
+      c.el.style.fontSize = c.size + 'px';
+      c.ownVx = c.ownVy = 0;
+      c.depth = 1;
+      c.face = '';
+      c.opacity = 1;
+      c.el.style.opacity = '1';
+      c.el.style.zIndex = 1;
+      if (d.home) { c.wx = ex; c.wyc = ey; }
+      else if (d.moon) { c.wx = ex + 2500; c.wyc = ey - 7500; }
+      else {
+        const a = d.a * Math.PI / 180;
+        c.wx = ex + Math.sin(a) * d.r * SUN_DIST;
+        c.wyc = sy + Math.cos(a) * d.r * SUN_DIST;
+      }
+      c.armed = !d.home;                             // Earth: landable once you've been away
+      c.inView = false;
+      placeBody(c, w, h);
+      c.el.style.transform = `translate(${c.x}px, ${c.y}px)`;
+      clouds.push(c);
+      const mk = document.createElement('div');
+      mk.className = 'mark' + (d.home ? ' home' : '');
+      mk.innerHTML = '<span class="arr">➤</span><span class="ico"></span>';
+      panel.appendChild(mk);
+      c.mark = mk;
+      c.markArr = mk.firstChild;
+      c.markIco = mk.lastChild;
+      c.markIco.textContent = c.el.textContent;
+      c.markIco.style.filter = c.el.style.filter;
+      bodies.push(c);
+      if (d.home) earth = c;
+    }
+  }
+
+  function updateBodies(w, h, inSpace) {
+    for (const c of bodies) {
+      const ex = c.x + c.size * 0.55 - w / 2, ey = c.y + c.size * 0.5 - h / 2;
+      if (!c.armed && Math.hypot(ex, ey) / K > 1500) c.armed = true;
+      const r = c.size * 0.6;
+      const inView = Math.abs(ex) < w / 2 + r && Math.abs(ey) < h / 2 + r;
+      if (c.kind === 'home' && inView && !c.inView && inSpace) {   // comes into sight: a fresh view
+        c.el.textContent = pickEarth();
+        c.markIco.textContent = c.el.textContent;
+      }
+      c.inView = inView;
+      c.el.style.display = inSpace && inView && !c.mounted ? '' : 'none';
+      if (!inSpace || inView) { c.mark.style.display = 'none'; continue; }
+      const m = 26;
+      const t = Math.min((w / 2 - m) / Math.max(1e-6, Math.abs(ex)), (h / 2 - m) / Math.max(1e-6, Math.abs(ey)));
+      c.mark.style.display = 'block';
+      c.mark.style.transform = `translate(${(w / 2 + ex * t).toFixed(1)}px, ${(h / 2 + ey * t).toFixed(1)}px)`;
+      const ang = Math.atan2(ey, ex) * 180 / Math.PI;
+      c.markArr.style.transform = `translate(-50%, -50%) rotate(${ang.toFixed(1)}deg) translateX(1.25em)`;
+    }
+  }
+
+  // Satellites go round Earth's centre, at their own speed, either way round
+  function orbitEarth(c, w, h) {
+    c.depth = 1;
+    c.el.style.zIndex = 1;
+    const dx = camX + (c.x + c.size * 0.55 - w / 2) / K - earth.wx;
+    const dy = c.wy + c.size / K * 0.5 - earth.wyc;
+    const R = Math.max(1, Math.hypot(dx, dy));
+    const spd = Math.hypot(c.ownVx, c.ownVy);
+    c.orbit = { R, th: Math.atan2(dy, dx), w: (Math.random() < 0.5 ? -1 : 1) * spd / R };
+  }
+
+  // ---- UFO rings ----
+  const rings = [];
+  const RING_LIFE = 0.7;     // seconds to shrink and fade away
+  let ringClock = 0;
+  function puffRing(a) {
+    const { w, h } = panelSize();
+    const back = 0.5 * 72 * K;                       // just behind the hero
+    const el = document.createElement('div');
+    el.className = 'ring';
+    el.style.fontSize = (72 * K) + 'px';
+    panel.insertBefore(el, hero);
+    rings.push({ el, age: 0,
+                 x: w / 2 - Math.cos(a) * back, wy: worldY(h / 2 - Math.sin(a) * back, h),
+                 vx: vx - Math.cos(a) * 250, vy: vy - Math.sin(a) * 250 });   // drifting backward
+  }
+  function updateRings(dt, h) {
+    for (let i = rings.length - 1; i >= 0; i--) {
+      const r = rings[i];
+      r.age += dt;
+      if (r.age >= RING_LIFE) { r.el.remove(); rings.splice(i, 1); continue; }
+      r.x += (r.vx - vx) * dt * K;
+      r.wy += r.vy * dt;
+      const p = r.age / RING_LIFE;
+      r.el.style.transform = `translate(${r.x.toFixed(1)}px, ${screenY(r.wy, h).toFixed(1)}px) scale(${(3 - 2.5 * p).toFixed(2)})`;
+      r.el.style.opacity = (1 - p).toFixed(2);
+    }
+  }
+
   let last = performance.now();
+  let prevAction = false, lastIy = 0;
+  let dither = Math.random(), ditherAt = 0;   // varies how full space is, every few seconds
   function frame(now) {
     const dt = Math.min((now - last) / 1000, 0.05);
     last = now;
 
-    // Thrust from held keys
+    // ---- Read the controls ----
+    let ix = 0, iy = 0, hold = 0;
     for (const k in held) {
       held[k] += dt;
-      const accel = Math.min(BASE_ACCEL * (1 + held[k] * ACCEL_GROWTH) ** 2, MAX_ACCEL);
-      let [dx, dy] = DIRS[k];
-      const len = Math.hypot(dx, dy);
-      vx += dx / len * accel * dt;
-      vy += dy / len * accel * dt;
+      ix += DIRS[k][0];
+      iy += DIRS[k][1];
+      hold = Math.max(hold, held[k]);
     }
-
-    // Thrust from the touch joystick, in the direction it's pushed,
-    // stronger the farther it's pushed
+    const il = Math.hypot(ix, iy);
+    if (il > 1) { ix /= il; iy /= il; }
     const push = Math.hypot(stick.x, stick.y);
     if (push > 0.15) {
       stick.held += dt;
-      const accel = Math.min(BASE_ACCEL * (1 + stick.held * ACCEL_GROWTH) ** 2, MAX_ACCEL) * push;
-      vx += stick.x / push * accel * dt;
-      vy += stick.y / push * accel * dt;
+      ix = stick.x; iy = stick.y; hold = stick.held;
     } else {
       stick.held = 0;
     }
+    const action = keyAction || mouseAction || touchAction;
+    const pressed = action && !prevAction;     // just pressed this frame
+    prevAction = action;
+    const prevIy = lastIy;
+    lastIy = iy;
+    // holding a direction builds acceleration, as before
+    const ramp = Math.min((1 + hold * ACCEL_GROWTH) ** 2, MAX_ACCEL / BASE_ACCEL);
 
-    const damp = Math.exp(-(braking || touchBraking ? BRAKE : DRAG) * dt);
-    vx *= damp;
-    vy *= damp;
+    // ---- Fly (or walk) according to the current power ----
+    let spin = 0;                              // the hero's tilt, degrees
+    gearEl.classList.toggle('flapping', mode === 'flap' && action);
+    // no air up in space: wings, rotors and balloons give way to a parachute
+    if (NEEDS_AIR.has(mode) && layerAt(heroY) >= 4) takeForm('🪂');
 
-    const speed = Math.hypot(vx, vy);
-    if (speed > MAX_SPEED) { vx *= MAX_SPEED / speed; vy *= MAX_SPEED / speed; }
-    if (speed < 1 && Object.keys(held).length === 0 && push <= 0.15) { vx = 0; vy = 0; }
+    if (mode === 'ground') {
+      // on foot: side to side only, the action jumps
+      vx += ix * Math.min(BASE_ACCEL * ramp * 1.5, 1800) * dt;
+      if (Math.abs(ix) < 0.1) vx *= Math.exp(-(onGround ? 6 : 0.5) * dt);
+      vx = Math.max(-650, Math.min(650, vx));
+      if (pressed && onGround) vy = -880;
+      vy += GRAVITY * dt;
+      spin = vx * 0.015;
+    } else if (mode === 'flap') {
+      // flapping climbs; otherwise glide, levelling out into a gentle sink
+      const P = FLAP[heroForm];
+      if (action) vy = approach(vy, -P.climb, 4, dt);
+      else vy = approach(vy, P.sink + Math.max(0, iy) * 350, 1.5, dt);
+      vx += ix * P.hacc * dt;
+      vx *= Math.exp(-0.8 * dt);
+      vx = Math.max(-P.hmax, Math.min(P.hmax, vx));
+      spin = Math.max(-14, Math.min(14, vx * 0.02));
+    } else if (mode === 'plane') {
+      // Holds its altitude by default (no falling, no stalling). Left/right
+      // fly fast sideways, up/down climb or dive, diagonals do both at once
+      // (at full sideways speed, so it climbs and dives at an angle).
+      // The action is the throttle: a burst of extra speed, straight ahead
+      // if no direction is held. Let go of everything and it slows to a hover.
+      const P = PLANE[heroForm];
+      const hx = Math.sign(ix) * Math.min(1, Math.abs(ix) * 1.42);
+      const hy = Math.sign(iy) * Math.min(1, Math.abs(iy) * 1.42);
+      if (hx !== 0) planeFacing = Math.sign(hx);
+      const speed = action ? P.boost : P.cruise;
+      const targetX = hx !== 0 ? hx * speed : (action ? planeFacing * speed : 0);
+      vx = approach(vx, targetX, hx !== 0 || action ? P.grip : 0.6, dt);
+      vy = approach(vy, hy * P.climb, P.grip * 1.3, dt);
+      // bank: tilt along the climb or dive angle
+      const ang = Math.atan2(vy, Math.abs(vx) + 200) * 180 / Math.PI;
+      spin = Math.max(-35, Math.min(35, vx < 0 ? -ang : ang));
+    } else if (mode === 'heli') {
+      // hovers in place when left alone; tilts into sideways flight
+      vx = approach(vx, ix * 480, 1.8, dt);
+      vy = approach(vy, (action ? -1 : iy) * 320, 2.2, dt);
+      spin = Math.max(-22, Math.min(22, vx * 0.04));
+    } else if (mode === 'balloon') {
+      // the action (or up) lets the balloons lift you; otherwise a slow sink
+      const up = action || iy < -0.3;
+      vy = approach(vy, up ? -240 : (iy > 0.3 ? 160 : 50), 0.9, dt);
+      vx = approach(vx, WIND * 60 + ix * 220, 0.8, dt);
+      spin = Math.max(-10, Math.min(10, vx * 0.02));
+    } else if (mode === 'chute') {
+      // a controlled fall; the action gives an updraft, then 5 s to reload
+      // (no air in space, so no updrafts there)
+      chuteCool = Math.max(0, chuteCool - dt);
+      if (pressed && chuteCool === 0 && layerAt(heroY) < 4) { vy = -560; chuteCool = 5; }
+      vy = approach(vy, 110 + iy * 90, 1.2, dt);
+      vx = approach(vx, ix * 280, 1.5, dt);
+    } else if (mode === 'rocket') {
+      // Spacewar-style: no gravity and no drag. Left/right turn the nose;
+      // the action (or up) fires the engine along the nose. Momentum keeps
+      // it drifting until you turn and burn the other way.
+      rocketH += ix * 220 * dt;
+      const thrust = action || iy < -0.5;
+      if (thrust) {
+        const a = rocketH * Math.PI / 180;
+        vx += Math.cos(a) * 1800 * dt;
+        vy += Math.sin(a) * 1800 * dt;
+      }
+      if (onGround && !thrust) vx *= Math.exp(-3 * dt);   // only the ground slows it
+      const sp = Math.hypot(vx, vy);
+      if (sp > 2400) { vx *= 2400 / sp; vy *= 2400 / sp; }
+      gearEl.classList.toggle('thrusting', thrust);
+      spin = rocketH + 90;                                 // the hero points along the nose
+    } else if (mode === 'orbit') {
+      // On the satellite's course. A tap of up or down (or the action,
+      // upward unless down is held) gives a little boost that fades away.
+      const tapUp = iy < -0.5 && !(prevIy < -0.5), tapDown = iy > 0.5 && !(prevIy > 0.5);
+      if (tapUp || tapDown || pressed) {
+        orbitBoost = Math.max(-400, Math.min(400, orbitBoost + (tapDown || (pressed && iy > 0.5) ? 160 : -160)));
+      }
+      orbitBoost *= Math.exp(-1.2 * dt);
+      // going round Earth with the satellite (at the same turning rate)
+      let tx = orbitV[0], ty = orbitV[1];
+      if (orbitW && earth) { tx = -orbitW * (heroY - earth.wyc); ty = orbitW * (camX - earth.wx); }
+      vx = approach(vx, tx, 3, dt);
+      vy = approach(vy, ty + orbitBoost, 3, dt);
+      spin = 0;
+    } else if (mode === 'ride' || mode === 'landing' || mode === 'planet') {
+      // carried along its course: no control, only taking off
+      if (mode === 'ride' && onGround && mount.vy > 0) mount.vy = -mount.vy;  // bounces off the ground
+      vx = mount.vx;
+      vy = mount.vy;
+      if (mode !== 'ride') {
+        // the view glides over until the planet is in the centre
+        const k = Math.min(1, 4 * dt);
+        const px = mount.ox * k, py = mount.oy * k;
+        recenter(px, py);
+        mount.ox -= px; mount.oy -= py;
+        mount.fx -= px; mount.fy -= py;
+      }
+      if (mode === 'landing') {
+        mount.t += dt;
+        if (mount.t >= LAND_TIME) mode = 'planet';
+      } else if (mount.home) {
+        // landed on Earth: back to the opening screen, and the game starts over
+        mount.t += dt;
+        if (mount.t >= LAND_TIME + 1.2) { location.reload(); return; }
+      } else if (pressed) {
+        takeOff(now);
+      }
+    } else if (mode === 'ufo') {
+      // Flies like the rocket (turn, thrust, no gravity, no drag), but the
+      // thrust puffs out blue rings behind instead of fire
+      rocketH += ix * 220 * dt;
+      const thrust = action || iy < -0.5;
+      const a = rocketH * Math.PI / 180;
+      if (thrust) {
+        vx += Math.cos(a) * 1800 * dt;
+        vy += Math.sin(a) * 1800 * dt;
+        ringClock -= dt;
+        if (ringClock <= 0) { ringClock = 0.07; puffRing(a); }
+      }
+      if (onGround && !thrust) vx *= Math.exp(-3 * dt);
+      const sp = Math.hypot(vx, vy);
+      if (sp > 2400) { vx *= 2400 / sp; vy *= 2400 / sp; }
+      spin = rocketH + 90;
+    }
+
+    // Move the hero up or down; the ground stops it
+    heroY += vy * dt;
+    if (heroY >= -HERO_HALF) {
+      heroY = -HERO_HALF;
+      if (vy > 0) vy = 0;
+      onGround = true;
+    } else {
+      onGround = false;
+    }
 
     rescale();
-
-    // Move the world opposite to the hero's motion
-    // Objects that leave the panel keep flying off-screen, so you can chase
-    // them; they are only dropped once they're far away.
     const { w, h } = panelSize();
+
+    // The ground, when it's in view, scrolls by as the hero moves
+    const gy = screenY(0, h);
+    groundScroll -= vx * dt * K;
+    camX += vx * dt;
+    if (gy < h + 10) {
+      groundEl.style.display = '';
+      groundEl.style.top = gy + 'px';
+      groundEl.style.setProperty('--gx', groundScroll.toFixed(1) + 'px');
+    } else {
+      groundEl.style.display = 'none';
+    }
+    // plants show a little above the surface, so keep them until it's well out of view
+    updateDecor(w, gy, gy < h + 60 * K);
+
+    // Move the world past the hero. Objects that leave the panel keep flying
+    // off-screen, so you can chase them; they're only dropped once far away.
     const far = Math.max(w, h) * FAR_PANELS;
-    const near = { cloud: 0, flier: 0 };
+    const near = { cloud: 0, flier: 0, star: 0, body: 0 };
+    const heroR = 0.38 * 72 * K;   // the hero's collision radius
     for (let i = clouds.length - 1; i >= 0; i--) {
       const c = clouds[i];
-      c.x += (c.ownVx - vx * c.depth) * dt * K;
-      c.y += (c.ownVy - vy * c.depth) * dt * K;
+      // rockets lifting off speed up
+      if (c.launchV && Math.hypot(c.ownVx, c.ownVy) < c.launchV) {
+        const sp = Math.min(c.launchV, Math.hypot(c.ownVx, c.ownVy) + 220 * dt);
+        c.ownVx = c.dir[0] * sp;
+        c.ownVy = c.dir[1] * sp;
+      }
+      if (c.fixed) {
+        placeBody(c, w, h);                            // the solar system stays put
+      } else if (c.orbit) {
+        // a satellite going round Earth
+        const o = c.orbit;
+        o.th += o.w * dt;
+        const cos = Math.cos(o.th), sin = Math.sin(o.th);
+        c.ownVx = -o.w * o.R * sin;
+        c.ownVy = o.w * o.R * cos;
+        c.x = w / 2 + (earth.wx + o.R * cos - camX) * K - c.size * 0.55;
+        c.wy = earth.wyc + o.R * sin - c.size / K * 0.5;
+      } else {
+        c.x += (c.ownVx - vx * c.depth) * dt * K;
+        c.wy += c.ownVy * dt;
+      }
+      // fliers can't go below the ground: they bounce off it (parachutes land)
+      if (c.kind === 'flier' && c.wy + c.size / K > 0) {
+        if (c.el.textContent === '🪂') { c.el.remove(); clouds.splice(i, 1); continue; }
+        c.wy = -c.size / K;
+        if (c.ownVy > 0) { c.ownVy = -c.ownVy * 0.8; c.face = faceTransform(c); }
+      }
+      c.y = screenY(c.wy, h);
       const s = c.size * 1.3;
-      if (c.x > w + far || c.x < -s - far || c.y > h + far || c.y < -s - far) {
+      if (!c.fixed &&
+          (c.x > w + far || c.x < -s - far || c.y > h + far || c.y < -s - far)) {
         c.el.remove();
         clouds.splice(i, 1);
         continue;
@@ -734,25 +1783,134 @@
       if (c.x < w + 20 && c.x > -s - 20 && c.y < h + 20 && c.y > -s - 20) near[c.kind]++;
       c.el.style.transform = `translate(${c.x}px, ${c.y}px)${motionTransform(c, now)}${c.face}`;
       if (c.el.textContent === '🛸') c.el.style.opacity = (c.opacity * ufoVisibility(c, now)).toFixed(2);
+
+      // Collision with the hero (clouds and stars don't count; a vanished
+      // UFO can't be hit)
+      if ((c.kind === 'flier' || (c.fixed && c.armed && !c.mounted && layerAt(heroY) >= 4)) &&
+          !c.touched && !(c.ignoreUntil > now) &&
+          mode !== 'landing' && mode !== 'planet' &&
+          !(c.el.textContent === '🛸' && ufoVisibility(c, now) < 0.5)) {
+        const dx = c.x + c.size * 0.55 - w / 2;
+        const dy = c.y + c.size * 0.5 - h / 2;
+        if (Math.hypot(dx, dy) < heroR + c.size * 0.38) {
+          const e = c.el.textContent;
+          if (mode === 'ride' && c.kind !== 'home') {
+            // a ride ends only at a UFO, or another comet or meteor (or at home)
+            if (e === '🛸') { dismount(now); c.touched = true; takeForm(e); }
+            else if (RIDES.has(e)) { dismount(now); mountOn(c, 'ride'); clouds.splice(i, 1); continue; }
+          } else if (c.kind === 'body' || c.kind === 'home') {
+            if (mode === 'ride') dismount(now);
+            // landing: orbit it a while, shrinking, then touch down on top
+            const before = vx - c.ownVx;
+            mountOn(c, 'landing');
+            mount.ox = dx;                                     // the planet, from the view's centre
+            mount.oy = dy;
+            mount.r0 = Math.hypot(dx, dy) / K;
+            mount.th0 = Math.atan2(-dy, -dx);                  // the hero, seen from the planet
+            const dir = before >= 0 ? 1 : -1;
+            const top = Math.random() * 2 * Math.PI;           // lands on a random spot
+            mount.land = top;
+            const gap = (((dir * (top - mount.th0)) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+            mount.sweep = dir * (gap + 2 * Math.PI);           // at least one full orbit
+            continue;
+          } else if (RIDES.has(e)) {
+            mountOn(c, 'ride');
+            clouds.splice(i, 1);
+            continue;
+          } else if (mode !== 'ground' || FROM_GROUND.has(e)) {
+            c.touched = true;               // one hit per object
+            if (e === '🛰️') { orbitV = [c.ownVx, c.ownVy]; orbitW = c.orbit ? c.orbit.w : 0; }   // take on its course
+            takeForm(e);
+          }
+        }
+      }
     }
 
-    // Keep the sky full: bring in new ones at the edge you're heading toward
-    const want = { cloud: CLOUD_COUNT, flier: FLIER_COUNT };
-    for (const kind of ['cloud', 'flier']) {
+    // Keep the sky full: bring in new things at the edge you're heading
+    // toward, as long as that part of the sky holds them
+    const heroLayer = layerAt(heroY);
+    const onPlanet = mode === 'landing' || mode === 'planet';
+    if (now > ditherAt) { dither = Math.random(); ditherAt = now + 5000; }
+    const want = {
+      cloud: CLOUD_COUNT,
+      flier: heroLayer >= 4
+        ? Math.floor(spaceMix(heroLayer, onPlanet).reduce((a, m) => a + m[1], 0) + dither)
+        : FLIER_COUNT + (heroLayer === 0 ? 1 : 0),
+      star: STAR_COUNT
+    };
+    for (const kind of ['cloud', 'flier', 'star']) {
       for (let n = near[kind]; n < want[kind]; n++) {
         if (clouds.length >= MAX_OBJECTS) dropFarthest(w, h);
-        const c = makeCloud(kind);
-        respawn(c);
+        const c = spawn(kind, w, h);
+        if (!c) break;
         c.el.style.transform = `translate(${c.x}px, ${c.y}px)${c.face}`;
-        clouds.push(c);
       }
     }
 
     updateSky(now);
+    updateRings(dt, h);
+    if (!earth && heroLayer >= 4) makeSolarSystem(w, h);
+    updateBodies(w, h, heroLayer >= 4);
 
-    // Lean into the motion
-    const tilt = Math.max(-25, Math.min(25, vx * 0.03));
-    hero.style.transform = `translate(-50%, -50%) rotate(${tilt}deg)`;
+    // The hero: its tilt, plus the flying motion of its power (bob, buzz…)
+    // Riding: the hero sits small on top of the comet or meteor, centred.
+    // Landing: the planet is centred and the hero circles it, shrinking and
+    // turning its feet to it, until it stands on a random spot of it.
+    let fx = 0, fy = 0;
+    if (mount) {
+      const ms = mount.wsize * K;
+      let f, turn = 0;
+      if (mode === 'ride') {
+        f = 0.4;
+        mount.ox = 0;
+        mount.oy = 72 * K * f * 0.45 + ms * 0.2;
+        mount.fx = mount.fy = 0;
+      } else {
+        const p = mode === 'planet' ? 1 : Math.min(1, mount.t / LAND_TIME);
+        const ease = p * p * (3 - 2 * p);
+        f = 1 - 0.68 * ease;
+        // stand on the ball itself (a ringed planet's ball is smaller than its rings)
+        const rest = 72 * K * f * 0.45 + ms * mount.ball;
+        const r = mount.r0 * K + (rest - mount.r0 * K) * ease;
+        const th = mount.th0 + mount.sweep * ease;
+        mount.fx = mount.ox + r * Math.cos(th);
+        mount.fy = mount.oy + r * Math.sin(th);
+        turn = th * 180 / Math.PI + 90;
+      }
+      fx = mount.fx;
+      fy = mount.fy;
+      faceEl.style.fontSize = f + 'em';
+      faceEl.style.transform = turn ? `rotate(${turn.toFixed(1)}deg)` : '';
+      mountEl.style.fontSize = ms + 'px';
+      const tumble = MOTION[mount.emoji] ? MOTION[mount.emoji](now / 1000 + mount.phase).r || 0 : 0;
+      mountEl.style.transform = `translate(-50%, -50%) translate(${(mount.ox - fx).toFixed(1)}px, ` +
+        `${(mount.oy - fy).toFixed(1)}px)` +
+        faceTransform({ el: { textContent: mount.emoji }, ownVx: mount.vx, ownVy: mount.vy }) +
+        ` rotate(${tumble.toFixed(1)}deg)`;
+    }
+
+    const m = heroForm && !mount && MOTION[heroForm];
+    if (mount) spin = 0;
+    const o = mode === 'ufo' ? { y: 5 * S((now / 1000 + heroClock.phase) * 1.6) }
+            : (m && !(mode === 'plane' && onGround)) ? m(now / 1000 + heroClock.phase) : {};
+    spin += o.r || 0;
+    hero.style.transform = `translate(-50%, -50%) translate(${((o.x || 0) * K + fx).toFixed(1)}px, ` +
+                           `${((o.y || 0) * K + fy).toFixed(1)}px) rotate(${spin.toFixed(1)}deg)`;
+
+    // Parachute: show the updraft timer
+    if (mode === 'chute') {
+      hudEl.style.display = 'block';
+      const noAir = layerAt(heroY) >= 4;
+      hudEl.textContent = noAir ? '💨 no air in space' : chuteCool > 0 ? `💨 ${Math.ceil(chuteCool)}` : '💨 ready';
+      actionBtn.classList.toggle('cool', noAir || chuteCool > 0);
+      actionBtn.textContent = !noAir && chuteCool > 0 ? Math.ceil(chuteCool) : ACTION_ICON.chute;
+    } else if (mount && mount.name) {
+      hudEl.style.display = 'block';
+      hudEl.textContent = mount.name;
+    } else if (hudEl.style.display !== 'none') {
+      hudEl.style.display = 'none';
+      actionBtn.classList.remove('cool');
+    }
 
     requestAnimationFrame(frame);
   }
