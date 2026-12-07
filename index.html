@@ -144,11 +144,47 @@
     position: absolute; left: 50%; top: 50%; font-size: 0.7em; line-height: 1; color: #000;
     font-family: system-ui, sans-serif;
   }
+  /* The map of the solar system, and its button */
+  #map { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 14; display: none; pointer-events: none; }
+  #mapBtn {
+    position: absolute; right: 10px; top: 8px; z-index: 16;
+    width: 42px; height: 42px; padding: 0; font-size: 22px; line-height: 1;
+    background: #fff; border: 3px solid #000; border-radius: 12px; cursor: pointer; touch-action: manipulation;
+    font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  }
+  #mapBtn.on { background: #ffd400; }
+  /* the edges of the Sun's reach */
+  .edge { position: absolute; left: 0; top: 0; z-index: 0; display: none; pointer-events: none; will-change: transform; }
+  /* past the Oort cloud: black holes; and the inside of the Earth */
+  .hole {
+    position: absolute; left: 0; top: 0; z-index: 1; pointer-events: none; will-change: transform; border-radius: 50%;
+    background: radial-gradient(closest-side, #000 0 40%, #fff6d8 42%, #ffb347 47%, rgba(255, 110, 30, 0.5) 57%, transparent);
+  }
+  .hole::after {
+    content: ''; position: absolute; left: -45%; top: 42%; width: 190%; height: 16%; transform: rotate(-14deg);
+    background: radial-gradient(closest-side, #fff 0, #ffd98a 40%, rgba(255, 120, 30, 0.5) 70%, transparent);
+  }
+  #deep { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; display: none; pointer-events: none; }
+  #veil { position: absolute; inset: 0; z-index: 12; background: #000; opacity: 0; pointer-events: none; }
+  /* painted planets */
+  .art { position: relative; display: inline-block; line-height: 1; }
+  .art .under { visibility: hidden; }
+  .art img { position: absolute; left: 50%; top: 50%; width: 1em; height: 1em; margin: -0.5em 0 0 -0.5em; max-width: none; }
+  .mark .lab {
+    position: absolute; white-space: nowrap; color: #fff; line-height: 1.2;
+    font: bold 12px/1.2 system-ui, sans-serif;
+    text-shadow: 0 0 3px #000, 0 0 3px #000, 1px 1px 1px #000;
+  }
+  /* on the inner side of the marker */
+  .mark .lab.left { left: calc(100% + 5px); top: 50%; transform: translateY(-50%); }
+  .mark .lab.right { right: calc(100% + 5px); top: 50%; transform: translateY(-50%); }
+  .mark .lab.top { top: calc(100% + 3px); left: 50%; transform: translateX(-50%); }
+  .mark .lab.bottom { bottom: calc(100% + 3px); left: 50%; transform: translateX(-50%); }
   #hud {
     position: absolute;
     left: 10px;
     top: 8px;
-    z-index: 12;
+    z-index: 16;
     display: none;
     padding: 2px 10px;
     background: #fff;
@@ -171,6 +207,7 @@
      flap while the action button is held (#gear.flapping), else they glide */
   /* Wings sit low, at the sides of the face, with their roots hidden behind
      it; .w is the main (fore)wing, .w2 a hindwing for bees and butterflies */
+  .wpair { position: absolute; left: 0; top: 0.1em; width: 100%; height: 100%; }
   .wpair .side { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
   .wpair .side.r { transform: scaleX(-1); }
   .wpair .w, .wpair .w2 { position: absolute; transform-origin: 100% 50%; transform: rotate(-8deg); }
@@ -199,14 +236,14 @@
   }
   .bee .w { width: 0.66em; height: 0.3em; right: 0.15em; top: -0.3em; border-radius: 60% 40% 40% 60% / 60% 55% 45% 40%; }
   .bee .w2 { display: block; width: 0.44em; height: 0.21em; right: 0.16em; top: -0.03em; border-radius: 55% 45% 45% 55%; }
-  /* butterfly (monarch): orange forewing and hindwing, black edges, white spots */
+  /* butterfly (like the emoji): blue forewing and hindwing, black edges, white spots */
   .bfly .w, .bfly .w2 {
     box-sizing: border-box;
-    border: 0.045em solid #1a1a1a;
+    border: 0.045em solid #0c0c0c;
     background: radial-gradient(circle at 14% 28%, #fff 0 0.035em, transparent 0.04em),
                 radial-gradient(circle at 24% 14%, #fff 0 0.03em, transparent 0.035em),
                 radial-gradient(circle at 10% 50%, #fff 0 0.03em, transparent 0.035em),
-                linear-gradient(135deg, #ffa32b, #e8590c);
+                linear-gradient(135deg, #2484e4, #30b8fc 45%, #3ce0fc);
   }
   .bfly .w { width: 0.95em; height: 0.7em; right: 0.1em; top: -0.62em;
              border-radius: 75% 25% 20% 65% / 70% 30% 35% 45%; }
@@ -255,6 +292,9 @@
   @keyframes whirr { from { transform: rotate(22deg); } to { transform: rotate(-24deg); } }
   @keyframes bflap { from { transform: rotate(-8deg) scaleX(1); } to { transform: rotate(-8deg) scaleX(0.25); } }
   @keyframes flap { from { transform: rotate(30deg); } to { transform: rotate(-25deg); } }
+
+  /* floating above Earth: a puff of thrust */
+  .puff { left: 50%; top: 50%; font-size: 0.45em; display: none; transform: translate(-50%, -50%); }
 
   /* helicopter rotor */
   .mast { left: 50%; top: -0.12em; width: 0.07em; height: 0.2em; margin-left: -0.035em; background: #333; }
@@ -465,6 +505,10 @@
     <div id="space"></div>
     <div id="ground"></div>
     <div id="decor"></div>
+    <canvas id="deep"></canvas>
+    <div id="veil"></div>
+    <canvas id="map"></canvas>
+    <button id="mapBtn" aria-label="Map of the solar system" title="Map (M)">🗺️</button>
     <div id="hud"></div>
     <div id="hero"><div id="gear"></div><span id="face">😎</span></div>
   </div>
@@ -518,13 +562,15 @@
   const METEOR = '🪨';   // (🌠 is drawn on a square night-sky tile, so a rock it is)
   // What's in a space layer: each kind with how many of it you'd see at once
   function spaceMix(layer, onPlanet) {
+    if (inVoid()) return [];                              // past the Oort cloud: nothing
     const n = layer - 3;                                  // 1 = the first space layer
-    const mix = [['🛸', 0.3], ['🚀', 1.2 * Math.pow(0.5, n - 1)]];
+    const mix = [['🛸', 0.3]];
+    if (sunDist() < ROCKET_REACH) mix.push(['🚀', 1.2 * Math.pow(0.5, n - 1)]);
     if (n === 1) mix.push(['🛰️', 2]);
     else if (n === 2) mix.push(['🛰️', 1]);
     else {
-      const k = onPlanet ? 0.15 : 0.35;                   // rare when seen from a planet
-      mix.push(['☄️', k], [METEOR, k]);
+      // asteroids: mostly in the belts (the only comets are the real ones)
+      mix.push([METEOR, (onPlanet ? 0.4 : 1) * (0.1 + 4 * inBelt())]);
     }
     return mix;
   }
@@ -546,6 +592,7 @@
 
   window.addEventListener('keydown', e => {
     const k = e.key.toLowerCase();
+    if (k === 'm' && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) { mapBtn.click(); return; }
     if (k === 'x' || k === ' ') { keyAction = true; e.preventDefault(); return; }
     if (DIRS[k]) {
       if (!(k in held)) held[k] = 0;
@@ -567,7 +614,7 @@
   // Left mouse button (or a tap on the panel) = action
   const pointerActions = new Set();
   window.addEventListener('pointerdown', e => {
-    if (e.target.closest && e.target.closest('#touch')) return;
+    if (e.target.closest && e.target.closest('#touch, #mapBtn')) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     pointerActions.add(e.pointerId);
     mouseAction = true;
@@ -970,8 +1017,8 @@
   };
   // The action button's icon on touchscreens, for each mode
   const ACTION_ICON = {
-    ground: '⤴️', flap: '🔼', plane: '⚡', heli: '🔼', balloon: '🎈',
-    chute: '💨', rocket: '🔥', ufo: '🔵', orbit: '↕️',
+    drift: '💨', hole: '🕳️', dig: '⛏️', ground: '⤴️', flap: '🔼', plane: '⚡', heli: '🔼', balloon: '🎈',
+    chute: '💨', rocket: '🔥', ufo: '🔵', orbit: '💨',
     ride: '🚀', landing: '🚀', planet: '🚀'      // take off like a rocket
   };
 
@@ -1007,9 +1054,10 @@
   const heroClock = { phase: Math.random() * 100 };
   let planeFacing = 1;                                   // plane: last way it flew (1 right, -1 left)
   let rocketH = -90;                                     // rocket: where its nose points (deg, -90 = up)
-  let orbitV = [0, 0], orbitW = 0, orbitBoost = 0;                  // orbit: the satellite's course, and a boost up or down
+  let orbitV = [0, 0], orbitW = 0, orbitBoost = [0, 0];   // orbit: the satellite's course, and a burst of movement
+  let orbitR = 0, orbitSat = null;                       // orbit: its distance from Earth's centre, and which satellite
   // In space (the top layer) wings, rotors and balloons stop working:
-  // the hero gets a parachute instead
+  // the hero floats in orbit around Earth instead
   const NEEDS_AIR = new Set(['flap', 'plane', 'heli', 'balloon']);
   let chuteCool = 0;                                     // seconds until the next updraft
 
@@ -1033,7 +1081,7 @@
     heroForm = mount.emoji;
     mode = how;
     gearEl.className = '';
-    gearEl.innerHTML = `<div class="g mount">${mount.emoji}</div>`;
+    gearEl.innerHTML = `<div class="g mount">${c.fixed ? c.el.innerHTML : mount.emoji}</div>`;
     mountEl = gearEl.firstChild;
     mountEl.style.filter = mount.tint;
     faceEl.textContent = rideUfo ? '🤩' : '😎';
@@ -1132,7 +1180,7 @@
     faceEl.textContent = mode === 'ufo' ? '🤩' : '😎';
     if (mode === 'plane') planeFacing = vx < 0 ? -1 : 1;
     if (mode === 'rocket' || mode === 'ufo') rocketH = -90;
-    if (mode === 'orbit') orbitBoost = 0;
+    if (mode === 'orbit') orbitBoost = [0, 0];
     chuteCool = 0;
     actionBtn.textContent = ACTION_ICON[mode];
     faceEl.classList.remove('morph');
@@ -1270,7 +1318,7 @@
     } else if (kind === 'star') {
       if (layer < 4) return null;
     } else if (layer >= 4) {
-      emoji = pickSpace(layer, mode === 'landing' || mode === 'planet');
+      emoji = pickSpace(spaceLayer(layer), mode === 'landing' || mode === 'planet');
     } else {
       const r = Math.random();
       if (layer === 0 && r < 0.12) { emoji = '🎈'; launch = true; }      // rising from the ground
@@ -1433,28 +1481,267 @@
   // ---- The solar system ----
   // When the hero first reaches space, the solar system is laid out around
   // where it went up: Earth at the edge of space, the Sun straight above it,
-  // and the planets around the Sun at their (compressed) distances. They stay
-  // put, so you can visit each one; a marker at the panel's edge points to
+  // and the planets going round the Sun at their (compressed) distances, with
+  // their moons, so you can visit each one; a marker at the panel's edge points to
   // each body that's out of sight. Earth shows one of its three views, picked
-  // each time it comes into sight; landing on Earth starts the game over.
+  // each time it comes into sight; landing on Earth drops the hero back into
+  // its atmosphere under a parachute.
   const EARTHS = ['🌍', '🌎', '🌏'];
   const pickEarth = () => EARTHS[Math.floor(Math.random() * EARTHS.length)];
   const SUN_DIST = 24000;    // Earth to the Sun (world px)
-  // r: distance from the Sun (Earth = 1); a: where around the Sun (degrees,
-  // 0 = Earth's side, below it); size in world px; ball: the ball's radius
-  // as a share of the emoji's size; f: the tint that makes the emoji that planet
+  // size: share of the
+  // window's shorter side (planets go by the square root of their real sizes,
+  // ringed ones by the ball inside the rings); ball: the ball's radius
+  // as a share of the emoji's size
   const SOLAR = [
-    { name: 'Sun',     e: '☀️', size: 1600, r: 0,    a: 0,    ball: 0.3 },
-    { name: 'Mercury', e: '🌕', size: 160,  r: 0.62, a: 120,  f: 'grayscale(1) brightness(0.8)' },
-    { name: 'Venus',   e: '🌕', size: 260,  r: 0.85, a: -60,  f: 'sepia(0.5) saturate(0.7) brightness(1.15)' },
-    { name: 'Earth',   home: true, size: 420, r: 1, a: 0 },
-    { name: 'Moon',    e: '🌕', size: 200,  moon: true },
-    { name: 'Mars',    e: '🌕', size: 220,  r: 1.23, a: 70,   f: 'sepia(1) saturate(5) hue-rotate(-30deg) brightness(0.85)' },
-    { name: 'Jupiter', e: '🌕', size: 900,  r: 2.28, a: -100, f: 'sepia(1) saturate(1.8) hue-rotate(-15deg) brightness(0.95)' },
-    { name: 'Saturn',  e: '🪐', size: 1000, r: 3.08, a: 150,  ball: 0.27 },
-    { name: 'Uranus',  e: '🪐', size: 520,  r: 4.38, a: -150, ball: 0.27, f: 'hue-rotate(150deg) saturate(0.7) brightness(1.1)' },
-    { name: 'Neptune', e: '🌕', size: 500,  r: 5.48, a: 95,   f: 'sepia(1) saturate(4) hue-rotate(185deg) brightness(0.8)' }
+    { name: 'Sun',     e: '☀️', size: 0.7, r: 0,    ball: 0.3 },
+    { name: 'Mercury', e: '🌕', size: 0.08 },
+    { name: 'Venus',   e: '🌕', size: 0.125 },
+    { name: 'Earth',   home: true, size: 0.13 },
+    { name: 'Moon',    e: '🌕', size: 0.07,  moon: true },
+    { name: 'Mars',    e: '🌕', size: 0.095 },
+    { name: 'Jupiter', e: '🌕', size: 0.42 },
+    { name: 'Saturn',  e: '🪐', size: 0.6,  ball: 0.27 },
+    { name: 'Uranus',  e: '🪐', size: 0.5, ball: 0.27 },
+    { name: 'Neptune', e: '🌕', size: 0.25 },
+    { name: 'Pluto',   e: '🌕', size: 0.06 },
+    // Famous comets
+    { name: 'Halley', comet: true, e: '☄️', size: 0.2 },
+    { name: 'Encke', comet: true, e: '☄️', size: 0.2 },
+    { name: 'Churyumov–Gerasimenko', comet: true, e: '☄️', size: 0.2 },
+    { name: 'Tempel–Tuttle', comet: true, e: '☄️', size: 0.2 },
+    { name: 'Swift–Tuttle', comet: true, e: '☄️', size: 0.2 },
+    { name: 'Hale–Bopp', comet: true, e: '☄️', size: 0.2 },
+    // The Voyager probes, past the heliopause and still going: their distance
+    // from the Sun (AU) and direction on 7 Dec 2026, and speed (AU per day)
+    { name: 'Voyager 1', probe: true, e: '🛰️', size: 0.16, au: 172.57, lon: 256.8, v: 0.00975 },
+    { name: 'Voyager 2', probe: true, e: '🛰️', size: 0.16, au: 144.67, lon: 290.7, v: 0.00869 }
   ];
+  // ---- Planet portraits ----
+  // The planets are painted pixel by pixel: a lit sphere, each with its own
+  // surface (colors and features after spacecraft photos), tilt and rings.
+  const mixC = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+  const step = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  function hash3(x, y, z) {
+    let n = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(z, 1440662683) | 0;
+    n = Math.imul(n ^ (n >>> 13), 1274126177);
+    return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+  }
+  function noise3(x, y, z) {
+    const X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z);
+    let a = x - X, b = y - Y, c = z - Z;
+    a = a * a * (3 - 2 * a); b = b * b * (3 - 2 * b); c = c * c * (3 - 2 * c);
+    const L = (p, q, t) => p + (q - p) * t;
+    return L(L(L(hash3(X, Y, Z), hash3(X + 1, Y, Z), a), L(hash3(X, Y + 1, Z), hash3(X + 1, Y + 1, Z), a), b),
+             L(L(hash3(X, Y, Z + 1), hash3(X + 1, Y, Z + 1), a), L(hash3(X, Y + 1, Z + 1), hash3(X + 1, Y + 1, Z + 1), a), b), c);
+  }
+  function fbm(x, y, z, oct) {
+    let s = 0, k = 0.5;
+    for (let i = 0; i < oct; i++) { s += k * noise3(x, y, z); x = x * 2 + 17; y = y * 2 + 5; z = z * 2 + 11; k /= 2; }
+    return s / (1 - Math.pow(0.5, oct));
+  }
+  // bands: [latitude, color] from south to north, blended in between
+  function bandColor(bands, lat) {
+    for (let i = 1; i < bands.length; i++) if (lat < bands[i][0])
+      return mixC(bands[i - 1][1], bands[i][1], step(bands[i - 1][0], bands[i][0], lat));
+    return bands[bands.length - 1][1];
+  }
+  // how far out from the middle of an oval feature (1 = its edge)
+  const oval = (lat, lon, la, lo, a, b) => Math.hypot((lon - lo) / a, (lat - la) / b);
+
+  const CRATERS = [];
+  for (let i = 0; i < 150; i++) {
+    const y = hash3(i, 1, 7) * 2 - 1, a = hash3(i, 2, 7) * 6.283, q = Math.sqrt(1 - y * y);
+    CRATERS.push([q * Math.sin(a), y, q * Math.cos(a), 0.025 + 0.11 * Math.pow(hash3(i, 3, 7), 4), i % 19 === 0]);
+  }
+
+  const JUP = [[-90, [112, 108, 112]], [-60, [140, 130, 124]], [-48, [186, 172, 154]], [-42, [160, 138, 118]],
+    [-36, [214, 200, 178]], [-30, [226, 214, 194]], [-24, [190, 150, 116]], [-19, [158, 100, 66]], [-13, [140, 84, 54]],
+    [-8, [172, 122, 86]], [-5, [236, 226, 206]], [4, [240, 230, 212]], [7, [178, 120, 80]], [11, [148, 84, 50]],
+    [17, [176, 118, 80]], [21, [232, 218, 194]], [26, [226, 210, 184]], [29, [184, 150, 120]], [33, [216, 200, 174]],
+    [40, [178, 158, 138]], [48, [190, 176, 158]], [58, [146, 136, 130]], [90, [110, 108, 114]]];
+  const SAT = [[-90, [170, 148, 108]], [-60, [196, 172, 126]], [-40, [214, 188, 140]], [-22, [226, 200, 150]],
+    [-12, [204, 172, 122]], [-5, [240, 220, 174]], [6, [246, 228, 184]], [14, [214, 182, 130]], [24, [230, 204, 154]],
+    [36, [206, 178, 130]], [48, [216, 192, 144]], [62, [188, 170, 130]], [76, [160, 156, 132]], [90, [132, 134, 122]]];
+
+  const PORTRAITS = {
+    // cratered, brownish gray, with a few bright-rayed young craters
+    Mercury: { tilt: 0, roll: 0, color(x, y, z) {
+      let v = 0.82 + 0.5 * (fbm(x * 3, y * 3, z * 3, 5) - 0.5) + 0.22 * (fbm(x * 14, y * 14, z * 14, 3) - 0.5);
+      for (const [a, b, c, r, ray] of CRATERS) {
+        const d = Math.sqrt(Math.max(0, 2 - 2 * (x * a + y * b + z * c))) / r;
+        if (d < 1) v += -0.11 * step(1, 0.75, d) + 0.16 * step(0.7, 0.95, d) * step(1.0, 0.95, d);
+        else if (d < 1.25) v += 0.09 * step(1.25, 1, d);
+        if (ray && d < 9) {
+          const t = Math.atan2(y - b, x - a + (z - c) * 0.7);
+          v += 0.28 * step(9, 1, d) * step(0.55, 0.8, noise3(t * 5, r * 99, 3));
+        }
+      }
+      return [v * 205, v * 194, v * 182];
+    } },
+    // a veil of pale yellow cloud, in faint sideways-V sweeps
+    Venus: { tilt: 0, roll: 0, color(x, y, z) {
+      const a = Math.abs(y), w = fbm(x * 2, y * 3, z * 2, 4) - 0.5;
+      const n = fbm((x + a * 1.2) * 1.5 + w, y * 5 + w * 2, z * 1.5 + 4, 5);
+      return mixC(mixC([218, 180, 122], [248, 234, 200], step(0.28, 0.68, n)), [246, 234, 206], 0.55 * step(0.65, 1, a));
+    } },
+    // rust deserts, dark plains, polar caps, the Tharsis volcanoes and Valles Marineris
+    Mars: { tilt: 8, roll: 18, color(x, y, z, lat, lon) {
+      const n = fbm(x * 1.8 + 8, y * 2.4 + 3, z * 1.8, 6), f = fbm(x * 8, y * 8, z * 8, 4);
+      let c = mixC([196, 108, 62], [226, 152, 98], step(0.3, 0.7, f));
+      const dark = step(0.44, 0.66, n + 0.10 * step(5, -25, lat) * step(-60, -35, lat) + 0.06 * step(30, 55, lat) - 0.06);
+      c = mixC(c, [104, 62, 46], 0.75 * dark);
+      c = mixC(c, [222, 160, 104], 0.55 * step(1, 0.3, oval(lat, lon, -42, 40, 16, 9)));   // Hellas
+      for (const [la, lo, r] of [[18, -52, 6], [11, -32, 3.5], [1, -38, 3.5], [-8, -44, 3.5]]) {
+        const d = oval(lat, lon, la, lo, r, r);
+        if (d < 1.5) c = mixC(c, d < 0.3 ? [120, 64, 42] : [236, 172, 122], 0.6 * step(1.5, 0.9, d));
+      }
+      const vm = lat + 9 + 2.5 * Math.sin(lon * 0.09) + 6 * (fbm(x * 9, 2, z * 9, 3) - 0.5);
+      c = mixC(c, [74, 36, 26], 0.85 * step(2.6, 0.8, Math.abs(vm)) * step(-28, -18, lon) * step(34, 18, lon));
+      const e = 10 * (f - 0.5);
+      c = mixC(c, [246, 244, 242], step(72, 77, lat + e));
+      return mixC(c, [246, 244, 242], step(-78, -82, lat + e));
+    } },
+    // belts and zones with ragged edges, the Great Red Spot and white ovals
+    Jupiter: { tilt: 2, roll: 3, flat: 0.935, color(x, y, z, lat, lon) {
+      const S = oval(lat, lon, -22, 24, 13, 7.5);
+      const t1 = fbm(x * 5, y * 16, z * 5, 5) - 0.5, t2 = fbm(x * 12 + t1 * 5, y * 34, z * 12, 4) - 0.5;
+      // the belts bend round the Spot
+      const bend = 5 * step(2, 0.9, S) * (lat > -22 ? 1 : -1);
+      let c = bandColor(JUP, lat - bend + t1 * 8 + t2 * 3);
+      const v = 1 + t2 * 0.34;
+      c = [c[0] * v, c[1] * v, c[2] * v];
+      // the turbulent wake west of the Spot
+      c = mixC(c, [236, 220, 196], 0.7 * step(0.04, 0.2, t2) * step(1.1, 0.5, oval(lat, lon, -17, -12, 26, 6)));
+      c = mixC(c, [236, 222, 200], 0.9 * step(1.5, 1.1, S));
+      const sw = 0.5 + 0.5 * Math.sin(S * 14 + Math.atan2(lat + 22, lon - 24) * 2 + t1 * 4);
+      c = mixC(c, mixC([186, 78, 48], [212, 112, 74], sw), step(1.08, 0.9, S));
+      for (const lo of [-58, -38, -21, -5, 52]) c = mixC(c, [244, 236, 222], 0.85 * step(1.1, 0.6, oval(lat, lon, -35, lo, 4, 2.6)));
+      return c;
+    } },
+    // soft golden bands, and the rings: C, B, the Cassini Division, A, Encke's gap
+    Saturn: { tilt: 21, roll: -12, flat: 0.902, R: 0.43, color(x, y, z, lat) {
+      const t = fbm(x * 3, y * 18, z * 3, 4) - 0.5, v = 1 + t * 0.1;
+      const c = bandColor(SAT, lat + t * 3);
+      return [c[0] * v, c[1] * v, c[2] * v];
+    }, ring(r) {
+      if (r < 1.24 || r > 2.27) return null;
+      const g = 0.75 + 0.5 * (noise3(r * 55, 1, 1) * 0.6 + noise3(r * 160, 2, 2) * 0.4 - 0.5);
+      if (r < 1.526) return [130 * g, 118 * g, 98 * g, 0.16 + 0.3 * step(1.24, 1.526, r)];
+      if (r < 1.95) { const k = g + 0.2 * step(1.526, 1.75, r); return [222 * k, 198 * k, 156 * k, 0.97]; }
+      if (r < 2.025) return [80, 72, 60, 0.18];
+      if (r > 2.205 && r < 2.222) return [70, 62, 52, 0.25];
+      return [190 * g + 8, 172 * g + 8, 140 * g + 8, 0.85];
+    } },
+    // nearly featureless pale cyan, lying on its side: a bright pole, thin dark rings
+    Uranus: { tilt: 28, roll: 82, flat: 0.977, R: 0.48, color(x, y, z, lat) {
+      let c = mixC([150, 208, 216], [196, 232, 232], step(10, 75, lat));
+      return mixC(c, [226, 244, 242], 0.5 * step(40, 50, lat));
+    }, ring(r) {
+      if (r > 1.98 && r < 2.02) return [205, 215, 220, 0.75];
+      for (const q of [1.64, 1.75, 1.79, 1.87]) if (Math.abs(r - q) < 0.009) return [180, 190, 196, 0.4];
+      return null;
+    } },
+    // azure, with faint bands, the Great Dark Spot and white methane clouds
+    Pluto: { tilt: 10, roll: -8, color(x, y, z, lat, lon) {
+      const n = fbm(x * 3, y * 4, z * 3, 5), f = fbm(x * 11, y * 11, z * 11, 4) - 0.5;
+      let c = mixC([196, 168, 136], [226, 206, 178], step(0.35, 0.65, n));
+      // the dark equatorial belt, broken by the heart
+      const b = lat + 12 + 22 * (n - 0.5);
+      c = mixC(c, [86, 56, 42], 0.85 * step(15, 8, Math.abs(b)) * step(0.1, 0.5, Math.abs(lon - 14) / 30));
+      c = mixC(c, [214, 186, 130], 0.4 * step(55, 75, lat));
+      // the heart (Tombaugh Regio): smooth pale ice, two lobes and a point
+      const hx = (lon - 14) / 26, hy = (lat - 4) / 27;
+      const q = hx * hx + Math.pow(hy - 0.75 * Math.sqrt(Math.abs(hx)), 2) + f * 1.6;
+      const heart = step(1.15, 0.8, q);
+      const v = 1 + f * 0.35 * (1 - heart);
+      c = mixC([c[0] * v, c[1] * v, c[2] * v], mixC([246, 238, 222], [230, 214, 190], step(-0.15, 0.4, hx + f)), heart);
+      return c;
+    } },
+    Neptune: { tilt: -20, roll: -24, flat: 0.983, color(x, y, z, lat, lon) {
+      const t = fbm(x * 2, y * 9, z * 2, 4) - 0.5;
+      let c = mixC([72, 122, 206], [122, 176, 236], step(-0.3, 0.3, t + 0.15 * Math.sin(lat * 0.12)));
+      c = mixC(c, [60, 100, 180], 0.5 * step(-55, -75, lat));
+      const S = oval(lat, lon, -20, -14, 17, 8);
+      c = mixC(c, [40, 72, 150], 0.75 * step(1.15, 0.7, S));
+      const w = fbm(x * 5 + 3, y * 40, z * 5, 4);
+      const near = step(3.4, 1.5, Math.abs(lat + 30 + 2 * Math.sin(lon * 0.12))) * step(30, 12, Math.abs(lon + 12));
+      c = mixC(c, [240, 248, 255], 0.9 * near * step(0.36, 0.55, w));
+      c = mixC(c, [235, 245, 255], 0.75 * step(0.55, 0.68, w) * step(9, 3, Math.abs(lat - 27)));
+      return mixC(c, [240, 248, 255], 0.8 * step(1, 0.4, oval(lat, lon, -42, 22, 6, 2)));
+    } }
+  };
+
+  function paintPlanet(P, N) {
+    const out = new Uint8ClampedArray(N * N * 4);
+    const R = P.R || 0.97, flat = P.flat || 1, rad = Math.PI / 180;
+    const cr = Math.cos(P.roll * rad), sr = Math.sin(P.roll * rad);
+    const ct = Math.cos(P.tilt * rad), st = Math.sin(P.tilt * rad);
+    const edge = 2 / N / R;                                    // one pixel, for smooth edges
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const u = ((i + 0.5) / N * 2 - 1) / R, v = -((j + 0.5) / N * 2 - 1) / R;
+      const x = u * cr + v * sr, yy = -u * sr + v * cr, y = yy / flat;
+      let col = [0, 0, 0], al = 0;
+      const r = Math.hypot(x, y);
+      const ball = Math.max(0, Math.min(1, (1 - r) / edge + 0.5));
+      let rg = null;
+      if (P.ring) {
+        // the ring's plane, averaged over the pixel
+        let A = 0, C = [0, 0, 0];
+        for (let k = 0; k < 4; k++) {
+          const q = (k - 1.5) / 4 * edge, zr = -(yy + q) / st, xr = x + q;
+          const s = P.ring(Math.hypot(xr, zr));
+          if (!s) continue;
+          const dark = P.R < 0.45 && xr * -0.45 + zr * 0.89 < 0 && Math.abs(xr * 0.89 + zr * 0.45) < 1 ? 0.2 : 1;
+          for (let m = 0; m < 3; m++) C[m] += s[m] * s[3] * dark;
+          A += s[3];
+        }
+        if (A > 0) rg = [C[0] / A, C[1] / A, C[2] / A, A / 4];
+      }
+      const over = (c, a) => {
+        const t = a + al * (1 - a);
+        if (t > 0) col = col.map((o, m) => (c[m] * a + o * al * (1 - a)) / t);
+        al = t;
+      };
+      if (rg && yy >= 0) over(rg, rg[3]);                      // the far side of the rings
+      if (ball > 0) {
+        const s = r > 0.9999 ? 0.9999 / r : 1, bx = x * s, by = y * s;
+        const z = Math.sqrt(1 - bx * bx - by * by);
+        const py = by * ct + z * st, pz = -by * st + z * ct;
+        const lat = Math.asin(Math.max(-1, Math.min(1, py))) / rad, lon = Math.atan2(bx, pz) / rad;
+        const c = P.color(bx, py, pz, lat, lon);
+        // sunlight from the upper left
+        const nx = bx * cr - by * sr, ny = bx * sr + by * cr;
+        const d = Math.max(0, -0.42 * nx + 0.38 * ny + 0.824 * z);
+        const lit = 0.16 + 0.92 * Math.pow(d, 0.75);
+        over([c[0] * lit, c[1] * lit, c[2] * lit], ball);
+      }
+      if (rg && yy < 0) over(rg, rg[3]);                       // the near side
+      const o = (j * N + i) * 4;
+      out[o] = col[0]; out[o + 1] = col[1]; out[o + 2] = col[2]; out[o + 3] = al * 255;
+    }
+    return out;
+  }
+
+  // Painted once each, one at a time just after the game opens
+  const portraitUrl = {};
+  function portrait(name) {
+    if (!PORTRAITS[name]) return '';
+    if (!portraitUrl[name]) {
+      const N = 512, cv = document.createElement('canvas');
+      cv.width = cv.height = N;
+      const g = cv.getContext('2d'), im = g.createImageData(N, N);
+      im.data.set(paintPlanet(PORTRAITS[name], N));
+      g.putImageData(im, 0, 0);
+      portraitUrl[name] = cv.toDataURL();
+    }
+    return portraitUrl[name];
+  }
+  Object.keys(PORTRAITS).forEach((n, i) => setTimeout(portrait, 800 + i * 500, n));
+  // the emoji stays underneath, unseen, to give the portrait its place and size
+  const planetArt = (name, e) =>
+    `<span class="art"><span class="under">${e}</span><img src="${portrait(name)}" alt="${name}" draggable="false"></span>`;
+
   const bodies = [];
   let earth = null;
 
@@ -1464,17 +1751,44 @@
     c.y = screenY(c.wy, h);
   }
 
+  // A marker at the panel's edge, for a body that's out of sight
+  function makeMark(c, name, icon, tint, home) {
+    const mk = document.createElement('div');
+    mk.className = 'mark' + (home ? ' home' : '');
+    mk.innerHTML = '<span class="arr">➤</span><span class="lab"></span><span class="ico"></span>';
+    panel.appendChild(mk);
+    c.mark = mk;
+    c.markArr = mk.firstChild;
+    c.markIco = mk.lastChild;
+    c.markLab = mk.children[1];
+    c.markLab.textContent = name;
+    c.markIco.innerHTML = icon;
+    c.markIco.style.filter = tint;
+  }
+  // (ex, ey): where the body is, from the panel's centre
+  function placeMark(c, ex, ey, w, h) {
+    const m = 26;
+    const t = Math.min((w / 2 - m) / Math.max(1e-6, Math.abs(ex)), (h / 2 - m) / Math.max(1e-6, Math.abs(ey)));
+    c.mark.style.display = 'block';
+    // which edge it's on (in a corner, label it sideways so the name fits)
+    const side = Math.abs(ex * t) > w / 2 - m - 32 ? (ex < 0 ? 'left' : 'right') : (ey < 0 ? 'top' : 'bottom');
+    if (c.markSide !== side) { c.markSide = side; c.markLab.className = 'lab ' + side; }
+    c.mark.style.transform = `translate(${(w / 2 + ex * t).toFixed(1)}px, ${(h / 2 + ey * t).toFixed(1)}px)`;
+    const ang = Math.atan2(ey, ex) * 180 / Math.PI;
+    c.markArr.style.transform = `translate(-50%, -50%) rotate(${ang.toFixed(1)}deg) translateX(1.25em)`;
+  }
+
   function makeSolarSystem(w, h) {
-    const ex = camX, ey = -4 * LAYER;                // Earth: where the hero went up
-    const sy = ey - SUN_DIST;                        // the Sun, straight above
     for (const d of SOLAR) {
       const c = makeCloud('body', d.home ? pickEarth() : d.e);
       c.kind = d.home ? 'home' : 'body';
       c.fixed = true;
       c.name = d.name;
       c.ball = d.ball || 0.42;
-      c.el.style.filter = d.f || '';
-      c.size = d.size * K;
+      if (PORTRAITS[d.name]) c.el.innerHTML = planetArt(d.name, d.e);
+      c.el.style.filter = '';
+      c.share = d.size;
+      c.size = d.size * Math.min(w, h);
       c.el.style.fontSize = c.size + 'px';
       c.ownVx = c.ownVy = 0;
       c.depth = 1;
@@ -1482,36 +1796,44 @@
       c.opacity = 1;
       c.el.style.opacity = '1';
       c.el.style.zIndex = 1;
-      if (d.home) { c.wx = ex; c.wyc = ey; }
-      else if (d.moon) { c.wx = ex + 2500; c.wyc = ey - 7500; }
-      else {
-        const a = d.a * Math.PI / 180;
-        c.wx = ex + Math.sin(a) * d.r * SUN_DIST;
-        c.wyc = sy + Math.cos(a) * d.r * SUN_DIST;
-      }
+      c.def = d;
+      c.wx = c.wyc = 0;
       c.armed = !d.home;                             // Earth: landable once you've been away
       c.inView = false;
       placeBody(c, w, h);
       c.el.style.transform = `translate(${c.x}px, ${c.y}px)`;
       clouds.push(c);
-      const mk = document.createElement('div');
-      mk.className = 'mark' + (d.home ? ' home' : '');
-      mk.innerHTML = '<span class="arr">➤</span><span class="ico"></span>';
-      panel.appendChild(mk);
-      c.mark = mk;
-      c.markArr = mk.firstChild;
-      c.markIco = mk.lastChild;
-      c.markIco.textContent = c.el.textContent;
-      c.markIco.style.filter = c.el.style.filter;
+      makeMark(c, d.name, c.el.innerHTML, c.el.style.filter, d.home);
       bodies.push(c);
       if (d.home) earth = c;
     }
+    // turn it all so that Earth starts straight below the Sun
+    const [x, y] = planetOffset(SOLAR.find(d => d.home));
+    turn0 = Math.atan2(x, y);
+    makeMoons();
+    moveSystem(0);
+    anchorEarth();
   }
 
-  function updateBodies(w, h, inSpace) {
+  // Planets and moons grow as the hero gets near, all to the same size
+  const NEAR_SHARE = 0.7;              // share of the window's shorter side
+  function grownShare(c, base, near, dt) {
+    const target = c.mounted ? 1 : mount && mount.src && mode !== 'ride' ? 0 : near;
+    c.grow = approach(c.grow || 0, target, 4, dt);
+    return base + (NEAR_SHARE - base) * c.grow;
+  }
+
+  function updateBodies(w, h, inSpace, dt) {
     for (const c of bodies) {
+      const near = step(900, 260, Math.hypot(c.wx - camX, c.wyc - heroY));
+      const size = (c.def.comet || c.def.probe ? c.share : grownShare(c, c.share, near, dt)) * Math.min(w, h);
+      if (Math.abs(size - c.size) > 0.01) {
+        c.size = size;
+        c.el.style.fontSize = size + 'px';
+        placeBody(c, w, h);
+      }
       const ex = c.x + c.size * 0.55 - w / 2, ey = c.y + c.size * 0.5 - h / 2;
-      if (!c.armed && Math.hypot(ex, ey) / K > 1500) c.armed = true;
+      if (!c.armed && inSpace && Math.hypot(ex, ey) / K > 1500) c.armed = true;
       const r = c.size * 0.6;
       const inView = Math.abs(ex) < w / 2 + r && Math.abs(ey) < h / 2 + r;
       if (c.kind === 'home' && inView && !c.inView && inSpace) {   // comes into sight: a fresh view
@@ -1520,14 +1842,707 @@
       }
       c.inView = inView;
       c.el.style.display = inSpace && inView && !c.mounted ? '' : 'none';
-      if (!inSpace || inView) { c.mark.style.display = 'none'; continue; }
-      const m = 26;
-      const t = Math.min((w / 2 - m) / Math.max(1e-6, Math.abs(ex)), (h / 2 - m) / Math.max(1e-6, Math.abs(ey)));
-      c.mark.style.display = 'block';
-      c.mark.style.transform = `translate(${(w / 2 + ex * t).toFixed(1)}px, ${(h / 2 + ey * t).toFixed(1)}px)`;
-      const ang = Math.atan2(ey, ex) * 180 / Math.PI;
-      c.markArr.style.transform = `translate(-50%, -50%) rotate(${ang.toFixed(1)}deg) translateX(1.25em)`;
+      if (!inSpace || inView || inVoid()) { c.mark.style.display = 'none'; continue; }
+      placeMark(c, ex, ey, w, h);
     }
+  }
+
+  // ---- Orbits ----
+  // Seen from the north: everything goes counterclockwise round the Sun, on
+  // ellipses with the planets' real shapes, starting where they really are
+  // today. Distances are compressed; Earth's year takes YEAR seconds.
+  // Until the hero has truly left Earth the clock waits, and the whole system
+  // is turned so that the Sun is straight above.
+  const YEAR = 1800;
+  const SOL = { x: 0, y: 0 };          // the Sun's place in the world
+  let solT = 0;                        // seconds gone by
+  let leftEarth = false;               // out in the solar system for good (until landing on Earth)
+  let wasInSpace = false;
+  let turn0 = 0;                       // Earth's direction at the start (radians)
+  // Each orbit on 7 Dec 2026, from NASA/JPL Horizons: size (AU), how stretched,
+  // then degrees: tilt, node, perihelion, how far round, and degrees per day
+  const ORBITS = {
+    Mercury: [0.387097, 0.205637, 7.0034, 48.2971, 29.2005, 109.047, 4.092358],
+    Venus: [0.723333, 0.00673792, 3.3945, 76.603, 55.013, 329.717, 1.6021291],
+    Earth: [1.0008, 0.0172947, 0.0034195, 174.309, 287.156, 333.928, 0.98442206],
+    Mars: [1.52378, 0.0933832, 1.8474, 49.4793, 286.682, 133.943, 0.52398862],
+    Jupiter: [5.20214, 0.0483416, 1.3038, 100.524, 273.49, 117.679, 0.08310721],
+    Saturn: [9.53546, 0.0549589, 2.488, 113.649, 339.176, 286.43, 0.033477528],
+    Uranus: [19.2585, 0.0476934, 0.77494, 73.9859, 92.8147, 261.978, 0.011662225],
+    Neptune: [30.0533, 0.00943992, 1.7757, 132.004, 282.935, 308.976, 0.0059824291],
+    Pluto: [39.7011, 0.25161, 17.333, 110.475, 114.499, 52.9351, 0.0039400315],
+    Halley: [17.8597, 0.968043, 162.2, 59.2142, 112.115, 194.729, 0.013058464],
+    Encke: [2.21776, 0.84733, 11.348, 334.019, 187.289, 340.535, 0.29842371],
+    'Churyumov–Gerasimenko': [3.45897, 0.649447, 3.8659, 36.2838, 22.2411, 284.993, 0.1532087],
+    'Tempel–Tuttle': [10.3293, 0.905565, 162.47, 235.394, 172.554, 311.632, 0.029689322],
+    'Swift–Tuttle': [26.1709, 0.963397, 112.83, 139.908, 153.234, 91.3452, 0.0073616482],
+    'Hale–Bopp': [181.381, 0.994884, 89.726, 281.826, 130.747, 4.37566, 0.0004034735]
+  };
+  const DAYS0 = Date.now() / 864e5 + 2440587.5 - 2461381.5;    // days since then, as the game opens
+  const daysNow = () => DAYS0 + solT / YEAR * 365.25;
+
+  // A point of an ellipse: M = how far round it is in time (radians)
+  function onEllipse(a, e, peri, M) {
+    M %= 2 * Math.PI;
+    let E = M;
+    for (let i = 0; i < 8; i++) E = M + e * Math.sin(E);      // Kepler's equation
+    return atAnomaly(a, e, peri, E);
+  }
+  function atAnomaly(a, e, peri, E) {
+    const x = a * (Math.cos(E) - e), y = a * Math.sqrt(1 - e * e) * Math.sin(E);
+    const t = peri - turn0, c = Math.cos(t), s = Math.sin(t);
+    return [x * s + y * c, x * c - y * s];                     // screen: 0 = down, counterclockwise
+  }
+  // Where a planet or comet is, from the Sun: seen from straight above, at its
+  // true direction, with its distance compressed (by square root)
+  function squeeze(au, lon) {
+    const d = Math.sqrt(au) * SUN_DIST;
+    return [d * Math.sin(lon - turn0), d * Math.cos(lon - turn0)];
+  }
+  function orbitPoint(o, E) {
+    const rad = Math.PI / 180, x = o[0] * (Math.cos(E) - o[1]), y = o[0] * Math.sqrt(1 - o[1] * o[1]) * Math.sin(E);
+    const ci = Math.cos(o[2] * rad), cw = Math.cos(o[4] * rad), sw = Math.sin(o[4] * rad);
+    const a = x * cw - y * sw, b = x * sw + y * cw;
+    return squeeze(Math.hypot(x, y), o[3] * rad + Math.atan2(b * ci, a));
+  }
+  function planetOffset(d) {
+    const o = ORBITS[d.name], turns = (o[5] + o[6] * daysNow()) / 360;
+    const M = 2 * Math.PI * (turns - Math.round(turns));
+    let lo = -Math.PI, hi = Math.PI;
+    for (let i = 0; i < 50; i++) {                             // Kepler's equation, by halving
+      const E = (lo + hi) / 2;
+      if (E - o[1] * Math.sin(E) < M) lo = E; else hi = E;
+    }
+    return orbitPoint(o, lo);
+  }
+
+  // The major moons: name, distance from the planet (1000 km), diameter (km),
+  // direction on 7 Dec 2026 (degrees), days to go round; ! = goes backward
+  const MOONS = {
+    Mars: { R: 3.39, list:
+      'Phobos 9.38 22 295.2 0.31891,' +
+      'Deimos 23.46 12 175.8 1.26244' },
+    Jupiter: { R: 71.49, list:
+      'Io 421.8 3643 37.7 1.769138,' +
+      'Europa 671.1 3122 185.7 3.551181,' +
+      'Ganymede 1070 5268 169.1 7.154553,' +
+      'Callisto 1883 4821 222.6 16.689017' },
+    Saturn: { R: 60.27, list:
+      'Mimas 185.5 396 54.2 0.942422,' +
+      'Enceladus 238 504 230.6 1.370218,' +
+      'Tethys 294.7 1062 161.6 1.887802,' +
+      'Dione 377.4 1123 313.2 2.736915,' +
+      'Rhea 527 1527 334.9 4.518212,' +
+      'Titan 1222 5150 100.9 15.945,' +
+      'Iapetus 3561 1469 213.0 79.3215' },
+    Uranus: { R: 25.56, list:
+      '!Miranda 129.8 472 164.8 1.413479,' +
+      '!Ariel 190.9 1158 0.3 2.520379,' +
+      '!Umbriel 266 1169 62.1 4.144177,' +
+      '!Titania 436.3 1577 338.6 8.705872,' +
+      '!Oberon 583.5 1523 343.1 13.463239' },
+    Neptune: { R: 24.76, list:
+      '!Triton 354.8 2707 224.6 5.876854' },
+    Pluto: { R: 1.188, list:
+      '!Charon 19.6 1212 239.4 6.38723' }
+  };
+  const MOON_TINT = {
+    Io: 'sepia(1) saturate(4) brightness(1.05)', Europa: 'sepia(0.3) brightness(1.15)',
+    Titan: 'sepia(1) saturate(3.5) hue-rotate(-10deg) brightness(0.95)', Triton: 'sepia(0.35) brightness(1.1)',
+    Enceladus: 'grayscale(1) brightness(1.4)', Phobos: 'sepia(0.5) brightness(0.65)', Deimos: 'sepia(0.5) brightness(0.75)'
+  };
+  const moons = [];
+  function makeMoons() {
+    for (const p of bodies) {
+      const set = MOONS[p.name];
+      if (!set) continue;
+      const list = set.list.split(',').map(s => {
+        const [n, a, d, lon, days] = s.split(' ');
+        return { name: n.replace('!', ''), way: n[0] === '!' ? -1 : 1, a: +a, d: +d, lon: +lon, days: +days };
+      });
+      // the planet's radius in world px, fully grown, so its moons clear it
+      const R = NEAR_SHARE * 300 * ((PORTRAITS[p.name] || {}).R || 0.97);
+      p.moons = list.map(m => {
+        const q = m.a / set.R;                                 // distance, in planet radii
+        return { name: m.name, parent: p, wx: 0, wyc: 0, vx: 0, vy: 0, c: null,
+                 a: R * (q < 2.3 ? q : 2.3 * Math.pow(q / 2.3, 0.6)),
+                 // starts where it really is; from there its orbit takes 40 s × √days
+                 e: 0.01, peri: 0, ph: (m.lon + m.way * 360 * DAYS0 / m.days) * Math.PI / 180,
+                 w: m.way * 2 * Math.PI / (40 * Math.sqrt(m.days)),
+                 share: Math.max(0.014, 0.42 * Math.sqrt(m.d / 139820)),
+                 main: m.d >= 350 || p.name === 'Mars' };      // named on the map's close-up
+      });
+      moons.push(...p.moons);
+    }
+    // Earth's own Moon is one of the main bodies
+    const luna = bodies.find(b => b.name === 'Moon');
+    Object.assign(luna, { parent: earth, a: 4500, e: 0.055, peri: 0, ph: (231.9 + 360 * DAYS0 / 27.321661) * Math.PI / 180,
+                          w: 2 * Math.PI / (40 * Math.sqrt(27.3)) });
+    earth.moons = [luna];
+  }
+
+  // Work out where everything is now; dt = 0 places it without moving it
+  function moveSystem(dt) {
+    const put = (b, x, y) => {
+      if (dt > 0) { b.ownVx = (x - b.wx) / dt; b.ownVy = (y - b.wyc) / dt; }
+      b.wx = x; b.wyc = y;
+    };
+    for (const c of bodies) {
+      if (c.name === 'Sun') put(c, SOL.x, SOL.y);
+      else if (c.def.probe) {
+        const [x, y] = squeeze(c.def.au + c.def.v * daysNow(), c.def.lon * Math.PI / 180);
+        put(c, SOL.x + x, SOL.y + y);
+      } else if (ORBITS[c.name]) {
+        const [x, y] = planetOffset(c.def);
+        put(c, SOL.x + x, SOL.y + y);
+        if (c.def.comet && (c.ownVx || c.ownVy)) c.face = faceTransform(c);     // head first
+      }
+    }
+    const around = m => {
+      const [x, y] = onEllipse(m.a, m.e, m.peri, m.ph + m.w * solT);
+      put(m, m.parent.wx + x, m.parent.wyc + y);
+    };
+    around(earth.moons[0]);
+    for (const m of moons) {
+      around(m);
+      if (m.c) { m.c.wx = m.wx; m.c.wyc = m.wyc; m.c.ownVx = m.ownVx || 0; m.c.ownVy = m.ownVy || 0; }
+    }
+  }
+  // Put Earth at the edge of space, right where the hero is going up
+  function anchorEarth() {
+    SOL.x += camX - earth.wx;
+    SOL.y += -4 * LAYER - earth.wyc;
+    moveSystem(0);
+    earth.armed = false;
+  }
+  // Once well away from Earth the hero is out among the planets, which go all
+  // the way round the Sun: everything moves far above the ground, out of its way
+  function leaveEarth() {
+    const UP = 2e7;
+    leftEarth = true;
+    heroY -= UP;
+    SOL.y -= UP;
+    for (const c of clouds) if (!c.fixed) c.wy -= UP;
+    for (const r of rings) r.wy -= UP;
+    moveSystem(0);
+  }
+  // Reaching space without a rocket or UFO: the hero floats up above Earth and
+  // settles into an orbit. The action gives a little thrust (in the direction
+  // held, or away from Earth). After three times round without catching a
+  // satellite or anything else, it falls back into the atmosphere.
+  const DRIFT_R = 260, DRIFT_V = 130;       // orbit: distance from Earth's centre, speed
+  let drift = null;
+  function startDrift() {
+    const { w, h } = panelSize();
+    if (earth) anchorEarth(); else makeSolarSystem(w, h);
+    wasInSpace = true;
+    leaveEarth();
+    drift = { dir: vx < 0 ? -1 : 1, round: 0, R: DRIFT_R, fall: false };
+    mode = 'drift';
+    heroForm = null;
+    gearEl.className = '';
+    gearEl.innerHTML = '<div class="g puff">💨</div>';
+    faceEl.textContent = '😎';
+    actionBtn.classList.remove('cool');
+    actionBtn.textContent = ACTION_ICON.drift;
+  }
+  function driftAround(ix, iy, action, dt) {
+    const dx = camX - earth.wx, dy = heroY - earth.wyc, r = Math.hypot(dx, dy);
+    const ux = r > 1 ? dx / r : 0, uy = r > 1 ? dy / r : -1;          // away from Earth
+    const rx = vx - earth.ownVx, ry = vy - earth.ownVy;               // speed, as seen from Earth
+    let out = rx * ux + ry * uy, side = -rx * uy + ry * ux;           // outward, and around
+    const puff = gearEl.firstChild;
+    const thrust = action && !drift.fall;
+    puff.style.display = thrust ? 'block' : 'none';
+    if (thrust) {
+      const l = Math.hypot(ix, iy);
+      const ax = l > 0.15 ? ix / l : ux, ay = l > 0.15 ? iy / l : uy;
+      out += (ax * ux + ay * uy) * 300 * dt;
+      side += (-ax * uy + ay * ux) * 300 * dt;
+      if (r > 800) out -= (r - 800) * 2 * dt;                         // Earth doesn't let go
+      out = Math.max(-350, Math.min(350, out));
+      side = Math.max(-350, Math.min(350, side));
+      if (Math.abs(side) > 20) drift.dir = Math.sign(side);
+      drift.R = Math.max(250, Math.min(800, r));                      // settles in from here
+      puff.style.transform = `translate(-50%, -50%) translate(${(-ax * 1.6).toFixed(2)}em, ${(-ay * 1.6).toFixed(2)}em)`;
+    } else {
+      out = drift.fall ? approach(out, -Math.max(70, r * 0.8), 2, dt)
+                       : approach(out, Math.max(-160, Math.min(160, (drift.R - r) * 1.2)), 2, dt);
+      side = approach(side, drift.dir * DRIFT_V * Math.min(1, r / 180), 0.8, dt);
+    }
+    vx = earth.ownVx + out * ux - side * uy;
+    vy = earth.ownVy + out * uy + side * ux;
+    if (r > 120) drift.round += Math.abs(side) / r * dt;
+    if (drift.round >= 6 * Math.PI) drift.fall = true;
+    if (drift.fall && r < 30) reenter();
+  }
+  // Back into the atmosphere, under a parachute
+  function reenter() {
+    const y = -4 * LAYER + 400, dy = y - heroY;
+    heroY = y;
+    for (let i = clouds.length - 1; i >= 0; i--) {
+      const c = clouds[i];
+      if (c.fixed) continue;
+      if (c.orbit || RIDES.has(c.el.textContent)) { c.el.remove(); clouds.splice(i, 1); }
+      else c.wy += dy;
+    }
+    for (const g of rings) g.wy += dy;
+    leftEarth = false;
+    wasInSpace = false;
+    drift = null;
+    vx = 0;
+    vy = 110;
+    for (const b of bodies) b.ownVx = b.ownVy = 0;
+    anchorEarth();
+    spaceEl.style.transition = 'opacity 1s';                          // the sky lightens gradually
+    setTimeout(() => { spaceEl.style.transition = ''; }, 1500);
+    takeForm('🪂');
+  }
+
+  // The asteroid belt (between Mars and Jupiter), the Kuiper belt (beyond
+  // Neptune) and so on: distances from the Sun, Earth's = 1. How far into one: 0 to 1
+  const BELTS = [[1.45, 1.82], [5.5, 7.07], [18, 24]];         // (and the Oort cloud)
+  // The outer edges of the Sun's reach, each a glowing curtain to fly through
+  const EDGES = [
+    { r: 9.4,  name: 'Termination shock', rgb: '255, 150, 70' },
+    { r: 11,   name: 'Heliopause',        rgb: '90, 190, 255' },
+    { r: 15.2, name: 'Bow wave',          rgb: '180, 120, 255' }
+  ];
+  const REGIONS = [[1.45, ''], [1.82, 'Asteroid belt'], [5.5, ''], [7.07, 'Kuiper belt'], [9.4, 'Scattered disc'],
+                   [11, 'Heliosheath'], [18, 'Interstellar space'], [24, 'Oort cloud'], [Infinity, 'Interstellar space']];
+  let region = null, lastSunDist = 0, regionMsg = '', regionUntil = 0;
+  function updateEdges(w, h, now) {
+    if (!leftEarth) {
+      for (const e of EDGES) if (e.el) e.el.style.display = 'none';
+      region = null;
+      return;
+    }
+    const dx = camX - SOL.x, dy = heroY - SOL.y, px = Math.hypot(dx, dy) || 1, d = px / SUN_DIST;
+    for (const e of EDGES) {
+      if (!e.el) {
+        e.el = document.createElement('div');
+        e.el.className = 'edge';
+        e.el.style.background = `linear-gradient(to bottom, transparent, rgba(${e.rgb}, 0.15) 25%, rgba(${e.rgb}, 0.6) 48%, ` +
+          `rgba(255, 255, 255, 0.7) 50%, rgba(${e.rgb}, 0.6) 52%, rgba(${e.rgb}, 0.15) 75%, transparent)`;
+        panel.insertBefore(e.el, spaceEl.nextSibling);
+      }
+      const gap = (e.r * SUN_DIST - px) * K, size = Math.hypot(w, h);
+      if (Math.abs(gap) > size) { e.el.style.display = 'none'; continue; }
+      e.el.style.display = 'block';
+      e.el.style.width = size * 2.5 + 'px';
+      e.el.style.height = 320 * K + 'px';
+      e.el.style.transform = `translate(${(w / 2 + dx / px * gap).toFixed(1)}px, ${(h / 2 + dy / px * gap).toFixed(1)}px) ` +
+        `translate(-50%, -50%) rotate(${(Math.atan2(dy, dx) * 180 / Math.PI + 90).toFixed(2)}deg)`;
+    }
+    // name each region for a few seconds on entering it
+    const name = REGIONS.find(q => d < q[0])[1];
+    const crossed = region !== null && EDGES.find(e => (e.r - d) * (e.r - lastSunDist) < 0);
+    if (crossed) regionMsg = crossed.name + (name !== region ? ' → ' + (name || 'Solar system') : '');
+    else if (region !== null && name !== region) regionMsg = name;
+    if (crossed || (region !== null && name !== region)) regionUntil = now + 5000;
+    region = name;
+    lastSunDist = d;
+  }
+
+  function inBelt() {
+    if (!leftEarth) return 0;
+    const d = Math.hypot(camX - SOL.x, heroY - SOL.y) / SUN_DIST;
+    return Math.max(...BELTS.map(([a, b]) => step(a, a + 0.12, d) * step(b, b - 0.12, d)));
+  }
+
+  // Distance from the Sun (Earth's = 1), once out among the planets
+  function sunDist() { return leftEarth ? Math.hypot(camX - SOL.x, heroY - SOL.y) / SUN_DIST : 0; }
+  const ROCKET_REACH = Math.sqrt(1.524);     // rockets go no farther than Mars's orbit
+  const VOID = 24;                           // past the Oort cloud: only stars, and black holes
+  function inVoid() { return sunDist() > VOID; }
+
+  // ---- Black holes ----
+  // Now and then one lies ahead. It pulls the hero in from PULL_R; within
+  // TRAP_R there's no escape: the hero spirals in, shrinking, until it
+  // disappears… and turns up at the centre of the Earth.
+  const HOLE_SIZE = 340, PULL_R = 1100, TRAP_R = 380, FALL_TIME = 5;
+  const veilEl = document.getElementById('veil');
+  let hole = null, nextHole = 0, veil = 0;
+  function updateHole(w, h, now, dt) {
+    if (mode !== 'hole') {
+      if (!inVoid()) {
+        if (hole) { hole.el.remove(); hole = null; }
+        nextHole = 0;
+        return;
+      }
+      if (!nextHole) nextHole = now + 8000 + Math.random() * 7000;
+      if (!hole && now > nextHole) {
+        // somewhere ahead, more or less, out of view
+        const speed = Math.hypot(vx, vy);
+        const a = speed > 1 ? Math.atan2(vy, vx) : Math.random() * 2 * Math.PI;
+        const ahead = Math.max(1500, Math.hypot(w, h) / 2 / K + HOLE_SIZE), off = (Math.random() * 2 - 1) * 1000;
+        const el = document.createElement('div');
+        el.className = 'hole';
+        panel.insertBefore(el, hero);
+        hole = { el, wx: camX + Math.cos(a) * ahead - Math.sin(a) * off, wy: heroY + Math.sin(a) * ahead + Math.cos(a) * off };
+      }
+      if (hole) {
+        const dx = hole.wx - camX, dy = hole.wy - heroY, d = Math.hypot(dx, dy) || 1;
+        if (d > 6000) {
+          hole.el.remove();
+          hole = null;
+          nextHole = now + 10000 + Math.random() * 15000;
+        } else if (d < TRAP_R) {
+          if (mount) dismount(now);
+          const ex = camX - hole.wx, ey = heroY - hole.wy;
+          hole.t = 0;
+          hole.r0 = Math.hypot(ex, ey);
+          hole.th0 = Math.atan2(ey, ex);
+          hole.dir = ex * vy - ey * vx < 0 ? -1 : 1;
+          mode = 'hole';
+          gearEl.classList.remove('thrusting', 'flapping');
+          actionBtn.textContent = ACTION_ICON.hole;
+          const sp = Math.hypot(vx, vy);
+          if (sp > 500) { vx *= 500 / sp; vy *= 500 / sp; }
+        } else if (d < PULL_R) {
+          const g = 2400 * (1 - d / PULL_R) + 300;
+          vx += dx / d * g * dt;
+          vy += dy / d * g * dt;
+        }
+      }
+    }
+    if (!hole) return;
+    hole.el.style.width = hole.el.style.height = HOLE_SIZE * K + 'px';
+    hole.el.style.transform = `translate(${(w / 2 + (hole.wx - camX) * K).toFixed(1)}px, ` +
+      `${(h / 2 + (hole.wy - heroY) * K).toFixed(1)}px) translate(-50%, -50%)`;
+  }
+
+  // ---- Inside the Earth ----
+  // The hero tunnels any way it likes (the action digs faster). Nearing the
+  // surface, the planet turns until the way out is up; breaking through, it's
+  // back on the ground, on foot, where the game begins.
+  const EARTH_R = 8000;                      // world px, from the centre to the grass
+  const STRATA = [                           // outer radius, name, colors (inner, outer), specks (dark, light)
+    [1500, 'Inner core',      '#fffbe0', '#ffe680', '#f2c84b', '#ffffff'],
+    [3800, 'Outer core',      '#ffc93c', '#ff8a1f', '#f26a10', '#ffe27a'],
+    [5600, 'Lower mantle',    '#e8501c', '#b8321a', '#93230f', '#f0743a'],
+    [6300, 'Transition zone', '#9c3a22', '#83402a', '#5f2a1a', '#7f8f45'],
+    [7100, 'Upper mantle',    '#7a3524', '#5c2f22', '#42201a', '#8f7a3c'],
+    [7500, 'Crust',           '#6b625c', '#57483c', '#40352d', '#8f867c'],
+    [Infinity, 'Soil']
+  ];
+  const deepEl = document.getElementById('deep');
+  let deep = null;       // x, y: the hero from Earth's centre, as seen; turn: how far the planet is turned
+  function enterCore() {
+    for (let i = clouds.length - 1; i >= 0; i--) {
+      if (!clouds[i].fixed) { clouds[i].el.remove(); clouds.splice(i, 1); }
+    }
+    for (const g of rings) g.el.remove();
+    rings.length = 0;
+    hole.el.remove();
+    hole = null;
+    nextHole = 0;
+    leftEarth = wasInSpace = rideUfo = false;
+    regionMsg = '';
+    drift = null;
+    for (const b of bodies) b.ownVx = b.ownVy = 0;
+    mode = 'dig';
+    heroForm = null;
+    gearEl.className = '';
+    gearEl.innerHTML = '';
+    faceEl.textContent = '😎';
+    actionBtn.classList.remove('cool');
+    actionBtn.textContent = ACTION_ICON.dig;
+    vx = vy = 0;
+    heroY = EARTH_R;
+    deep = { x: 0, y: 0, turn: 0, path: [[0, 0]] };
+    anchorEarth();
+  }
+  function stratum() {
+    const r = Math.hypot(deep.x, deep.y);
+    return STRATA.find(s => r < s[0]);
+  }
+  function tunnel(ix, iy, action, dt) {
+    let ax = ix, ay = iy;
+    const r0 = Math.hypot(deep.x, deep.y);
+    if (action && Math.hypot(ax, ay) < 0.15) {             // digging, no direction held: outward
+      ax = r0 > 1 ? deep.x / r0 : 0;
+      ay = r0 > 1 ? deep.y / r0 : -1;
+    }
+    const speed = action ? 560 : 320;
+    vx = approach(vx, ax * speed, 5, dt);
+    vy = approach(vy, ay * speed, 5, dt);
+    deep.x += vx * dt;
+    deep.y += vy * dt;
+    let r = Math.hypot(deep.x, deep.y);
+    // turn the planet so that the way out is up
+    if (r > 5000) {
+      const a = Math.atan2(deep.x, -deep.y);
+      const d = Math.max(-1.6 * dt, Math.min(1.6 * dt, -a)), c = Math.cos(d), s = Math.sin(d);
+      [deep.x, deep.y] = [deep.x * c - deep.y * s, deep.x * s + deep.y * c];
+      deep.turn += d;
+      // not out until it has finished turning
+      const top = EARTH_R - 1400;
+      if (r > top && Math.abs(a + d) > 0.02) { deep.x *= top / r; deep.y *= top / r; r = top; }
+    }
+    heroY = EARTH_R - r;                                   // how far below the grass
+    onGround = false;
+    const c = Math.cos(deep.turn), s = Math.sin(deep.turn), end = deep.path[deep.path.length - 1];
+    const q = [deep.x * c + deep.y * s, deep.y * c - deep.x * s];
+    if (Math.hypot(q[0] - end[0], q[1] - end[1]) > 25) {
+      deep.path.push(q);
+      if (deep.path.length > 900) deep.path.shift();
+    }
+    if (heroY <= -HERO_HALF) {
+      // out on the surface
+      mode = 'ground';
+      vy = -600;
+      deep.out = camX;
+      actionBtn.textContent = ACTION_ICON.ground;
+    }
+  }
+  function drawDeep(w, h) {
+    if (!deep) return;
+    if (mode !== 'dig') {
+      // back outside: the mouth of the tunnel stays until it's out of sight
+      deep.x = camX - deep.out;
+      deep.y = heroY - EARTH_R;
+      if (Math.abs(deep.x) > w / K || heroY < -1.5 * h / K) {
+        deep = null;
+        deepEl.style.display = 'none';
+        return;
+      }
+    }
+    deepEl.style.display = 'block';
+    const dpr = window.devicePixelRatio || 1, W = Math.round(w * dpr), H = Math.round(h * dpr);
+    if (deepEl.width !== W || deepEl.height !== H) { deepEl.width = W; deepEl.height = H; }
+    const g = deepEl.getContext('2d');
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, W, H);
+    g.setTransform(dpr * K, 0, 0, dpr * K, dpr * w / 2, dpr * h / 2);
+    g.translate(-deep.x, -deep.y);
+    g.rotate(deep.turn);
+    for (let i = STRATA.length - 2; i >= 0; i--) {
+      const [R, , a, b] = STRATA[i], R0 = i ? STRATA[i - 1][0] : 0;
+      const f = g.createRadialGradient(0, 0, R0, 0, 0, R);
+      f.addColorStop(0, a);
+      f.addColorStop(1, b);
+      g.fillStyle = f;
+      g.beginPath(); g.arc(0, 0, R, 0, 7); g.fill();
+    }
+    // specks of rock and metal
+    const c = Math.cos(deep.turn), s = Math.sin(deep.turn), CELL = 110;
+    const qx = deep.x * c + deep.y * s, qy = deep.y * c - deep.x * s, reach = Math.hypot(w, h) / 2 / K + CELL;
+    for (let i = Math.floor((qx - reach) / CELL); i <= (qx + reach) / CELL; i++) {
+      for (let j = Math.floor((qy - reach) / CELL); j <= (qy + reach) / CELL; j++) {
+        const x = (i + hash3(i, j, 31)) * CELL, y = (j + hash3(i, j, 32)) * CELL, k = hash3(i, j, 33);
+        const q = STRATA.find(m => Math.hypot(x, y) < m[0] - 25);
+        if (!q[2]) continue;
+        g.fillStyle = k < 0.65 ? q[4] : q[5];
+        g.globalAlpha = 0.6;
+        g.beginPath();
+        g.ellipse(x, y, 6 + 18 * hash3(i, j, 34), 4 + 9 * hash3(i, j, 35), k * 6.28, 0, 7);
+        g.fill();
+      }
+    }
+    g.globalAlpha = 1;
+    // the tunnel
+    g.strokeStyle = 'rgba(30, 14, 8, 0.8)';
+    g.lineWidth = 84;
+    g.lineCap = g.lineJoin = 'round';
+    g.beginPath();
+    for (const q of deep.path) g.lineTo(q[0], q[1]);
+    if (mode === 'dig') g.lineTo(qx, qy);
+    g.stroke();
+  }
+
+  // How deep in space: out from Earth, in layers
+  function spaceLayer(layer) {
+    if (!leftEarth || layer < 4) return layer;
+    return 4 + Math.floor(Math.hypot(camX - earth.wx, heroY - earth.wyc) / LAYER);
+  }
+
+  // Moons become things in the sky only while they're near the view
+  function updateMoons(w, h, inSpace, dt) {
+    // only the moon nearest the hero grows, so that they don't pile up
+    let closest = null, gap = Infinity;
+    for (const m of moons) if (m.c) {
+      const d = Math.hypot(m.wx - camX, m.wyc - heroY);
+      if (d < gap) { gap = d; closest = m; }
+    }
+    for (const m of moons) {
+      const ex = (m.wx - camX) * K, ey = (m.wyc - heroY) * K;
+      const near = inSpace && Math.abs(ex) < w / 2 + 120 && Math.abs(ey) < h / 2 + 120;
+      let c = m.c;
+      if (!near && c && !c.mounted) {
+        c.el.remove();
+        const i = clouds.indexOf(c);
+        if (i >= 0) clouds.splice(i, 1);
+        m.c = null;
+        continue;
+      }
+      if (!near && !c) continue;
+      if (!c) {
+        c = m.c = makeCloud('body', '🌕');
+        Object.assign(c, { fixed: true, name: m.name, ball: 0.42, depth: 1, face: '', opacity: 1, armed: true, size: 0,
+                           wx: m.wx, wyc: m.wyc, ownVx: m.ownVx || 0, ownVy: m.ownVy || 0 });
+        c.el.style.filter = MOON_TINT[m.name] || 'grayscale(1) brightness(0.9)';
+        c.el.style.opacity = '1';
+        c.el.style.zIndex = 1;
+        clouds.push(c);
+      }
+      const range = Math.min(900, 0.45 * m.a);
+      const size = grownShare(c, m.share, m === closest ? step(range, range * 0.3, gap) : 0, dt) * Math.min(w, h);
+      if (Math.abs(size - c.size) > 0.01) { c.size = size; c.el.style.fontSize = size + 'px'; }
+      placeBody(c, w, h);
+      c.el.style.transform = `translate(${c.x}px, ${c.y}px)`;
+      c.el.style.display = c.mounted ? 'none' : '';
+    }
+  }
+
+  // ---- The map ----
+  const mapEl = document.getElementById('map');
+  const mapBtn = document.getElementById('mapBtn');
+  let mapOpen = false;
+  mapBtn.addEventListener('click', () => {
+    mapOpen = !mapOpen;
+    mapEl.style.display = mapOpen ? 'block' : 'none';
+    mapBtn.classList.toggle('on', mapOpen);
+    mapBtn.blur();
+    if (mapOpen && !earth) { const { w, h } = panelSize(); makeSolarSystem(w, h); }
+  });
+  const mapImg = {};
+  const MAP_SIZE = { Sun: 24, Mercury: 8, Venus: 10, Earth: 11, Mars: 9, Jupiter: 24, Saturn: 40, Uranus: 26, Neptune: 16, Pluto: 9 };
+
+  function drawMap(w, h) {
+    const dpr = window.devicePixelRatio || 1;
+    if (mapEl.width !== Math.round(w * dpr) || mapEl.height !== Math.round(h * dpr)) {
+      mapEl.width = Math.round(w * dpr);
+      mapEl.height = Math.round(h * dpr);
+    }
+    const g = mapEl.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, w, h);
+    g.fillStyle = 'rgba(4, 6, 20, 0.93)';
+    g.fillRect(0, 0, w, h);
+    const min = Math.min(w, h), u = Math.max(0.6, Math.min(1.6, min / 600));
+    // the hero: out in space, or still at Earth
+    const hx = leftEarth ? camX : earth.wx, hy = leftEarth ? heroY : earth.wyc;
+    let ang = Math.atan2(vy, vx);                              // heading: the way it's going…
+    if (mode === 'rocket' || mode === 'ufo') ang = rocketH * Math.PI / 180;   // …or its nose
+    else if (Math.hypot(vx, vy) < 1) ang = -Math.PI / 2;
+    // Directions from the Sun are true; distances are squeezed, so that both
+    // the inner planets and the Voyagers fit
+    const ext = Math.max(SUN_DIST * 13.8, 1.05 * Math.hypot(hx - SOL.x, hy - SOL.y));
+    const cx = w / 2, cy = h / 2, far = d => (min / 2 - 20 * u) * Math.pow(d / ext, 0.6);
+    const from = (dx, dy) => {
+      const d = Math.hypot(dx, dy) || 1, q = far(d) / d;
+      return [cx + dx * q, cy + dy * q];
+    };
+    const XY = b => from(b.wx - SOL.x, b.wyc - SOL.y);
+    const dot = (x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+    const emoji = (e, x, y, size) => {
+      g.font = `${size}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillStyle = '#fff';
+      g.fillText(e, x, y);
+    };
+    const label = (t, x, y, size, color) => {
+      g.font = `bold ${size * u}px system-ui, sans-serif`;
+      g.textAlign = 'center'; g.textBaseline = 'top';
+      g.fillStyle = color || 'rgba(255, 255, 255, 0.85)';
+      g.fillText(t, x, y);
+    };
+    const icon = (c, x, y, size) => {
+      const im = PORTRAITS[c.name] && (mapImg[c.name] || (mapImg[c.name] = Object.assign(new Image(), { src: portrait(c.name) })));
+      if (im) { if (im.complete) g.drawImage(im, x - size / 2, y - size / 2, size, size); }
+      else emoji(c.el.textContent, x, y, size);
+    };
+    const you = (x, y, size) => {
+      g.save();
+      g.translate(x, y);
+      g.rotate(ang);
+      g.strokeStyle = '#ffd400'; g.fillStyle = '#ffd400'; g.lineWidth = 2 * u;
+      g.beginPath(); g.moveTo(size * 0.55, 0); g.lineTo(size * 1.15, 0); g.stroke();
+      g.beginPath(); g.moveTo(size * 1.6, 0); g.lineTo(size * 1.05, -size * 0.32); g.lineTo(size * 1.05, size * 0.32); g.fill();
+      g.restore();
+      emoji('😎', x, y, size);
+    };
+
+    // the belts
+    g.fillStyle = 'rgba(200, 170, 130, 0.5)';
+    BELTS.forEach(([a, b], k) => {
+      for (let i = 0; i < 350; i++) {
+        const q = far((a + (b - a) * hash3(i, k, 21)) * SUN_DIST), t = hash3(i, k, 22) * 6.283;
+        dot(cx + q * Math.cos(t), cy + q * Math.sin(t), 0.6);
+      }
+    });
+    // the edges of the Sun's reach
+    g.lineWidth = 1.5;
+    g.setLineDash([6, 5]);
+    for (const e of EDGES) {
+      g.strokeStyle = `rgba(${e.rgb}, 0.7)`;
+      g.beginPath(); g.arc(cx, cy, far(e.r * SUN_DIST), 0, 7); g.stroke();
+    }
+    g.setLineDash([]);
+    // names of the edges and belts, along the side (or top) where there's room
+    const zones = [...EDGES, { r: 6.4, name: 'Kuiper belt', rgb: '220, 190, 150' }, { r: 21, name: 'Oort cloud', rgb: '220, 190, 150' }];
+    zones.forEach((e, i) => {
+      const q = far(e.r * SUN_DIST), a = Math.PI * (0.06 + 0.035 * i);
+      const x = cx + q * Math.cos(a), y = cy + q * Math.sin(a);
+      if (x < w - 40 * u && y < h - 12) label(e.name, x, y, 9, `rgb(${e.rgb})`);
+      else if (cy - q > 4) label(e.name, cx, cy - q + 3, 9, `rgb(${e.rgb})`);
+    });
+    // orbits
+    g.lineWidth = 1;
+    for (const c of bodies) {
+      const o = ORBITS[c.name];
+      if (!o) continue;
+      g.strokeStyle = c.def.comet ? 'rgba(255, 220, 150, 0.22)' : 'rgba(150, 180, 255, 0.35)';
+      g.beginPath();
+      for (let i = 0; i <= 200; i++) {
+        const v = i / 100 - 1;
+        g.lineTo(...from(...orbitPoint(o, Math.PI * (c.def.comet ? v * Math.abs(v) : v))));   // comets: finer near the Sun
+      }
+      g.stroke();
+    }
+    g.fillStyle = 'rgba(255, 255, 255, 0.6)';
+    for (const m of moons) dot(...XY(m), 0.7);
+    for (const c of bodies) {
+      const [x, y] = XY(c);
+      if (c.name === 'Moon') { g.fillStyle = '#ddd'; dot(x, y, 1.6 * u); continue; }
+      const size = (MAP_SIZE[c.name] || 13) * u;
+      icon(c, x, y, size);
+      label(c.name, x, y + size * (c.name === 'Saturn' ? 0.25 : 0.5) + 1, size < 12 * u || c.def.comet ? 8 : 10,
+            c.def.comet ? '#ffdc96' : '');
+    }
+    you(...from(hx - SOL.x, hy - SOL.y), 15 * u);
+
+    // close-up of the nearest planet with moons, in the corner (its distances
+    // are squeezed so that inner and outer moons all show)
+    let p = null, best = Infinity;
+    for (const c of bodies) if (c.moons) {
+      const d = Math.hypot(c.wx - hx, c.wyc - hy);
+      if (d < best) { best = d; p = c; }
+    }
+    const R = min * 0.2, ix = R + 14 * u, iy = h - R - 14 * u;
+    const reach = 1.35 * Math.max(...p.moons.map(m => m.a));
+    if (best > Math.max(reach, 4000)) return;                  // only when the hero is near it
+    const at = (x, y) => {
+      const dx = x - p.wx, dy = y - p.wyc, d = Math.hypot(dx, dy) || 1, r = Math.min(R * 0.92, R * 0.92 * Math.pow(d / reach, 0.4));
+      return [ix + dx / d * r, iy + dy / d * r];
+    };
+    g.fillStyle = 'rgba(16, 22, 56, 0.95)';
+    dot(ix, iy, R);
+    g.strokeStyle = '#fff'; g.lineWidth = 2;
+    g.beginPath(); g.arc(ix, iy, R, 0, 7); g.stroke();
+    icon(p, ix, iy, R * (p.name === 'Saturn' || p.name === 'Uranus' ? 0.42 : 0.24));
+    for (const m of p.moons) {
+      const [x, y] = at(m.wx, m.wyc);
+      const main = m.main || m.def;                            // (def: Earth's Moon)
+      g.fillStyle = main ? '#fff' : 'rgba(255, 255, 255, 0.45)';
+      dot(x, y, main ? 2.4 * u : 0.8 * u);
+    }
+    const big = p.moons.filter(m => m.main || m.def);
+    for (const m of big) { const [x, y] = at(m.wx, m.wyc); label(m.name, x, y + 3 * u, 8, '#ffe9a8'); }
+    const [yx, yy] = at(hx, hy);
+    you(yx, yy, 12 * u);
+    label(p.name, ix, iy - R - 14 * u, 11, '#fff');
   }
 
   // Satellites go round Earth's centre, at their own speed, either way round
@@ -1570,11 +2585,14 @@
   }
 
   let last = performance.now();
-  let prevAction = false, lastIy = 0;
+  let prevAction = false, lastIx = 0, lastIy = 0;
   let dither = Math.random(), ditherAt = 0;   // varies how full space is, every few seconds
   function frame(now) {
     const dt = Math.min((now - last) / 1000, 0.05);
     last = now;
+
+    // The planets and moons go round (once the hero has left Earth)
+    if (leftEarth) { solT += dt; moveSystem(dt); }
 
     // ---- Read the controls ----
     let ix = 0, iy = 0, hold = 0;
@@ -1596,7 +2614,8 @@
     const action = keyAction || mouseAction || touchAction;
     const pressed = action && !prevAction;     // just pressed this frame
     prevAction = action;
-    const prevIy = lastIy;
+    const prevIx = lastIx, prevIy = lastIy;
+    lastIx = ix;
     lastIy = iy;
     // holding a direction builds acceleration, as before
     const ramp = Math.min((1 + hold * ACCEL_GROWTH) ** 2, MAX_ACCEL / BASE_ACCEL);
@@ -1604,8 +2623,9 @@
     // ---- Fly (or walk) according to the current power ----
     let spin = 0;                              // the hero's tilt, degrees
     gearEl.classList.toggle('flapping', mode === 'flap' && action);
-    // no air up in space: wings, rotors and balloons give way to a parachute
-    if (NEEDS_AIR.has(mode) && layerAt(heroY) >= 4) takeForm('🪂');
+    // no air up in space: wings, rotors, balloons and parachutes are left
+    // behind, and the hero floats above Earth
+    if ((NEEDS_AIR.has(mode) || mode === 'chute') && layerAt(heroY) >= 4) startDrift();
 
     if (mode === 'ground') {
       // on foot: side to side only, the action jumps
@@ -1675,22 +2695,57 @@
       gearEl.classList.toggle('thrusting', thrust);
       spin = rocketH + 90;                                 // the hero points along the nose
     } else if (mode === 'orbit') {
-      // On the satellite's course. A tap of up or down (or the action,
-      // upward unless down is held) gives a little boost that fades away.
-      const tapUp = iy < -0.5 && !(prevIy < -0.5), tapDown = iy > 0.5 && !(prevIy > 0.5);
-      if (tapUp || tapDown || pressed) {
-        orbitBoost = Math.max(-400, Math.min(400, orbitBoost + (tapDown || (pressed && iy > 0.5) ? 160 : -160)));
+      // On the satellite's course. A tap of any direction, or of the action
+      // (in the direction held, or else onward along its course), gives a
+      // burst of movement that fades away.
+      const tapped = (ix < -0.5 && !(prevIx < -0.5)) || (ix > 0.5 && !(prevIx > 0.5)) ||
+                     (iy < -0.5 && !(prevIy < -0.5)) || (iy > 0.5 && !(prevIy > 0.5));
+      if (tapped || pressed) {
+        let bx = ix, by = iy;
+        if (Math.hypot(bx, by) < 0.15) { bx = vx; by = vy; }
+        const l = Math.hypot(bx, by);
+        if (l > 1e-6) { bx /= l; by /= l; } else { bx = 0; by = -1; }
+        const ox = orbitBoost[0], oy = orbitBoost[1];
+        let nx = ox + bx * 400, ny = oy + by * 400;
+        const n = Math.hypot(nx, ny);
+        if (n > 800) { nx *= 800 / n; ny *= 800 / n; }
+        orbitBoost = [nx, ny];
+        vx += nx - ox;                                     // at once
+        vy += ny - oy;
       }
-      orbitBoost *= Math.exp(-1.2 * dt);
+      orbitBoost = orbitBoost.map(b => b * Math.exp(-1.2 * dt));
       // going round Earth with the satellite (at the same turning rate)
       let tx = orbitV[0], ty = orbitV[1];
-      if (orbitW && earth) { tx = -orbitW * (heroY - earth.wyc); ty = orbitW * (camX - earth.wx); }
-      vx = approach(vx, tx, 3, dt);
-      vy = approach(vy, ty + orbitBoost, 3, dt);
+      if (orbitW && earth) { tx = earth.ownVx - orbitW * (heroY - earth.wyc); ty = earth.ownVy + orbitW * (camX - earth.wx); }
+      if (orbitW && earth) {
+        // keep to that orbit; a burst moves over to a new one
+        const dx = camX - earth.wx, dy = heroY - earth.wyc, r = Math.hypot(dx, dy);
+        if (Math.hypot(orbitBoost[0], orbitBoost[1]) > 20) orbitR = r;
+        else if (r > 1) {
+          const pull = Math.max(-200, Math.min(200, (orbitR - r) * 2));
+          tx += dx / r * pull;
+          ty += dy / r * pull;
+        }
+      }
+      vx = approach(vx, tx + orbitBoost[0], 3, dt);
+      vy = approach(vy, ty + orbitBoost[1], 3, dt);
       spin = 0;
+    } else if (mode === 'drift') {
+      driftAround(ix, iy, action, dt);
+      spin = 10 * Math.sin(now / 900);
+    } else if (mode === 'hole') {
+      // falling into a black hole: the view settles on it
+      vx = approach(vx, (hole.wx - camX) * 3, 5, dt);
+      vy = approach(vy, (hole.wy - heroY) * 3, 5, dt);
+      hole.t += dt;
+      veil = step(0.85, 1, hole.t / FALL_TIME);
+      if (hole.t >= FALL_TIME) enterCore();
+    } else if (mode === 'dig') {
+      tunnel(ix, iy, action, dt);
     } else if (mode === 'ride' || mode === 'landing' || mode === 'planet') {
       // carried along its course: no control, only taking off
       if (mode === 'ride' && onGround && mount.vy > 0) mount.vy = -mount.vy;  // bounces off the ground
+      if (mount.src) { mount.vx = mount.src.ownVx; mount.vy = mount.src.ownVy; }   // goes round with it
       vx = mount.vx;
       vy = mount.vy;
       if (mode !== 'ride') {
@@ -1705,9 +2760,9 @@
         mount.t += dt;
         if (mount.t >= LAND_TIME) mode = 'planet';
       } else if (mount.home) {
-        // landed on Earth: back to the opening screen, and the game starts over
-        mount.t += dt;
-        if (mount.t >= LAND_TIME + 1.2) { location.reload(); return; }
+        // reached Earth: drop into the atmosphere under a parachute
+        dismount(now);
+        reenter();
       } else if (pressed) {
         takeOff(now);
       }
@@ -1729,8 +2784,10 @@
     }
 
     // Move the hero up or down; the ground stops it
-    heroY += vy * dt;
-    if (heroY >= -HERO_HALF) {
+    if (mode !== 'dig') heroY += vy * dt;          // (underground, tunnel() has moved it)
+    if (mode === 'dig') {
+      onGround = false;
+    } else if (heroY >= -HERO_HALF) {
       heroY = -HERO_HALF;
       if (vy > 0) vy = 0;
       onGround = true;
@@ -1769,19 +2826,32 @@
         c.ownVy = c.dir[1] * sp;
       }
       if (c.fixed) {
-        placeBody(c, w, h);                            // the solar system stays put
+        placeBody(c, w, h);                            // a planet or moon on its orbit
       } else if (c.orbit) {
         // a satellite going round Earth
         const o = c.orbit;
         o.th += o.w * dt;
         const cos = Math.cos(o.th), sin = Math.sin(o.th);
-        c.ownVx = -o.w * o.R * sin;
-        c.ownVy = o.w * o.R * cos;
+        c.ownVx = earth.ownVx - o.w * o.R * sin;
+        c.ownVy = earth.ownVy + o.w * o.R * cos;
         c.x = w / 2 + (earth.wx + o.R * cos - camX) * K - c.size * 0.55;
         c.wy = earth.wyc + o.R * sin - c.size / K * 0.5;
       } else {
         c.x += (c.ownVx - vx * c.depth) * dt * K;
         c.wy += c.ownVy * dt;
+      }
+      // no satellites in the atmosphere
+      if (!c.fixed && c.el.textContent === '🛰️' && c.wy + c.size / K > -4 * LAYER) {
+        c.el.remove();
+        clouds.splice(i, 1);
+        continue;
+      }
+      // no rockets past Mars's orbit, and nothing at all past the Oort cloud
+      if (c.kind === 'flier' && leftEarth &&
+          (inVoid() || (c.el.textContent === '🚀' && sunDist() > ROCKET_REACH))) {
+        c.el.remove();
+        clouds.splice(i, 1);
+        continue;
       }
       // fliers can't go below the ground: they bounce off it (parachutes land)
       if (c.kind === 'flier' && c.wy + c.size / K > 0) {
@@ -1806,18 +2876,19 @@
       // UFO can't be hit)
       if ((c.kind === 'flier' || (c.fixed && c.armed && !c.mounted && layerAt(heroY) >= 4)) &&
           !c.touched && !(c.ignoreUntil > now) &&
-          mode !== 'landing' && mode !== 'planet' &&
+          !(mode === 'drift' && c.kind === 'home') &&
+          mode !== 'landing' && mode !== 'planet' && mode !== 'hole' && mode !== 'dig' &&
+          mode !== 'ride' &&                // a ride goes on, whatever it runs into
           !(c.el.textContent === '🛸' && ufoVisibility(c, now) < 0.5)) {
         const dx = c.x + c.size * 0.55 - w / 2;
         const dy = c.y + c.size * 0.5 - h / 2;
         if (Math.hypot(dx, dy) < heroR + c.size * 0.38) {
           const e = c.el.textContent;
-          if (mode === 'ride' && c.kind !== 'home') {
-            // a ride ends only at a UFO, or another comet or meteor (or at home)
-            if (e === '🛸') { dismount(now); c.touched = true; takeForm(e); }
-            else if (RIDES.has(e)) { dismount(now); mountOn(c, 'ride'); clouds.splice(i, 1); continue; }
+          const ride = RIDES.has(e) || (c.fixed && e === '🛰️');       // (Voyager gives rides too)
+          if (c.fixed && ride) {
+            mountOn(c, 'ride');             // a famous comet, or Voyager: rides like any other comet
+            continue;
           } else if (c.kind === 'body' || c.kind === 'home') {
-            if (mode === 'ride') dismount(now);
             // landing: orbit it a while, shrinking, then touch down on top
             const before = vx - c.ownVx;
             mountOn(c, 'landing');
@@ -1836,8 +2907,19 @@
             clouds.splice(i, 1);
             continue;
           } else if (mode !== 'ground' || FROM_GROUND.has(e)) {
-            c.touched = true;               // one hit per object
-            if (e === '🛰️') { orbitV = [c.ownVx, c.ownVy]; orbitW = c.orbit ? c.orbit.w : 0; }   // take on its course
+            if (e === '🛰️') {
+              // take on its orbit (even from another satellite)
+              if (mode === 'orbit' && orbitSat === c) continue;       // already on it
+              if (!c.orbit && earth) orbitEarth(c, w, h);
+              orbitSat = c;
+              c.ignoreUntil = now + 1500;
+              orbitV = [c.ownVx, c.ownVy];
+              orbitW = c.orbit ? c.orbit.w : 0;
+              orbitR = c.orbit ? c.orbit.R : 0;
+              orbitBoost = [0, 0];
+            } else {
+              c.touched = true;             // one hit per object
+            }
             takeForm(e);
           }
         }
@@ -1852,7 +2934,7 @@
     const want = {
       cloud: CLOUD_COUNT,
       flier: heroLayer >= 4
-        ? Math.floor(spaceMix(heroLayer, onPlanet).reduce((a, m) => a + m[1], 0) + dither)
+        ? Math.floor(spaceMix(spaceLayer(heroLayer), onPlanet).reduce((a, m) => a + m[1], 0) + dither)
         : FLIER_COUNT + (heroLayer === 0 ? 1 : 0),
       star: STAR_COUNT
     };
@@ -1867,16 +2949,30 @@
 
     updateSky(now);
     updateRings(dt, h);
+    updateHole(w, h, now, dt);
+    drawDeep(w, h);
+    if (mode !== 'hole') veil = Math.max(0, veil - dt / 1.5);
+    veilEl.style.opacity = veil.toFixed(3);
     if (!earth && heroLayer >= 4) makeSolarSystem(w, h);
-    updateBodies(w, h, heroLayer >= 4);
+    if (earth) {
+      const inSpace = heroLayer >= 4;
+      if (inSpace && !wasInSpace && !leftEarth) anchorEarth();
+      wasInSpace = inSpace;
+      // (riding a satellite counts as leaving: it goes all the way round Earth)
+      if (!leftEarth && !mount && (heroY < -5.5 * LAYER || (mode === 'orbit' && inSpace))) leaveEarth();
+      updateBodies(w, h, inSpace, dt);
+      updateMoons(w, h, inSpace, dt);
+      updateEdges(w, h, now);
+      if (mapOpen) drawMap(w, h);
+    }
 
     // The hero: its tilt, plus the flying motion of its power (bob, buzz…)
     // Riding: the hero sits small on top of the comet or meteor, centred.
     // Landing: the planet is centred and the hero circles it, shrinking and
-    // turning its feet to it, until it stands on a random spot of it.
+    // turning its feet to it, until it reaches its center.
     let fx = 0, fy = 0;
     if (mount) {
-      const ms = mount.wsize * K;
+      const ms = mount.src ? mount.src.size : mount.wsize * K;
       let f, turn = 0;
       if (mode === 'ride') {
         f = 0.4;
@@ -1887,13 +2983,19 @@
         const p = mode === 'planet' ? 1 : Math.min(1, mount.t / LAND_TIME);
         const ease = p * p * (3 - 2 * p);
         f = 1 - 0.68 * ease;
-        // stand on the ball itself (a ringed planet's ball is smaller than its rings)
-        const rest = 72 * K * f * 0.45 + ms * mount.ball;
+        // spiral in to the very center, ending upright — except on Earth, where
+        // the hero stands on the ball itself
+        const center = !mount.home;
+        const rest = center ? 0 : 72 * K * f * 0.45 + ms * mount.ball;
         const r = mount.r0 * K + (rest - mount.r0 * K) * ease;
         const th = mount.th0 + mount.sweep * ease;
         mount.fx = mount.ox + r * Math.cos(th);
         mount.fy = mount.oy + r * Math.sin(th);
         turn = th * 180 / Math.PI + 90;
+        if (center) {
+          const end = (mount.th0 + mount.sweep) * 180 / Math.PI + 90;
+          turn -= ease * (end - 360 * Math.round(end / 360));
+        }
       }
       fx = mount.fx;
       fy = mount.fy;
@@ -1909,11 +3011,21 @@
 
     const m = heroForm && !mount && MOTION[heroForm];
     if (mount) spin = 0;
+    let shrink = '';
+    if (mode === 'hole') {
+      // spiralling in, faster and faster, smaller and smaller
+      const p = Math.min(1, hole.t / FALL_TIME), r = hole.r0 * Math.pow(1 - p, 1.3);
+      const th = hole.th0 + hole.dir * 10 * Math.PI * Math.pow(p, 1.6);
+      fx = (hole.wx + r * Math.cos(th) - camX) * K;
+      fy = (hole.wy + r * Math.sin(th) - heroY) * K;
+      spin = rocketH + 90 + hole.dir * 1440 * p * p;
+      shrink = ` scale(${(1 - p).toFixed(3)})`;
+    }
     const o = mode === 'ufo' ? { y: 5 * S((now / 1000 + heroClock.phase) * 1.6) }
             : (m && !(mode === 'plane' && onGround)) ? m(now / 1000 + heroClock.phase) : {};
     spin += o.r || 0;
     hero.style.transform = `translate(-50%, -50%) translate(${((o.x || 0) * K + fx).toFixed(1)}px, ` +
-                           `${((o.y || 0) * K + fy).toFixed(1)}px) rotate(${spin.toFixed(1)}deg)`;
+                           `${((o.y || 0) * K + fy).toFixed(1)}px) rotate(${spin.toFixed(1)}deg)${shrink}`;
 
     // Parachute: show the updraft timer
     if (mode === 'chute') {
@@ -1922,9 +3034,15 @@
       hudEl.textContent = noAir ? '💨 no air in space' : chuteCool > 0 ? `💨 ${Math.ceil(chuteCool)}` : '💨 ready';
       actionBtn.classList.toggle('cool', noAir || chuteCool > 0);
       actionBtn.textContent = !noAir && chuteCool > 0 ? Math.ceil(chuteCool) : ACTION_ICON.chute;
+    } else if (mode === 'dig') {
+      hudEl.style.display = 'block';
+      hudEl.textContent = stratum()[1];
     } else if (mount && mount.name) {
       hudEl.style.display = 'block';
       hudEl.textContent = mount.name;
+    } else if (leftEarth && regionMsg && now < regionUntil) {
+      hudEl.style.display = 'block';
+      hudEl.textContent = regionMsg;
     } else if (hudEl.style.display !== 'none') {
       hudEl.style.display = 'none';
       actionBtn.classList.remove('cool');
