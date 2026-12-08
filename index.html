@@ -181,6 +181,7 @@
     font: bold 13px system-ui, sans-serif; cursor: pointer; touch-action: manipulation;
   }
   #mapTog button[aria-pressed="false"] { background: #555; color: #bbb; }
+  @media (max-width: 700px), (pointer: coarse) { #mapTog button span { display: none; } #mapTog button { text-align: center; } }
   #timeBar input, #zoomBar input { width: clamp(90px, 24vmin, 200px); margin: 0; cursor: pointer; accent-color: #f0b400; }
   #timeBar output, #zoomBar output { min-width: 2.4em; text-align: right; }
   #fullBtn {
@@ -587,12 +588,12 @@
     <button id="fullBtn" aria-label="Full screen" title="Full screen">⛶</button>
     <button id="mapBtn" aria-label="Map of the solar system" title="Map (M)">🗺️</button>
     <div id="mapTog">
-      <button data-show="planets" aria-pressed="true">🪐 Planets</button>
-      <button data-show="moons" aria-pressed="true">🌕 Moons</button>
-      <button data-show="asteroids" aria-pressed="true">🪨 Asteroids</button>
-      <button data-show="comets" aria-pressed="true">☄️ Comets</button>
-      <button data-show="regions" aria-pressed="true">⭕ Regions</button>
-      <button data-show="orbits" aria-pressed="true">🌀 Orbits</button>
+      <button data-show="planets" aria-label="Planets" title="Planets" aria-pressed="true">🪐<span> Planets</span></button>
+      <button data-show="moons" aria-label="Moons" title="Moons" aria-pressed="true">🌕<span> Moons</span></button>
+      <button data-show="asteroids" aria-label="Asteroids" title="Asteroids" aria-pressed="true">🪨<span> Asteroids</span></button>
+      <button data-show="comets" aria-label="Comets" title="Comets" aria-pressed="true">☄️<span> Comets</span></button>
+      <button data-show="regions" aria-label="Regions" title="Regions" aria-pressed="true">⭕<span> Regions</span></button>
+      <button data-show="orbits" aria-label="Orbits" title="Orbits" aria-pressed="true">🌀<span> Orbits</span></button>
     </div>
     <div id="timeBar"><span>⏱️</span><input id="timeSlider" type="range" min="1" max="20" step="1" value="1" aria-label="Speed of time"><output id="timeOut">1×</output></div>
     <div id="zoomBar"><span>🔍</span><input id="zoomSlider" type="range" min="0" max="100" step="1" value="0" aria-label="Map zoom"><output id="zoomOut">1×</output></div>
@@ -1143,12 +1144,13 @@
     '✈️': { min: 350, max: 2000, push: 700 }
   };
   let planePitch = 0, planeSpeed = 0, planeTurn = 0;       // pitch: degrees, + = nose up
-  // The action button's icon on touchscreens, for each mode
-  const ACTION_ICON = {
-    drift: '💨', hole: '🕳️', dig: '⛏️', ground: '⤴️', flap: '🔼', plane: '⚡', heli: '🔼', balloon: '🎈',
-    chute: '💨', rocket: '🔥', ufo: '🔵', orbit: '💨',
-    ride: '🚀', landing: '🚀', planet: '🚀'      // take off like a rocket
-  };
+  // The action button on touchscreens shows what the hero draws its power
+  // from; with no power, what the action does
+  const ACTION_ICON = { ground: '⤴️', drift: '💨', hole: '🕳️', dig: '⛏️' };
+  const powerIcon = () =>
+    steerable() ? mount.emoji                  // riding a comet, asteroid or Voyager
+    : mount ? (rideUfo ? '🛸' : '🚀')          // on a planet: what it takes off with
+    : heroForm || ACTION_ICON[mode];
 
   const wings = cls => `<div class="wpair ${cls}">` +
     '<div class="side l"><div class="w2"></div><div class="w"></div></div>' +
@@ -1182,7 +1184,8 @@
     '🚀': '<div class="g fin l"></div><div class="g fin r"></div>' +
           '<div class="g flamebox"><div class="flame">🔥</div></div>',
     '🛸': '',  // the UFO turns the face starry-eyed: 🤩
-    '🛰️': '<div class="g boom"></div><div class="g spanel l"></div><div class="g spanel r"></div>'
+    '🛰️': '<div class="g boom"></div><div class="g spanel l"></div><div class="g spanel r"></div>' +
+          '<div class="g flamebox"><div class="flame">🔥</div></div>'
   };
   const gearEl = document.getElementById('gear');
   const faceEl = document.getElementById('face');
@@ -1222,7 +1225,7 @@
     mountEl = gearEl.firstChild;
     mountEl.style.filter = mount.tint;
     faceEl.textContent = rideUfo ? '🤩' : '😎';
-    actionBtn.textContent = ACTION_ICON[mode];
+    actionBtn.textContent = powerIcon();
   }
 
   // Let go of it: it carries on along its course
@@ -1307,7 +1310,8 @@
   const RIDE_RELOAD = 5, BURST_TIME = 0.4, BURST_PUSH = 1200;
   let rideCool = 0, rideBurst = null;
   const rideSize = () => mount.src ? mount.src.size : mount.wsize * K;
-  const steerable = () => mode === 'ride' && RIDES.has(mount.emoji);
+  const onVoyager = () => !!(mount && mount.src && mount.src.def && mount.src.def.probe);
+  const steerable = () => mode === 'ride' && (RIDES.has(mount.emoji) || onVoyager());
   function steerRide(ix, iy, tapped, dt) {
     if (!steerable()) return;
     const l = Math.hypot(ix, iy);
@@ -1376,7 +1380,7 @@
     if (mode === 'rocket' || mode === 'ufo') rocketH = -90;
     if (mode === 'orbit') orbitBoost = [0, 0];
     chuteCool = 0;
-    actionBtn.textContent = ACTION_ICON[mode];
+    actionBtn.textContent = powerIcon();
     faceEl.classList.remove('morph');
     void faceEl.offsetWidth;          // restart the little "pop"
     faceEl.classList.add('morph');
@@ -2391,7 +2395,13 @@
       if (c.name === 'Sun') put(c, SOL.x, SOL.y);
       else if (c.def.probe) {
         const [x, y] = squeeze(c.def.au + c.def.v * daysNow(), c.def.lon * Math.PI / 180);
-        put(c, SOL.x + x, SOL.y + y);
+        if (c.mounted && c.offVx !== undefined) {             // steered by its rider: like a satellite,
+          c.offX = (c.offX || 0) + c.offVx * dt;              // a burst fades and it goes back to its course
+          c.offY = (c.offY || 0) + c.offVy * dt;
+          c.offVx *= Math.exp(-1.2 * dt);
+          c.offVy *= Math.exp(-1.2 * dt);
+        } else if (!c.mounted) c.offVx = c.offVy = undefined;
+        put(c, SOL.x + x + (c.offX || 0), SOL.y + y + (c.offY || 0));
       } else if (ORBITS[c.name]) {
         const [x, y] = planetOffset(c.def);
         if (c.mounted && c.offVx !== undefined) {             // steered off its orbit by its rider
@@ -3213,7 +3223,7 @@
     if ((NEEDS_AIR.has(mode) || mode === 'chute') && layerAt(heroY) >= 4) startDrift();
 
     rideCool = Math.max(0, rideCool - dt);
-    if (mode !== 'ride') rideBurst = null;
+    if (mode !== 'ride' && mode !== 'orbit') rideBurst = null;
     if (mode === 'ground') {
       // on foot: side to side only, the action jumps
       vx += ix * Math.min(BASE_ACCEL * ramp * 1.5, 1800) * dt;
@@ -3280,40 +3290,49 @@
       gearEl.classList.toggle('thrusting', thrust);
       spin = rocketH + 90;                                 // the hero points along the nose
     } else if (mode === 'orbit') {
-      // On the satellite's course. A tap of any direction, or of the action
-      // (in the direction held, or else onward along its course), gives a
-      // burst of movement that fades away.
+      // The satellite keeps to its orbit round Earth. A tap of any direction,
+      // or of the action (in the direction held, or else onward along its
+      // course), gives a burst like a ride's, with the same reload; it then
+      // settles into an orbit wherever that took it.
+      const evx = earth ? earth.ownVx : 0, evy = earth ? earth.ownVy : 0;
+      let rx = vx - evx - orbitBoost[0], ry = vy - evy - orbitBoost[1];   // seen from Earth
       const tapped = (ix < -0.5 && !(prevIx < -0.5)) || (ix > 0.5 && !(prevIx > 0.5)) ||
                      (iy < -0.5 && !(prevIy < -0.5)) || (iy > 0.5 && !(prevIy > 0.5));
-      if (tapped || pressed) {
+      if ((tapped || pressed) && rideCool === 0) {
         let bx = ix, by = iy;
-        if (Math.hypot(bx, by) < 0.15) { bx = vx; by = vy; }
+        if (Math.hypot(bx, by) < 0.15) { bx = rx; by = ry; }
         const l = Math.hypot(bx, by);
         if (l > 1e-6) { bx /= l; by /= l; } else { bx = 0; by = -1; }
-        const ox = orbitBoost[0], oy = orbitBoost[1];
-        let nx = ox + bx * 400, ny = oy + by * 400;
-        const n = Math.hypot(nx, ny);
-        if (n > 800) { nx *= 800 / n; ny *= 800 / n; }
-        orbitBoost = [nx, ny];
-        vx += nx - ox;                                     // at once
-        vy += ny - oy;
+        rideBurst = { t: BURST_TIME, x: bx, y: by };
+        rideCool = RIDE_RELOAD;
       }
-      orbitBoost = orbitBoost.map(b => b * Math.exp(-1.2 * dt));
-      // going round Earth with the satellite (at the same turning rate)
-      let tx = orbitV[0], ty = orbitV[1];
-      if (orbitW && earth) { tx = earth.ownVx - orbitW * (heroY - earth.wyc); ty = earth.ownVy + orbitW * (camX - earth.wx); }
+      gearEl.classList.toggle('thrusting', !!rideBurst);
+      if (rideBurst) {
+        // the rocket's fire, out the opposite side (clear of the solar panels)
+        const b = rideBurst, push = BURST_PUSH * Math.min(dt, b.t);
+        orbitBoost = [orbitBoost[0] + b.x * push, orbitBoost[1] + b.y * push];
+        gearEl.querySelector('.flamebox').style.transform =
+          `rotate(${(Math.atan2(-b.y, -b.x) * 180 / Math.PI - 90).toFixed(1)}deg) ` +
+          `translateY(${(0.45 + 0.85 * b.x * b.x).toFixed(2)}em)`;
+        b.t -= dt;
+        if (b.t <= 0) rideBurst = null;
+      } else {
+        orbitBoost = orbitBoost.map(b => b * Math.exp(-1.2 * dt));
+      }
       if (orbitW && earth) {
-        // keep to that orbit; a burst moves over to a new one
-        const dx = camX - earth.wx, dy = heroY - earth.wyc, r = Math.hypot(dx, dy);
-        if (Math.hypot(orbitBoost[0], orbitBoost[1]) > 20) orbitR = r;
-        else if (r > 1) {
-          const pull = Math.max(-200, Math.min(200, (orbitR - r) * 2));
-          tx += dx / r * pull;
-          ty += dy / r * pull;
-        }
+        const dx = camX - earth.wx, dy = heroY - earth.wyc, d = Math.hypot(dx, dy);
+        const ux = d > 1 ? dx / d : 0, uy = d > 1 ? dy / d : -1;
+        if (Math.hypot(orbitBoost[0], orbitBoost[1]) > 20) orbitR = d;
+        const out = approach(rx * ux + ry * uy, Math.max(-200, Math.min(200, (orbitR - d) * 2)), 3, dt);
+        const side = approach(-rx * uy + ry * ux, orbitW * d, 3, dt);
+        rx = out * ux - side * uy;
+        ry = out * uy + side * ux;
+      } else {
+        rx = approach(rx, orbitV[0] - evx, 3, dt);
+        ry = approach(ry, orbitV[1] - evy, 3, dt);
       }
-      vx = approach(vx, tx + orbitBoost[0], 3, dt);
-      vy = approach(vy, ty + orbitBoost[1], 3, dt);
+      vx = evx + rx + orbitBoost[0];
+      vy = evy + ry + orbitBoost[1];
       spin = 0;
     } else if (mode === 'drift') {
       driftAround(ix, iy, action, dt);
@@ -3424,6 +3443,7 @@
         c.ownVx = c.dir[0] * sp;
         c.ownVy = c.dir[1] * sp;
       }
+      if (!c.fixed && !c.orbit && earth && leftEarth && c.el.textContent === '🛰️') orbitEarth(c, w, h);
       if (c.fixed) {
         placeBody(c, w, h);                            // a planet or moon on its orbit
       } else if (c.orbit) {
@@ -3508,7 +3528,7 @@
         if (Math.hypot(dx, dy) < heroR + c.size * 0.38) {
           const e = c.el.textContent;
           const ride = RIDES.has(e) || (c.fixed && e === '🛰️');       // (Voyager gives rides too)
-          if (shields > 0 && ride) {
+          if (shields > 0 && ride && e !== '🛰️') {
             // the force field keeps it off (an asteroid or comet wears away a layer)
             if (RIDES.has(e)) setShields(shields - 1);
             if (c.fixed) c.ignoreUntil = now + 2500;
@@ -3546,6 +3566,7 @@
               orbitW = c.orbit ? c.orbit.w : 0;
               orbitR = c.orbit ? c.orbit.R : 0;
               orbitBoost = [0, 0];
+              rideBurst = null;
             } else {
               c.touched = true;             // one hit per object
               if (e === '🛸' && mode === 'ufo') setShields(shields + 1);
@@ -3671,13 +3692,13 @@
                            `${((o.y || 0) * K + fy).toFixed(1)}px) rotate(${spin.toFixed(1)}deg)${shrink}`;
 
     // Timers (parachute updraft, steering a ride): an icon, and the seconds left
-    const wait = mode === 'chute' ? chuteCool : steerable() ? rideCool : null;
+    const wait = mode === 'chute' ? chuteCool : steerable() || mode === 'orbit' ? rideCool : null;
     timerEl.style.display = wait === null ? 'none' : 'block';
-    if (wait !== null) timerEl.textContent = `${mode === 'chute' ? '💨' : rideUfo ? '🔵' : '🔥'} ${Math.ceil(wait)}`;
+    if (wait !== null) timerEl.textContent = `${mode === 'chute' ? '💨' : rideUfo && mode !== 'orbit' ? '🔵' : '🔥'} ${Math.ceil(wait)}`;
     if (mode === 'chute') {
       const noAir = layerAt(heroY) >= 4;
       actionBtn.classList.toggle('cool', noAir || chuteCool > 0);
-      actionBtn.textContent = !noAir && chuteCool > 0 ? Math.ceil(chuteCool) : ACTION_ICON.chute;
+      actionBtn.textContent = !noAir && chuteCool > 0 ? Math.ceil(chuteCool) : powerIcon();
       wasChute = true;
     } else if (wasChute) {
       actionBtn.classList.remove('cool');
