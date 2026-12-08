@@ -194,6 +194,7 @@
   body.full:not(.touch) #cloudframe { display: none; }
   body.full:not(.touch) #panel { width: 100vw; height: 100vh; border: 0; border-radius: 0; }
   #mapBtn.on { background: #ffd400; }
+  #mapBtn:disabled { opacity: 0.35; cursor: default; }
   /* the edges of the Sun's reach */
   .edge { position: absolute; left: 0; top: 0; z-index: 0; display: none; pointer-events: none; will-change: transform; }
   /* past the Oort cloud: black holes; and the inside of the Earth */
@@ -2684,10 +2685,6 @@
     deep = { x: 0, y: 0, turn: 0, path: [[0, 0]] };
     anchorEarth();
   }
-  function stratum() {
-    const r = Math.hypot(deep.x, deep.y);
-    return STRATA.find(s => r < s[0]);
-  }
   function tunnel(ix, iy, action, dt) {
     let ax = ix, ay = iy;
     const r0 = Math.hypot(deep.x, deep.y);
@@ -2914,7 +2911,6 @@
 
   // Where the hero is, in words
   function whereabouts() {
-    if (mode === 'dig') return 'Inside the Earth: ' + stratum()[1].toLowerCase();
     if (!leftEarth) return layerAt(heroY) >= 4 ? 'Space, just above Earth' : heroY > -HERO_HALF - 5 ? 'On Earth' : 'Earth’s atmosphere';
     const d = sunDist();
     const name = d > VOID ? 'Interstellar space, past the Oort cloud'
@@ -2996,11 +2992,12 @@
     };
 
     // the belts
-    g.fillStyle = 'rgba(200, 170, 130, 0.5)';
+    g.fillStyle = 'rgba(255, 214, 160, 0.9)';
+    const rock = u * Math.min(1.8, Math.sqrt(mapZoom));        // bigger as you zoom in
     if (show.asteroids) BELTS.forEach(([a, b], k) => {
       for (let i = 0; i < 350; i++) {
         const q = far((a + (b - a) * hash3(i, k, 21)) * SUN_DIST), t = hash3(i, k, 22) * 6.283;
-        dot(cx + q * Math.cos(t), cy + q * Math.sin(t), 0.6);
+        dot(cx + q * Math.cos(t), cy + q * Math.sin(t), (0.9 + 0.8 * hash3(i, k, 23)) * rock);
       }
     });
     // the edges of the Sun's reach
@@ -3705,9 +3702,10 @@
       wasChute = false;
     }
     // The name of where the hero is
-    const place = mode === 'dig' ? stratum()[1]
+    const place = mode === 'dig' ? ''                      // (nothing underground)
       : mount ? mount.name
       : leftEarth && show.regions && now < regionUntil ? regionMsg : '';
+    mapBtn.disabled = mode === 'dig';                      // no map underground
     hudEl.style.display = place ? 'block' : 'none';
     if (place) hudEl.textContent = place;
   }
