@@ -1234,6 +1234,12 @@
     if (!mount) return;
     if (mount.src) {
       // a body of the solar system: it was there all along
+      const s = mount.src;
+      // a comet, once ridden, leaves its orbit: straight on, at half the speed
+      if (s.def && s.def.comet) {
+        s.free = { x: s.wx - SOL.x, y: s.wyc - SOL.y, vx: s.ownVx / 2, vy: s.ownVy / 2 };
+        s.offVx = s.offVy = undefined;
+      }
       mount.src.mounted = false;
       mount.src.ignoreUntil = now + 2500;
       recenter(mount.fx, mount.fy);
@@ -1316,7 +1322,7 @@
   function steerRide(ix, iy, tapped, dt) {
     if (!steerable()) return;
     const l = Math.hypot(ix, iy);
-    if (tapped && rideCool === 0 && l > 0.15) {
+    if (tapped && rideCool === 0 && !braking && l > 0.15) {
       rideBurst = { t: BURST_TIME, x: ix / l, y: iy / l };
       rideCool = RIDE_RELOAD;
     }
@@ -1334,13 +1340,9 @@
     if (s) {
       s.offVx = (s.offVx || 0) + rideBurst.x * push;
       s.offVy = (s.offVy || 0) + rideBurst.y * push;
-      const n = Math.hypot(s.offVx, s.offVy);
-      if (n > 1600) { s.offVx *= 1600 / n; s.offVy *= 1600 / n; }
     } else {
       mount.vx += rideBurst.x * push;
       mount.vy += rideBurst.y * push;
-      const n = Math.hypot(mount.vx, mount.vy);
-      if (n > 1600) { mount.vx *= 1600 / n; mount.vy *= 1600 / n; }
     }
     rideBurst.t -= dt;
     if (rideBurst.t <= 0) rideBurst = null;
@@ -2375,6 +2377,7 @@
                  e: 0.01, peri: 0, ph: (m.lon + m.way * 360 * DAYS0 / m.days) * Math.PI / 180,
                  w: m.way * 2 * Math.PI / (40 * Math.sqrt(m.days)),
                  share: Math.max(0.014, 0.42 * Math.sqrt(m.d / 139820)),
+                 mass: 0.36 * Math.pow(m.d / 12742, 3),        // Earth's = 1, at a typical moon's density
                  main: m.d >= 350 || p.name === 'Mars' };      // named on the map's close-up
       });
       moons.push(...p.moons);
@@ -2403,6 +2406,11 @@
           c.offVy *= Math.exp(-1.2 * dt);
         } else if (!c.mounted) c.offVx = c.offVy = undefined;
         put(c, SOL.x + x + (c.offX || 0), SOL.y + y + (c.offY || 0));
+      } else if (c.free) {                                     // a comet that was ridden
+        c.free.x += (c.free.vx + (c.mounted && c.offVx || 0)) * dt;
+        c.free.y += (c.free.vy + (c.mounted && c.offVy || 0)) * dt;
+        put(c, SOL.x + c.free.x, SOL.y + c.free.y);
+        if (c.ownVx || c.ownVy) c.face = faceTransform(c);
       } else if (ORBITS[c.name]) {
         const [x, y] = planetOffset(c.def);
         if (c.mounted && c.offVx !== undefined) {             // steered off its orbit by its rider
@@ -2433,7 +2441,7 @@
   // Once well away from Earth the hero is out among the planets, which go all
   // the way round the Sun: everything moves far above the ground, out of its way
   function leaveEarth() {
-    const UP = 2e7;
+    const UP = 1e11;                     // (so far up that no flight ever comes back down to the ground)
     leftEarth = true;
     heroY -= UP;
     SOL.y -= UP;
@@ -2519,7 +2527,9 @@
 
   // The asteroid belt (between Mars and Jupiter), the Kuiper belt (beyond
   // Neptune) and so on: distances from the Sun, Earth's = 1. How far into one: 0 to 1
-  const BELTS = [[1.45, 1.82], [5.5, 7.07], [18, 24]];         // (and the Oort cloud)
+  // The Oort cloud: 2,000 to 100,000 AU, compressed like everything else
+  const OORT = [Math.sqrt(2000), Math.sqrt(100000)];
+  const BELTS = [[1.45, 1.82], [5.5, 7.07], OORT];
   // The outer edges of the Sun's reach, each a glowing curtain to fly through
   const EDGES = [
     { r: 9.4,  name: 'Termination shock', rgb: '255, 150, 70' },
@@ -2527,7 +2537,7 @@
     { r: 15.2, name: 'Bow wave',          rgb: '180, 120, 255' }
   ];
   const REGIONS = [[1.45, ''], [1.82, 'Asteroid belt'], [5.5, ''], [7.07, 'Kuiper belt'], [9.4, 'Scattered disc'],
-                   [11, 'Heliosheath'], [18, 'Interstellar space'], [24, 'Oort cloud'], [Infinity, 'Interstellar space']];
+                   [11, 'Heliosheath'], [OORT[0], 'Interstellar space'], [OORT[1], 'Oort cloud'], [Infinity, 'Interstellar space']];
   let region = null, lastSunDist = 0, regionMsg = '', regionUntil = 0;
   function updateEdges(w, h, now) {
     if (!leftEarth) {
@@ -2571,8 +2581,82 @@
   // Distance from the Sun (Earth's = 1), once out among the planets
   function sunDist() { return leftEarth ? Math.hypot(camX - SOL.x, heroY - SOL.y) / SUN_DIST : 0; }
   const ROCKET_REACH = Math.sqrt(1.524);     // rockets go no farther than Mars's orbit
-  const VOID = 24;                           // past the Oort cloud: only stars, and black holes
+  const VOID = OORT[1];                      // past the Oort cloud: only stars, and black holes
   function inVoid() { return sunDist() > VOID; }
+
+  // ---- Gravity ----
+  // Planets and moons pull on a hero flying by rocket, by UFO or on a ride, by
+  // their real masses (Earth's = 1), compressed so that the small ones count
+  // too. The rocket can always break free.
+  const MASS = { Mercury: 0.0553, Venus: 0.815, Earth: 1, Moon: 0.0123, Mars: 0.107, Jupiter: 317.8,
+                 Saturn: 95.2, Uranus: 14.5, Neptune: 17.1, Pluto: 0.0022 };
+  const GRAV = 2.4e7, GRAV_SOFT = 120, GRAV_MAX = 900;      // px³/s² for Earth; px; px/s²
+  const captor = c => !!c.fixed && !(c.def && (c.def.comet || c.def.probe));   // planets, moons, the Sun
+  function pullHero(ax, ay) {
+    if (mode !== 'ride') { vx += ax; vy += ay; }
+    else if (mount.src) {
+      mount.src.offVx = (mount.src.offVx || 0) + ax;
+      mount.src.offVy = (mount.src.offVy || 0) + ay;
+    } else { mount.vx += ax; mount.vy += ay; }
+  }
+  // Past GRAV_V the pull grows with the square of the speed (seen from the
+  // body), so that a fast flyby bends just as much as one at that speed. The
+  // path is followed in small steps, so that the curve is true at any speed.
+  const GRAV_V = 600, GRAV_STEP = 30;
+  function gravity(dt, now) {
+    if (!leftEarth || !(mode === 'rocket' || mode === 'ufo' || mode === 'ride')) return;
+    const onBody = mode === 'ride' && mount.src;               // a comet or Voyager keeps its own place
+    if (mode === 'ride') { vx = mount.vx; vy = mount.vy; }
+    const way = Math.hypot(vx, vy) * dt, near = [];
+    for (const list of [bodies, moons]) for (const b of list) {
+      if (Math.hypot(b.wx - camX, b.wyc - heroY) > way + 15000) continue;
+      const c = list === moons ? b.c : b, mass = (list === moons ? b.mass : MASS[b.name]) || 0;
+      const solid = c && captor(c) && c.armed && !c.mounted && !(c.ignoreUntil > now);
+      if (mass || solid) near.push({ b, pull: GRAV * Math.pow(mass, 0.35),
+                                     hit: solid ? 0.98 * (0.38 * 72 + c.size * 0.38 / K) : 0 });
+    }
+    if (!near.length) return;
+    const n = onBody ? 1 : Math.max(1, Math.min(300, Math.ceil(way / GRAV_STEP))), t = dt / n;
+    let x = camX, y = heroY, ux = vx, uy = vy;
+    flight: for (let i = 0; i < n; i++) {
+      for (const { b, pull } of near) {
+        const dx = b.wx - x, dy = b.wyc - y, d2 = dx * dx + dy * dy, d = Math.sqrt(d2);
+        let a = Math.min(GRAV_MAX, pull * d / Math.pow(d2 + GRAV_SOFT * GRAV_SOFT, 1.5));
+        if (a < 1) continue;                                   // too far to feel
+        a *= Math.max(1, ((ux - (b.ownVx || 0)) ** 2 + (uy - (b.ownVy || 0)) ** 2) / (GRAV_V * GRAV_V));
+        ux += dx / d * a * t;
+        uy += dy / d * a * t;
+      }
+      x += ux * t;
+      y += uy * t;
+      for (const { b, hit } of near) if (Math.hypot(b.wx - x, b.wyc - y) < hit) break flight;   // lands
+    }
+    const ox = x - camX - ux * dt, oy = y - heroY - uy * dt;   // where the curve led, beyond a straight line
+    pullHero(ux - vx, uy - vy);
+    if (!onBody && n > 1) recenter(ox * K, oy * K);
+  }
+
+  // ---- Out of the Oort cloud ----
+  // Emerging from it, the hero slows to a stop; after that it can speed up again
+  const BRAKE_TIME = 3;                      // seconds
+  let braking = 0, brakeV = null, wasOut = false;
+  function brake(dt) {
+    const out = inVoid(), src = mode === 'ride' && mount.src;
+    if (out && !wasOut) {
+      braking = BRAKE_TIME;
+      brakeV = src ? [src.offVx || 0, src.offVy || 0] : [vx, vy];
+      rideBurst = null;
+    }
+    wasOut = out;
+    if (!out || !(mode === 'rocket' || mode === 'ufo' || mode === 'ride')) braking = 0;
+    if (!braking) return;
+    braking = Math.max(0, braking - dt);
+    const x = brakeV[0] * braking / BRAKE_TIME, y = brakeV[1] * braking / BRAKE_TIME;
+    if (src) { src.offVx = x; src.offVy = y; return; }         // (a comet keeps its own slow course)
+    vx = x;
+    vy = y;
+    if (mode === 'ride') { mount.vx = x; mount.vy = y; }
+  }
 
   // ---- Black holes ----
   // Now and then one lies ahead. It pulls the hero in from PULL_R; within
@@ -2606,7 +2690,7 @@
         // somewhere ahead, more or less, out of view
         const speed = Math.hypot(vx, vy);
         const a = speed > 1 ? Math.atan2(vy, vx) : Math.random() * 2 * Math.PI;
-        const ahead = Math.max(1500, Math.hypot(w, h) / 2 / K + HOLE_SIZE), off = (Math.random() * 2 - 1) * 1000;
+        const ahead = Math.max(1500, Math.hypot(w, h) / 2 / K + HOLE_SIZE, speed * 1.5), off = (Math.random() * 2 - 1) * 1000;
         const el = document.createElement('div');
         const worm = Math.random() < 0.5;
         el.className = worm ? 'hole worm' : 'hole';
@@ -2614,8 +2698,17 @@
         hole = { el, worm, wx: camX + Math.cos(a) * ahead - Math.sin(a) * off, wy: heroY + Math.sin(a) * ahead + Math.cos(a) * off };
       }
       if (hole) {
-        const dx = hole.wx - camX, dy = hole.wy - heroY, d = Math.hypot(dx, dy) || 1;
-        if (d > 6000) {
+        // how close it came since the last moment (a fast hero could skip right over it)
+        let dx = hole.wx - camX, dy = hole.wy - heroY;
+        const mx = vx * dt, my = vy * dt, mm = mx * mx + my * my;
+        const back = mm > 0 ? Math.max(0, Math.min(1, -(dx * mx + dy * my) / mm)) : 0;
+        if (Math.hypot(dx + mx * back, dy + my * back) < TRAP_R) {
+          if (back) recenter(-mx * back * K, -my * back * K);      // caught as it went by
+          dx += mx * back;
+          dy += my * back;
+        }
+        const d = Math.hypot(dx, dy) || 1;
+        if (d > Math.max(6000, Math.hypot(vx, vy) * 2)) {
           hole.el.remove();
           hole = null;
           nextHole = now + 10000 + Math.random() * 15000;
@@ -2633,8 +2726,7 @@
           if (sp > 500) { vx *= 500 / sp; vy *= 500 / sp; }
         } else if (d < PULL_R) {
           const g = 2400 * (1 - d / PULL_R) + 300;
-          vx += dx / d * g * dt;
-          vy += dy / d * g * dt;
+          pullHero(dx / d * g * dt, dy / d * g * dt);
         }
       }
     }
@@ -2814,9 +2906,10 @@
       const d = Math.hypot(m.wx - camX, m.wyc - heroY);
       if (d < gap) { gap = d; closest = m; }
     }
+    const ahead = 120 + Math.hypot(vx, vy) * K * 0.1;          // (in time to catch a fast hero)
     for (const m of moons) {
       const ex = (m.wx - camX) * K, ey = (m.wyc - heroY) * K;
-      const near = inSpace && Math.abs(ex) < w / 2 + 120 && Math.abs(ey) < h / 2 + 120;
+      const near = inSpace && Math.abs(ex) < w / 2 + ahead && Math.abs(ey) < h / 2 + ahead;
       let c = m.c;
       if (!near && c && !c.mounted) {
         c.el.remove();
@@ -2886,16 +2979,16 @@
   timeSlider.addEventListener('change', () => timeSlider.blur());
   // The map's zoom: 1× shows everything, out to the Oort cloud; zooming in
   // closes in on the hero, up to 8×
-  let mapZoom = 1;
+  let mapZoom;
   const zoomSlider = document.getElementById('zoomSlider');
-  zoomSlider.value = 0;
-  let zoomPos = 0;                       // 0 to 100 along the slider
+  let zoomPos;                           // 0 to 100 along the slider
   function setZoom(pos) {
     zoomPos = Math.max(0, Math.min(100, pos));
     zoomSlider.value = zoomPos;
     mapZoom = Math.pow(8, zoomPos / 100);
     document.getElementById('zoomOut').textContent = +mapZoom.toFixed(1) + '×';
   }
+  setZoom(53);                           // opens at 3×
   zoomSlider.addEventListener('input', () => setZoom(+zoomSlider.value));
   zoomSlider.addEventListener('change', () => zoomSlider.blur());
   // the mouse wheel (or a trackpad scroll or pinch) zooms the map too:
@@ -2947,7 +3040,11 @@
     // and the hero however far out
     const ext = 1.02 * Math.max(SUN_DIST * VOID, Math.hypot(hx - SOL.x, hy - SOL.y),
                                 ...bodies.map(b => Math.hypot(b.wx - SOL.x, b.wyc - SOL.y)));
-    const far = d => mapZoom * (min / 2 - 8 * u) * Math.pow(d / ext, 0.6);
+    // (the long way out to the Oort cloud is squeezed much more, into the outer
+    // fifth, so that the planets keep their room)
+    const NEARBY = 24 * SUN_DIST;
+    const far = d => mapZoom * (min / 2 - 8 * u) *
+      (d <= NEARBY ? 0.8 * Math.pow(d / NEARBY, 0.6) : 0.8 + 0.2 * Math.log(d / NEARBY) / Math.log(ext / NEARBY));
     // (cx, cy) is where the Sun is drawn: the middle at 1×. Zooming in slides
     // the map so that the hero comes to the middle (all the way there by 2×)
     const sx = hx - SOL.x, sy = hy - SOL.y, sd = Math.hypot(sx, sy) || 1;
@@ -3013,7 +3110,7 @@
     }
     g.setLineDash([]);
     // names of the edges and belts, along the side (or top) where there's room
-    const zones = [...EDGES, { r: 6.4, name: 'Kuiper belt', rgb: '220, 190, 150' }, { r: 21, name: 'Oort cloud', rgb: '220, 190, 150' }];
+    const zones = [...EDGES, { r: 6.4, name: 'Kuiper belt', rgb: '220, 190, 150' }, { r: Math.sqrt(OORT[0] * OORT[1]), name: 'Oort cloud', rgb: '220, 190, 150' }];
     if (show.regions) zones.forEach((e, i) => {
       const q = far(e.r * SUN_DIST), a = Math.PI * (0.06 + 0.035 * i);
       const x = cx + q * Math.cos(a), y = cy + q * Math.sin(a);
@@ -3024,7 +3121,7 @@
     g.lineWidth = 1;
     for (const c of bodies) {
       const o = ORBITS[c.name];
-      if (!show.orbits || !o || !shown(c)) continue;
+      if (!show.orbits || !o || !shown(c) || c.free) continue;
       g.strokeStyle = c.def.comet ? 'rgba(255, 220, 150, 0.22)' : 'rgba(150, 180, 255, 0.35)';
       g.beginPath();
       // an ellipse on the map too, through where the body is
@@ -3219,6 +3316,7 @@
     // behind, and the hero floats above Earth
     if ((NEEDS_AIR.has(mode) || mode === 'chute') && layerAt(heroY) >= 4) startDrift();
 
+    gravity(dt, now);
     rideCool = Math.max(0, rideCool - dt);
     if (mode !== 'ride' && mode !== 'orbit') rideBurst = null;
     if (mode === 'ground') {
@@ -3272,18 +3370,16 @@
       vy = approach(vy, 110 + iy * 90, 1.2, dt);
       vx = approach(vx, ix * 280, 1.5, dt);
     } else if (mode === 'rocket') {
-      // Spacewar-style: no gravity and no drag. Left/right turn the nose;
+      // Spacewar-style: no gravity, no drag and no top speed. Left/right turn the nose;
       // the action (or up) fires the engine along the nose. Momentum keeps
       // it drifting until you turn and burn the other way.
-      const thrust = steerShip(ix, iy, action, push, dt);
+      const thrust = steerShip(ix, iy, action, push, dt) && !braking;
       if (thrust) {
         const a = rocketH * Math.PI / 180;
         vx += Math.cos(a) * 1800 * dt;
         vy += Math.sin(a) * 1800 * dt;
       }
       if (onGround && !thrust) vx *= Math.exp(-3 * dt);   // only the ground slows it
-      const sp = Math.hypot(vx, vy);
-      if (sp > 2400) { vx *= 2400 / sp; vy *= 2400 / sp; }
       gearEl.classList.toggle('thrusting', thrust);
       spin = rocketH + 90;                                 // the hero points along the nose
     } else if (mode === 'orbit') {
@@ -3374,7 +3470,7 @@
     } else if (mode === 'ufo') {
       // Flies like the rocket (turn, thrust, no gravity, no drag), but the
       // thrust puffs out blue rings behind instead of fire
-      const thrust = steerShip(ix, iy, action, push, dt);
+      const thrust = steerShip(ix, iy, action, push, dt) && !braking;
       const a = rocketH * Math.PI / 180;
       if (thrust) {
         vx += Math.cos(a) * 1800 * dt;
@@ -3383,11 +3479,10 @@
         if (ringClock <= 0) { ringClock = 0.07; puffRing(a); }
       }
       if (onGround && !thrust) vx *= Math.exp(-3 * dt);
-      const sp = Math.hypot(vx, vy);
-      if (sp > 2400) { vx *= 2400 / sp; vy *= 2400 / sp; }
       spin = rocketH + 90;
     }
 
+    brake(dt);
     // Move the hero up or down; the ground stops it
     if (mode !== 'dig') heroY += vy * dt;          // (underground, tunnel() has moved it)
     if (mode === 'dig') {
@@ -3518,11 +3613,22 @@
           !(mode === 'drift' && c.kind === 'home') &&
           mode !== 'landing' && mode !== 'planet' && mode !== 'hole' && mode !== 'dig' &&
           !(layerAt(heroY) >= 4 && AIRBORNE.has(c.el.textContent)) &&
-          mode !== 'ride' &&                // a ride goes on, whatever it runs into
+          (mode !== 'ride' || captor(c)) && // a ride goes on, whatever it runs into, but for planets and moons
           !(c.el.textContent === '🛸' && ufoVisibility(c, now) < 0.5)) {
-        const dx = c.x + c.size * 0.55 - w / 2;
-        const dy = c.y + c.size * 0.5 - h / 2;
-        if (Math.hypot(dx, dy) < heroR + c.size * 0.38) {
+        let dx = c.x + c.size * 0.55 - w / 2;
+        let dy = c.y + c.size * 0.5 - h / 2;
+        const hit = heroR + c.size * 0.38;
+        if (captor(c)) {
+          // caught even when going so fast that it would skip right over it
+          const mx = (vx - c.ownVx) * dt * K, my = (vy - c.ownVy) * dt * K, mm = mx * mx + my * my;
+          const back = mm > 0 ? Math.max(0, Math.min(1, -(dx * mx + dy * my) / mm)) : 0;
+          if (Math.hypot(dx, dy) >= hit && Math.hypot(dx + mx * back, dy + my * back) < hit) {
+            recenter(-mx * back, -my * back);
+            dx += mx * back;
+            dy += my * back;
+          }
+        }
+        if (Math.hypot(dx, dy) < hit) {
           const e = c.el.textContent;
           const ride = RIDES.has(e) || (c.fixed && e === '🛰️');       // (Voyager gives rides too)
           if (shields > 0 && ride && e !== '🛰️') {
@@ -3537,6 +3643,8 @@
           } else if (c.kind === 'body' || c.kind === 'home') {
             // landing: orbit it a while, shrinking, then touch down on top
             const before = vx - c.ownVx;
+            if (mount) dismount(now);                          // its ride goes on without it
+            rideBurst = null;
             mountOn(c, 'landing');
             mount.ox = dx;                                     // the planet, from the view's centre
             mount.oy = dy;
