@@ -176,7 +176,7 @@
     font: bold 15px Nunito, system-ui, sans-serif;
   }
   #zoomBar.on { display: flex; }
-  #mapTog { position: absolute; right: 10px; top: 96px; z-index: 16; display: none; flex-direction: column; gap: 5px; }
+  #mapTog { position: absolute; left: 10px; bottom: 64px; z-index: 16; display: none; flex-direction: column; gap: 5px; }
   #mapTog.on { display: flex; }
   #mapTog button {
     padding: 3px 8px; text-align: left; background: #ffd400; color: #000; border: 2px solid #000; border-radius: 10px;
@@ -251,31 +251,16 @@
   }
   #banner.on { display: block; animation: banner 2.6s ease forwards; }
   #banner small { display: block; font-size: 0.5em; font-weight: 700; }
-  /* the texts: a full-screen dream, black inside the cloud border, a line a second;
-     a click (or Esc / Enter) closes it and the game goes on */
-  #poemModal {
-    position: fixed; inset: 0; z-index: 100; display: none; align-items: center; justify-content: center;
-    background-color: #1b1b1b; background-image: radial-gradient(#333 1.5px, transparent 1.5px); background-size: 12px 12px;
-    cursor: pointer;
+  /* the texts: in the top right corner (inside the planets' markers at the edge),
+     a line a second, each fading away over 10 seconds */
+  #verse {
+    position: absolute; top: 64px; right: 64px; z-index: 13; pointer-events: none; max-width: 46%;
+    color: #fff; font-family: 'IBM Plex Mono', ui-monospace, Menlo, monospace; font-weight: 400; white-space: pre; line-height: 1.4;
+    text-shadow: 0 0 4px #000, 0 0 6px #000, 1px 1px 0 #000;
   }
-  #poemModal { opacity: 0; transition: opacity 0.8s ease; }
-  #poemModal.on { display: flex; }
-  #poemModal.shown { opacity: 1; }
-  #poemFrame { position: relative; padding: var(--pad); }
-  #poemSvg { position: absolute; z-index: 0; overflow: visible; pointer-events: none; filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.55)); }
-  #poemPanel {
-    position: relative; z-index: 1; box-sizing: border-box; overflow: hidden;
-    width: calc(99vw - var(--cloud)); height: calc(99vh - var(--cloud)); height: calc(99dvh - var(--cloud));
-    border: clamp(3px, 0.8vmin, 6px) solid #000; border-radius: clamp(18px, 4vmin, 36px);
-    background: #000; display: flex; align-items: center; justify-content: center;
-  }
-  #poemText { color: #fff; font-family: 'IBM Plex Mono', ui-monospace, Menlo, monospace; font-weight: 400; white-space: pre; line-height: 1.35; }
-  #poemText span { display: block; opacity: 0; transition: opacity 0.9s ease; }
-  #poemText span.shown { opacity: 1; }
-  #poemX {
-    position: absolute; right: 12px; top: 12px; z-index: 2; width: 40px; height: 40px; padding: 0; cursor: pointer;
-    font: bold 20px/1 Nunito, system-ui, sans-serif; color: #fff; background: #000; border: 2px solid #fff; border-radius: 10px;
-  }
+  #verse span { display: block; opacity: 0; }
+  #verse span.on { animation: verse 10s linear forwards; }
+  @keyframes verse { 0% { opacity: 0; } 8% { opacity: 1; } 100% { opacity: 0; } }
   @keyframes banner {
     0% { opacity: 0; transform: translate(-50%, -50%) scale(0.7); }
     12% { opacity: 1; transform: translate(-50%, -50%) scale(1.05); }
@@ -285,8 +270,10 @@
   }
   #hud {
     position: absolute;
-    left: 60px;               /* beside the fullscreen button */
+    left: 10px;               /* the top left corner */
     top: 8px;
+    max-width: 46%; box-sizing: border-box;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     z-index: 16;
     display: none;
     padding: 2px 10px;
@@ -299,7 +286,7 @@
 
   /* timers: an icon and the seconds left */
   #timer {
-    position: absolute; left: 10px; bottom: 10px; z-index: 16; display: none; padding: 2px 10px;
+    position: absolute; left: 10px; bottom: 64px; z-index: 16; display: none; padding: 2px 10px;
     background: #fff; color: #000; border: 3px solid #000; border-radius: 12px;
     font: bold 20px Nunito, system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
   }
@@ -328,6 +315,9 @@
     background: #fff; border: 3px solid #000; border-radius: 12px; cursor: pointer;
   }
   body.touch #ctrlBtn { display: none; }
+  /* all the buttons in a row along the bottom left */
+  #dock { position: absolute; left: 10px; bottom: 10px; z-index: 16; display: flex; align-items: center; gap: 8px; }
+  #dock > * { position: relative !important; left: auto !important; right: auto !important; top: auto !important; bottom: auto !important; flex: none; }
   /* underground: dark, but for a little light round the hero */
   #dark {
     position: absolute; inset: 0; z-index: 9; display: none; pointer-events: none;
@@ -489,6 +479,8 @@
 
   /* a comet, meteor or planet the hero rides on (placed each frame by the script) */
   .mount { left: 50%; top: 50%; line-height: 1; }
+  #pointer { position: absolute; z-index: 4; left: 50%; top: 50%; pointer-events: none; width: 0; height: 0; display: none; border-left: 0.09em solid transparent; border-right: 0.09em solid transparent;
+                   border-bottom: 0.17em solid #3aa0ff; filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 1px #003a80); }
 
   .jet { left: 50%; top: 50%; font-size: 0.7em; display: none; }
 
@@ -657,8 +649,6 @@
     <canvas id="deep"></canvas>
     <div id="iris"></div>
     <canvas id="map"></canvas>
-    <button id="fullBtn" aria-label="Full screen" title="Full screen">⛶</button>
-    <button id="mapBtn" aria-label="Map of the solar system" title="Map (M)">🗺️</button>
     <div id="mapTog">
       <button data-show="planets" aria-label="Planets" title="Planets" aria-pressed="true">🪐<span> Planets</span></button>
       <button data-show="moons" aria-label="Moons" title="Moons" aria-pressed="true">🌕<span> Moons</span></button>
@@ -667,31 +657,36 @@
       <button data-show="regions" aria-label="Regions" title="Regions" aria-pressed="true">⭕<span> Regions</span></button>
       <button data-show="orbits" aria-label="Orbits" title="Orbits" aria-pressed="true">🌀<span> Orbits</span></button>
     </div>
-    <div id="zoomBar"><span>🔍</span><input id="zoomSlider" type="range" min="0" max="100" step="1" value="0" aria-label="Map zoom"><output id="zoomOut">1×</output></div>
     <div id="flash"></div>
     <div id="banner"></div>
+    <div id="verse" aria-live="polite"></div>
     <div id="hud"></div>
+    <div id="dock">
+      <button id="fullBtn" aria-label="Full screen" title="Full screen">⛶</button>
+      <button id="mapBtn" aria-label="Map of the solar system" title="Map (M)">🗺️</button>
+      <button id="ctrlBtn" aria-label="Controls" title="Controls">🕹️</button>
+      <button id="helpBtn" aria-label="About" title="About">?</button>
+      <div id="zoomBar"><span>🔍</span><input id="zoomSlider" type="range" min="0" max="100" step="1" value="0" aria-label="Map zoom"><output id="zoomOut">1×</output></div>
+    </div>
     <div id="timer"></div>
     <div id="dark"></div>
-    <button id="helpBtn" aria-label="About" title="About">?</button>
-    <button id="ctrlBtn" aria-label="Controls" title="Controls">🕹️</button>
     <div id="controls" role="dialog" aria-modal="true" aria-labelledby="controlsTitle">
       <div class="box">
         <button id="controlsX" aria-label="Close">✕</button>
         <h2 id="controlsTitle">Controls</h2>
         <table>
-          <tr><td><kbd>W</kbd></td><td>Up (a plane: nose up; a rocket: thrust)</td></tr>
-          <tr><td><kbd>A</kbd></td><td>Left (a rocket: turn left)</td></tr>
-          <tr><td><kbd>S</kbd></td><td>Down (a plane: nose down)</td></tr>
-          <tr><td><kbd>D</kbd></td><td>Right (a rocket: turn right)</td></tr>
+          <tr><td><kbd>W</kbd></td><td>Up (a plane: nose up; a rocket or UFO: thrust; in space without a ship of your own: turn the blue triangle clockwise)</td></tr>
+          <tr><td><kbd>A</kbd></td><td>Left (a rocket: turn left; the blue triangle: counterclockwise)</td></tr>
+          <tr><td><kbd>S</kbd></td><td>Down (a plane: nose down; in space without a ship of your own: turn the blue triangle counterclockwise)</td></tr>
+          <tr><td><kbd>D</kbd></td><td>Right (a rocket: turn right; the blue triangle: clockwise)</td></tr>
           <tr><td><kbd>Q</kbd></td><td>Up and left</td></tr>
           <tr><td><kbd>E</kbd></td><td>Up and right</td></tr>
           <tr><td><kbd>Z</kbd></td><td>Down and left</td></tr>
           <tr><td><kbd>C</kbd></td><td>Down and right</td></tr>
-          <tr><td><kbd>Space</kbd> or click</td><td>Action: jump, flap, throttle, thrust, lift, updraft; in space, a puff of air (or a burst from what you ride, every 5 seconds)</td></tr>
+          <tr><td><kbd>Space</kbd> or click</td><td>Action: jump, flap, throttle, thrust, lift, updraft; in space, a puff of air or a burst from what you ride, toward the blue triangle (every 3 seconds)</td></tr>
           <tr><td><kbd>R</kbd></td><td>Eject from what you ride or fly; on a planet or moon, get back on your ship and take off</td></tr>
           <tr><td><kbd>M</kbd></td><td>Map (scroll or pinch to zoom)</td></tr>
-          <tr><td><kbd>Esc</kbd></td><td>Close a window or a text (<kbd>Enter</kbd> or a click closes a text too)</td></tr>
+          <tr><td><kbd>Esc</kbd></td><td>Close a window</td></tr>
           <tr><td>⛶</td><td>Full screen</td></tr>
         </table>
       </div>
@@ -704,18 +699,13 @@
         <p>Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.</p>
       </div>
     </div>
-    <div id="hero"><div id="gear"></div><span id="face">🤩</span><div id="bubble"></div><div id="field"></div></div>
+    <div id="hero"><div id="gear"></div><span id="face">🤩</span><div id="pointer"></div><div id="bubble"></div><div id="field"></div></div>
   </div>
 </div>
 <div id="touch">
   <div id="stick" aria-label="Steer"><div id="knob"></div></div>
   <button id="action" aria-label="Action">⤴️</button>
   <button id="eject" aria-label="Eject" title="Eject">⏏️</button>
-</div>
-<div id="poemModal" role="dialog" aria-modal="true" aria-label="Text" title="Click to close">
-  <div id="poemFrame"><svg id="poemSvg" aria-hidden="true"></svg>
-    <div id="poemPanel"><button id="poemX" aria-label="Close">✕</button><div id="poemText"></div></div>
-  </div>
 </div>
 <script>
   const panel = document.getElementById('panel');
@@ -761,7 +751,6 @@
     const isFull = () => document.fullscreenElement || document.webkitFullscreenElement;
     if (!enter) {                                        // (iPhones don't allow it)
       btn.style.display = 'none';
-      document.getElementById('hud').style.left = '10px';
     }
     btn.addEventListener('click', () => {
       if (isFull()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
@@ -1334,7 +1323,10 @@
   // pass the hero on to another it runs into); R ejects
   const SHIPS = new Set(['🛰️', '🚀', '🛸']);
   const LAND_TIME = 3;          // seconds of orbiting before touching down
+  const QUICK_LAND = 0.35;      // on an asteroid: no orbiting, just shrinking onto it
   let mount = null, mountEl = null;
+  let tracked = null;           // the rocket or UFO last left behind: kept, and shown on the map
+  let leftBehind = null;        // what the hero just left: they float on together until it moves away
   let rideUfo = false;          // riding or landed with UFO powers
 
   function mountOn(c, how) {
@@ -1348,9 +1340,10 @@
     // (a UFO gives them; a rocket or satellite, or a form of its own, takes them away)
     if (mount.emoji === '🛸' || mode === 'ufo') rideUfo = true;
     else if ((SHIPS.has(mount.emoji) && !c.fixed) || !['ride', 'landing', 'planet', 'float', 'drift'].includes(mode)) rideUfo = false;
-    if ((mount.emoji === '🚀' || mount.emoji === '🛸') && !c.fixed && mode !== 'rocket' && mode !== 'ufo')
+    if (how === 'ride' && mode !== 'rocket' && mode !== 'ufo')      // (pointing the way it goes)
       rocketH = Math.hypot(mount.vx, mount.vy) > 1 ? Math.atan2(mount.vy, mount.vx) * 180 / Math.PI : -90;
     mount.thrust = false;
+    if (!c.fixed && (mount.emoji === '🚀' || mount.emoji === '🛸')) tracked = null;   // (riding a rocket or UFO: no longer tracking the old one)
     heroForm = mount.emoji;
     mode = how;
     gearEl.className = '';
@@ -1374,6 +1367,8 @@
       }
       mount.src.mounted = false;
       mount.src.ignoreUntil = now + 2500;
+      mount.src.apart = true;                            // (and not until clear of it)
+      leftBehind = mount.src;
       recenter(mount.fx, mount.fy);
       mount = mountEl = null;
       faceEl.style.fontSize = '';
@@ -1398,6 +1393,9 @@
     c.y = h / 2 + mount.oy - c.size * 0.5;
     c.wy = worldY(c.y, h);
     c.ignoreUntil = now + 2500;   // not caught again straight away
+    c.apart = true;               // (nor until clear of it: the hero leaves at its speed)
+    leftBehind = c;
+    if (mount.emoji === '🚀' || mount.emoji === '🛸') tracked = c;
     c.el.style.transform = `translate(${c.x}px, ${c.y}px)${c.face}`;
     clouds.push(c);
     // the view moves back onto the hero (it may have been off centre)
@@ -1436,6 +1434,7 @@
   // while one is up). At BULLET they close round the ship in five layers shaped like a saucer, turning with it,
   // and nothing but a planet or moon can touch it. Black holes and wormholes undo them all.
   const fieldEl = document.getElementById('field');
+  const pointerEl = document.getElementById('pointer');
   const bubbleEl = document.getElementById('bubble');
   const BULLET = 5;
   let shields = 0;
@@ -1493,7 +1492,7 @@
 
   // Steering a comet or asteroid: a tap of any direction nudges its course for
   // a moment, then it takes RIDE_RELOAD seconds before the next
-  const RIDE_RELOAD = 5, BURST_TIME = 0.4, BURST_PUSH = 1200;
+  const RIDE_RELOAD = 3, BURST_TIME = 0.4, BURST_PUSH = 1200;
   let rideCool = 0, rideBurst = null;
   const rideSize = () => mount.src ? mount.src.size : mount.wsize * K;
   const onVoyager = () => !!(mount && mount.src && mount.src.def && mount.src.def.probe);
@@ -1501,17 +1500,24 @@
   const onSatellite = () => !!(mount && !mount.src && mount.emoji === '🛰️');
   // a rocket or UFO ridden in space is flown as before: turn the nose, and thrust
   const piloted = () => mode === 'ride' && !!mount && !mount.src && (mount.emoji === '🚀' || mount.emoji === '🛸');
+  // Without a ship of its own (floating, or riding a satellite, asteroid or
+  // comet) the hero points with the blue triangle: D or W turn it clockwise,
+  // A or S counterclockwise (touch: toward the joystick);
+  // the action gives a burst that way, then RIDE_RELOAD seconds to the next
+  const aiming = () => mode === 'float' || mode === 'drift' || (steerable() && !piloted());
+  function aim(ix, iy, push, dt) {
+    if (push > 0.15) {
+      const target = Math.atan2(stick.y, stick.x) * 180 / Math.PI;
+      const diff = ((target - rocketH) % 360 + 540) % 360 - 180;
+      rocketH += Math.max(-300 * dt, Math.min(300 * dt, diff));
+    } else rocketH += Math.max(-1, Math.min(1, ix - iy)) * 220 * dt;
+  }
   function steerRide(ix, iy, tapped, pressed, dt) {
     if (!steerable() || piloted()) return;
-    const l = Math.hypot(ix, iy);
-    if ((tapped || pressed) && rideCool === 0 && !braking) {
-      // in the direction held; the action alone: onward along its course
-      let bx = ix, by = iy, bl = l;
-      if (l <= 0.15) { bx = mount.vx; by = mount.vy; bl = Math.hypot(bx, by); if (bl < 1e-6) { bx = 0; by = -1; bl = 1; } }
-      if (l > 0.15 || pressed) {
-        rideBurst = { t: BURST_TIME, x: bx / bl, y: by / bl };
-        rideCool = RIDE_RELOAD;
-      }
+    if (pressed && rideCool === 0 && !braking) {
+      const a = rocketH * Math.PI / 180;
+      rideBurst = { t: BURST_TIME, x: Math.cos(a), y: Math.sin(a) };
+      rideCool = RIDE_RELOAD;
     }
     if (!rideBurst) return;
     if (rideUfo) {                                         // blue rings (or fire, drawn with the ride)
@@ -1582,8 +1588,17 @@
   }
   // Out in space with nothing to ride: the hero floats in its bubble of air,
   // and the action puffs it along (near Earth, it goes round it instead)
-  function startFloat() {
-    if (earth && (!leftEarth || Math.hypot(camX - earth.wx, heroY - earth.wyc) < 1200)) {
+  // orbit: leaving something that goes round Earth (a satellite), so near
+  // Earth the hero goes round it too; anything else, it floats on just as
+  // that thing went, and has to puff away from it
+  function startFloat(orbit) {
+    if (!orbit && !leftEarth) {
+      const { w, h } = panelSize();
+      if (earth) anchorEarth(); else makeSolarSystem(w, h);
+      wasInSpace = true;
+      leaveEarth();
+    }
+    if (orbit && earth && (!leftEarth || Math.hypot(camX - earth.wx, heroY - earth.wyc) < 1200)) {
       if (!leftEarth) { startDrift(); return; }
       const r = Math.hypot(camX - earth.wx, heroY - earth.wyc);
       const side = -(vx - earth.ownVx) * (heroY - earth.wyc) + (vy - earth.ownVy) * (camX - earth.wx);
@@ -1600,14 +1615,16 @@
     actionBtn.classList.remove('cool');
     actionBtn.textContent = ACTION_ICON.drift;
   }
+  // a puff of air the way the triangle points (then 3 seconds to the next)
+  let puffT = 0, puffCool = 0;
+  const PUFF_ACC = 900;
   function floatAround(ix, iy, action, dt) {
     const puff = gearEl.firstChild;
     puff.style.display = action ? 'block' : 'none';
     if (!action) return;
-    const l = Math.hypot(ix, iy), sp = Math.hypot(vx, vy);
-    const ax = l > 0.15 ? ix / l : sp > 1 ? vx / sp : 0, ay = l > 0.15 ? iy / l : sp > 1 ? vy / sp : -1;
-    vx += ax * 300 * dt;
-    vy += ay * 300 * dt;
+    const ax = ix, ay = iy;                                  // (the triangle's way)
+    vx += ax * PUFF_ACC * dt;
+    vy += ay * PUFF_ACC * dt;
     puff.style.transform = `translate(-50%, -50%) translate(${(-ax * 2.2).toFixed(2)}em, ${(-ay * 2.2).toFixed(2)}em) ` +
                            `rotate(${Math.atan2(-ay, -ax).toFixed(3)}rad)`;
   }
@@ -1626,7 +1643,9 @@
   function eject(now) {
     const space = layerAt(heroY) >= 4;
     if (mode === 'planet') { takeOff(now); return; }     // on a planet: launch
+    let orbit = false;
     if (mode === 'ride' && mount) {
+      orbit = onSatellite();
       dismount(now);
       rideBurst = null;
     } else if (['rocket', 'ufo', 'plane', 'heli'].includes(mode) && heroForm) {
@@ -1644,19 +1663,28 @@
       c.y = h / 2 - c.size * 0.5;
       c.wy = worldY(c.y, h);
       c.ignoreUntil = now + 2500;
+      c.apart = true;
+      leftBehind = c;
+      if (c.el.textContent === '🚀' || c.el.textContent === '🛸') tracked = c;
       c.el.style.transform = `translate(${c.x}px, ${c.y}px)${c.face}`;
       clouds.push(c);
       gearEl.classList.remove('thrusting');
     } else return;
-    if (space) startFloat();
+    if (space) startFloat(orbit);
     else { heroForm = null; takeForm('🪂'); }
   }
 
   function takeOff(now) {
     const fromPlanet = mode === 'planet';
     const heading = Math.atan2(vy, vx) * 180 / Math.PI;
-    const land = fromPlanet ? mount.land : 0;
+    const land = fromPlanet ? mount.land : 0, small = fromPlanet && mount.quick;
     dismount(now);
+    if (small && !landedShip) {
+      // off an asteroid or comet without a ship: floating, as it came, going
+      // along with it (as off a satellite)
+      startFloat();
+      return;
+    }
     if (fromPlanet && layerAt(heroY) >= 4) {
       // back on its ship (or, with none, a new rocket or UFO), straight out from where it stood
       const ship = landedShip;
@@ -2180,7 +2208,7 @@
   function dropFarthest(w, h) {
     let best = -1, bestD = -1;
     clouds.forEach((c, i) => {
-      if (c.fixed) return;
+      if (c.fixed || c === tracked) return;
       const d = Math.hypot(c.x + c.size / 2 - w / 2, c.y + c.size / 2 - h / 2);
       if (d > bestD) { bestD = d; best = i; }
     });
@@ -2722,12 +2750,10 @@
       if (c.name === 'Sun') put(c, SOL.x, SOL.y);
       else if (c.def.probe) {
         const [x, y] = squeeze(c.def.au + c.def.v * daysNow(), c.def.lon * Math.PI / 180);
-        if (c.mounted && c.offVx !== undefined) {             // steered by its rider: like a satellite,
-          c.offX = (c.offX || 0) + c.offVx * dt;              // a burst fades and it goes back to its course
+        if (c.offVx !== undefined) {                          // steered by its rider, like an asteroid:
+          c.offX = (c.offX || 0) + c.offVx * dt;              // its new course stays (and goes on after)
           c.offY = (c.offY || 0) + c.offVy * dt;
-          c.offVx *= Math.exp(-1.2 * dt);
-          c.offVy *= Math.exp(-1.2 * dt);
-        } else if (!c.mounted) c.offVx = c.offVy = undefined;
+        }
         put(c, SOL.x + x + (c.offX || 0), SOL.y + y + (c.offY || 0));
       } else if (c.free) {                                     // a comet that was ridden
         c.free.x += (c.free.vx + (c.mounted && c.offVx || 0)) * dt;
@@ -2785,6 +2811,7 @@
     leaveEarth();
     drift = { dir: vx < 0 ? -1 : 1, round: 0, R: DRIFT_R, fall: false };
     mode = 'drift';
+    rocketH = -90;
     heroForm = null;
     gearEl.className = '';
     gearEl.innerHTML = '<div class="g puff">💨</div>';
@@ -2803,8 +2830,8 @@
     if (thrust) {
       const l = Math.hypot(ix, iy);
       const ax = l > 0.15 ? ix / l : ux, ay = l > 0.15 ? iy / l : uy;
-      out += (ax * ux + ay * uy) * 300 * dt;
-      side += (-ax * uy + ay * ux) * 300 * dt;
+      out += (ax * ux + ay * uy) * PUFF_ACC * dt;
+      side += (-ax * uy + ay * ux) * PUFF_ACC * dt;
       if (r > 800) out -= (r - 800) * 2 * dt;                         // Earth doesn't let go
       out = Math.max(-350, Math.min(350, out));
       side = Math.max(-350, Math.min(350, side));
@@ -2933,6 +2960,10 @@
   // path is followed in small steps, so that the curve is true at any speed.
   const GRAV_V = 600, GRAV_STEP = 30;
   function gravity(dt, now) {
+    // floating beside what it just left, the hero goes along with it (that
+    // doesn't feel the pull either), until it puffs itself clear
+    if (leftBehind && (!leftBehind.apart || !(leftBehind.fixed || clouds.includes(leftBehind)))) leftBehind = null;
+    if (mode === 'float' && leftBehind) return;
     if (!leftEarth || !(mode === 'rocket' || mode === 'ufo' || mode === 'ride' || mode === 'float') || onSatellite()) return;
     const onBody = mode === 'ride' && mount.src;               // a comet or Voyager keeps its own place
     if (mode === 'ride') { vx = mount.vx; vy = mount.vy; }
@@ -2988,9 +3019,9 @@
 
   // ---- The texts ----
   // Each appears once, the first time the hero gets there (lands on a body,
-  // or crosses into a region); it fades after 30 seconds or closes with a
-  // click. One that comes up while another is showing waits until that one
-  // has been up 10 seconds.
+  // or crosses into a region), in the top right corner while the game goes
+  // on: a line a second, each fading away over 10 seconds. One that comes up
+  // while another is showing waits for it to finish.
   const POEMS = {
 "earth": "i have always dreamed of flying\n\nto be free from gravity\nand float from one object to another\nafraid to drift off into the sky\nuntethered, caught by the wind\nwondering how to return to earth",
 "animals": "i also dreamt of flying like animals\nimagining how they flap their wings\nshort wings, flapped frequently\nride the wind like a butterfly\nhover like an eagle, swoop like a bird\nglide like a bat-man on leathery wings",
@@ -3014,70 +3045,33 @@
 "oort": "icy edge of our sun’s influence\nyou surround and protect us",
 "interstellar": "so vast we can only look,\ntheorize and imagine\n\na vacuum that draws in\nmystery, speculation,\n\nends, and beginnings"
 };
-  const poemModal = document.getElementById('poemModal'), poemFrame = document.getElementById('poemFrame');
-  const poemSvg = document.getElementById('poemSvg'), poemPanel = document.getElementById('poemPanel');
-  const poemText = document.getElementById('poemText');
+  const verseEl = document.getElementById('verse');
   const poemSeen = new Set(), poemQueue = [];
   const POEM_FONT = "'IBM Plex Mono', ui-monospace, Menlo, monospace";
-  let poemOpen = false, poemTimer = 0, poemLines = [];
-  // as large as it goes with every line whole on its own line
-  function fitPoem() {
-    if (!poemOpen) return;
-    drawCloudFrame(poemFrame, poemSvg);
-    const g = fitPoem.g || (fitPoem.g = document.createElement('canvas').getContext('2d'));
-    g.font = `400 100px ${POEM_FONT}`;
-    const wide = Math.max(1, ...poemLines.map(l => g.measureText(l).width));
-    const W = poemPanel.clientWidth * 0.88, H = poemPanel.clientHeight * 0.86;
-    const size = Math.max(8, Math.floor(Math.min(100 * W / wide, H / (poemLines.length * 1.35))));
-    poemText.style.fontSize = size + 'px';
-  }
-  if (window.ResizeObserver) new ResizeObserver(fitPoem).observe(poemPanel);
-  window.addEventListener('resize', fitPoem);
+  const poemOpen = false;                                  // (texts no longer pause the game)
+  let verseBusy = false, verseTimers = [];
   function openPoem(key) {
-    poemLines = POEMS[key].split('\n');
-    poemText.innerHTML = '';
-    for (const l of poemLines) {
+    const lines = POEMS[key].split('\n');
+    verseEl.innerHTML = '';
+    // as large as fits, up to a comfortable size, with every line whole
+    const g = openPoem.g || (openPoem.g = document.createElement('canvas').getContext('2d'));
+    g.font = `400 100px ${POEM_FONT}`;
+    const wide = Math.max(1, ...lines.map(l => g.measureText(l).width));
+    const W = panel.clientWidth * 0.46;
+    verseEl.style.fontSize = Math.max(10, Math.min(Math.max(14, panel.clientWidth / 42), 100 * W / wide)).toFixed(1) + 'px';
+    const spans = [];
+    for (const l of lines) {
       const sp = document.createElement('span');
       sp.textContent = l || '\u00a0';
-      poemText.append(sp);
+      if (!l) sp.style.height = '0.6em';
+      verseEl.append(sp);
+      if (l) spans.push(sp);
     }
-    poemOpen = true;
-    letGo();
-    poemModal.classList.add('on');
-    void poemModal.offsetWidth;
-    poemModal.classList.add('shown');                       // fades in
-    poemClosing = false;
-    fitPoem();
-    if (document.fonts && document.fonts.load) document.fonts.load(`400 100px ${POEM_FONT}`).then(fitPoem, () => {});
-    // one line a second (blank lines are just room between stanzas)
-    const spans = [...poemText.children].filter((sp, i) => poemLines[i]);
-    let k = 0;
-    clearInterval(poemTimer);
-    const next = () => { if (k < spans.length) spans[k++].classList.add('shown'); else clearInterval(poemTimer); };
-    setTimeout(next, 800);                                   // (once it has faded in)
-    poemTimer = setInterval(next, 1000);
+    verseBusy = true;
+    verseTimers.forEach(clearTimeout);
+    verseTimers = spans.map((sp, k) => setTimeout(() => sp.classList.add('on'), 1000 * k));
+    verseTimers.push(setTimeout(() => { verseEl.innerHTML = ''; verseBusy = false; }, 1000 * (spans.length - 1) + 10000));
   }
-  // it fades out, and then the game goes on
-  let poemClosing = false;
-  function closePoem() {
-    if (!poemOpen || poemClosing) return;
-    poemClosing = true;
-    clearInterval(poemTimer);
-    poemModal.classList.remove('shown');
-    setTimeout(() => {
-      poemClosing = false;
-      poemOpen = false;
-      poemModal.classList.remove('on');
-      letGo();
-      last = performance.now();                            // (no jump in time)
-    }, 800);
-  }
-  for (const ev of ['pointerdown', 'mousedown', 'touchstart', 'wheel'])
-    poemModal.addEventListener(ev, e => e.stopPropagation(), { passive: true });
-  poemModal.addEventListener('click', e => { e.stopPropagation(); closePoem(); });
-  window.addEventListener('keydown', e => {
-    if (poemOpen && (e.key === 'Escape' || e.key === 'Enter')) { e.preventDefault(); e.stopImmediatePropagation(); closePoem(); }
-  }, true);
   function poem(key) {
     if (poemSeen.has(key) || !POEMS[key]) return;
     poemSeen.add(key);
@@ -3086,7 +3080,7 @@
   function showPoems() {
     // (not while landing: only once down, and off the ship)
     if (mode === 'landing' || (mode === 'planet' && mount && (mount.t2 || 0) < 0.8)) return;
-    if (poemQueue.length && !poemOpen) openPoem(poemQueue.shift());
+    if (poemQueue.length && !verseBusy) openPoem(poemQueue.shift());
   }
   function checkPoems(now, heroLayer) {
     poem('earth');
@@ -3325,6 +3319,7 @@
     hole = null;
     nextHole = 0;
     leftEarth = wasInSpace = rideUfo = false;
+    tracked = null;
     regionMsg = '';
     drift = null;
     for (const b of bodies) b.ownVx = b.ownVy = 0;
@@ -3509,6 +3504,8 @@
     mapOpen = !mapOpen;
     mapEl.style.display = mapOpen ? 'block' : 'none';
     mapBtn.classList.toggle('on', mapOpen);
+    hudEl.style.visibility = mapOpen ? 'hidden' : '';       // (the map says where, itself)
+    timerEl.style.visibility = mapOpen ? 'hidden' : '';     // (the map's switches take its place)
     document.getElementById('zoomBar').classList.toggle('on', mapOpen);
     togEl.classList.toggle('on', mapOpen);
     mapBtn.blur();
@@ -3752,6 +3749,13 @@
         moonDot(px + r * Math.cos(a), py + r * Math.sin(a), (m.main || m.def ? 1.9 : 1.2) * u);
       }
     }
+    // the rocket or UFO last left behind
+    if (tracked && leftEarth && !lost && clouds.includes(tracked)) {
+      const t = tracked, tw = camX + (t.x + t.size * 0.55 - w / 2) / K, ty = t.wy + t.size / K * 0.5;
+      const [x, y] = from(tw - SOL.x, ty - SOL.y), e = t.el.textContent;
+      emoji(e, x, y, 14 * u);
+      label('ship', x, y + 8 * u, 8, '#9fd4ff');
+    }
     if (!lost) you(...from(hx - SOL.x, hy - SOL.y), 15 * u);
     // the region of space (below the buttons)
     if (show.regions || lost) {
@@ -3855,7 +3859,7 @@
   function frame(now) {
     const dt = Math.min(Math.max(0, now - last) / 1000, 0.05);
     last = now;
-    if (aboutOpen || poemOpen || controlsOpen) {
+    if (aboutOpen || controlsOpen) {
       // paused
     } else if (mapOpen) {
       const { w, h } = panelSize();           // paused, looking at the map
@@ -3917,6 +3921,8 @@
 
     gravity(dt, now);
     rideCool = Math.max(0, rideCool - dt);
+    puffCool = Math.max(0, puffCool - dt);
+    if (aiming()) aim(ix, iy, push, dt);
     if (mode !== 'ride' && mode !== 'orbit') rideBurst = null;
     if (mode === 'ground') {
       // on foot: side to side only, the action jumps
@@ -4034,11 +4040,13 @@
       vx = evx + rx + orbitBoost[0];
       vy = evy + ry + orbitBoost[1];
       spin = 0;
-    } else if (mode === 'drift') {
-      driftAround(ix, iy, action, dt);
-      spin = 10 * Math.sin(now / 900);
-    } else if (mode === 'float') {
-      floatAround(ix, iy, action, dt);
+    } else if (mode === 'drift' || mode === 'float') {
+      // the triangle turns; the action puffs that way, every 3 seconds
+      if (pressed && puffCool === 0) { puffT = 0.4; puffCool = 3; }
+      const a = rocketH * Math.PI / 180, on = puffT > 0;
+      puffT = Math.max(0, puffT - dt);
+      if (mode === 'drift') driftAround(Math.cos(a), Math.sin(a), on, dt);
+      else floatAround(Math.cos(a), Math.sin(a), on, dt);
       spin = 10 * Math.sin(now / 900);
     } else if (mode === 'hole') {
       // falling into a black hole or wormhole: the view settles on it
@@ -4082,7 +4090,7 @@
       }
       if (mode === 'landing') {
         mount.t += dt;
-        if (mount.t >= LAND_TIME) mode = 'planet';
+        if (mount.t >= (mount.quick ? QUICK_LAND : LAND_TIME)) mode = 'planet';
       } else if (mount.home) {
         // reached Earth: drop into the atmosphere under a parachute
         landedShip = null;
@@ -4190,7 +4198,7 @@
         continue;
       }
       // no rockets past Mars's orbit, and nothing at all past the Oort cloud
-      if (c.kind === 'flier' && leftEarth &&
+      if (c.kind === 'flier' && leftEarth && c !== tracked &&
           (inVoid() || (c.el.textContent === '🚀' && sunDist() > ROCKET_REACH))) {
         c.el.remove();
         clouds.splice(i, 1);
@@ -4204,7 +4212,7 @@
       }
       c.y = screenY(c.wy, h);
       const s = c.size * 1.3;
-      if (!c.fixed &&
+      if (!c.fixed && c !== tracked &&
           (c.x > w + far || c.x < -s - far || c.y > h + far || c.y < -s - far)) {
         c.el.remove();
         clouds.splice(i, 1);
@@ -4237,19 +4245,21 @@
         }
       }
 
+      // something just left: touchable again once the hero is clear of it
+      if (c.apart && Math.hypot(c.x + c.size * 0.55 - w / 2, c.y + c.size * 0.5 - h / 2) > heroR + c.size * 0.38 + 30 * K) c.apart = false;
       // Collision with the hero (clouds and stars don't count; a vanished
       // UFO can't be hit)
       const shipRide = mode === 'ride' && !!mount && SHIPS.has(mount.emoji);
       if ((shields < BULLET || captor(c)) &&      // (a bullet shield passes through everything but planets and moons)
           (c.kind === 'flier' || (c.fixed && c.armed && !c.mounted && layerAt(heroY) >= 4)) &&
-          !c.touched && !(c.ignoreUntil > now) &&
+          !c.touched && !(c.ignoreUntil > now) && !c.apart &&
           !(mode === 'drift' && c.kind === 'home') &&
           mode !== 'landing' && mode !== 'planet' && mode !== 'hole' && mode !== 'dig' &&
           !(layerAt(heroY) >= 4 && AIRBORNE.has(c.el.textContent)) &&
           // a ride goes on, whatever it runs into, but for planets and moons, and
           // for a ship (satellite, rocket, UFO) running into another ship
           (mode !== 'ride' || captor(c) || (shipRide && SHIPS.has(c.el.textContent) && layerAt(heroY) >= 4) ||
-           (piloted() && c.el.textContent === METEOR)) &&      // (a rocket or UFO can land on an asteroid)
+           (piloted() && (c.el.textContent === METEOR || (c.fixed && c.def && c.def.comet)))) &&   // (a rocket or UFO can land on an asteroid or comet)
           !(c.el.textContent === '🛸' && ufoVisibility(c, now) < 0.5)) {
         let dx = c.x + c.size * 0.55 - w / 2;
         let dy = c.y + c.size * 0.5 - h / 2;
@@ -4267,13 +4277,16 @@
         if (Math.hypot(dx, dy) < hit) {
           const e = c.el.textContent;
           const ride = RIDES.has(e) || (c.fixed && e === '🛰️');       // (Voyager gives rides too)
+          // a rocket or UFO, or the hero floating on its own, touching an asteroid or comet lands on it
+          const landOn = (piloted() || mode === 'float' || mode === 'drift') &&
+                         ((!c.fixed && e === METEOR) || (c.fixed && c.def && c.def.comet));
           if (shields > 0 && ride && e !== '🛰️') {
             // the force field keeps it off (an asteroid or comet wears away a layer)
             if (RIDES.has(e)) setShields(shields - 1);
             if (c.fixed) c.ignoreUntil = now + 2500;
             else c.touched = true;
             continue;
-          } else if (c.fixed && ride) {
+          } else if (c.fixed && ride && !landOn) {
             if (mount) dismount(now);
             mountOn(c, 'ride');             // a famous comet, or Voyager: rides like any other comet
             continue;
@@ -4288,12 +4301,13 @@
             clouds.splice(i, 1);
             if (more) setShields(shields + 1);
             continue;
-          } else if (c.kind === 'body' || c.kind === 'home' || (piloted() && e === METEOR)) {
+          } else if (c.kind === 'body' || c.kind === 'home' || landOn) {
             // landing: orbit it a while, shrinking, then touch down on top
             // (an asteroid, from a rocket or UFO, as on a planet)
             const before = vx - c.ownVx;
             // a ship (or an asteroid) lands with the hero; a comet or Voyager goes on
-            landedShip = mount && !mount.src && mode === 'ride' ? { emoji: mount.emoji, tint: mount.tint, wsize: mount.wsize } : null;
+            // (only a ship: a satellite, rocket or UFO, never an asteroid)
+            landedShip = mount && !mount.src && mode === 'ride' && SHIPS.has(mount.emoji) ? { emoji: mount.emoji, tint: mount.tint, wsize: mount.wsize } : null;
             if (landedShip) { recenter(mount.fx, mount.fy); mount = mountEl = null; }
             else if (mount) dismount(now);
             rideBurst = null;
@@ -4315,6 +4329,13 @@
             mount.land = top;
             const gap = (((dir * (top - mount.th0)) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
             mount.sweep = dir * (gap + 2 * Math.PI);           // at least one full orbit
+            if (landOn) {
+              // an asteroid or comet: straight onto it, the view jumping to it
+              mount.quick = true;
+              mount.sweep = 0;
+              recenter(dx, dy);
+              mount.ox = mount.oy = 0;
+            }
             continue;
           } else if (RIDES.has(e)) {
             if (mount) dismount(now);
@@ -4395,10 +4416,10 @@
         mount.oy = 72 * K * f * 0.45 + ms * 0.2;
         mount.fx = mount.fy = 0;
       } else {
-        const p = mode === 'planet' ? 1 : Math.min(1, mount.t / LAND_TIME);
+        const p = mode === 'planet' ? 1 : Math.min(1, mount.t / (mount.quick ? QUICK_LAND : LAND_TIME));
         const ease = p * p * (3 - 2 * p);
         // (on an asteroid the hero, and its ship beside it, shrink to fit on the rock)
-        const fEnd = mount.emoji === METEOR && !mount.src
+        const fEnd = mount.quick
           ? Math.min(0.32, 0.4 * ms / (K * (72 + (landedShip ? landedShip.wsize / 0.4 : 0)))) : 0.32;
         f = 1 - (1 - fEnd) * ease;
         // spiral in to the very center, ending upright — except on Earth, where
@@ -4414,6 +4435,11 @@
           const end = (mount.th0 + mount.sweep) * 180 / Math.PI + 90;
           turn -= ease * (end - 360 * Math.round(end / 360));
         }
+        if (mount.quick) {
+          // upright all the way; the hero and its ship end side by side in the middle
+          turn = 0;
+          if (landedShip) mount.fx -= ease * (72 * K * f * 0.5 + landedShip.wsize * K * f / 0.4 * 0.55) / 2;
+        }
       }
       fx = mount.fx;
       fy = mount.fy;
@@ -4424,17 +4450,18 @@
       const tumble = MOTION[mount.emoji] ? MOTION[mount.emoji](now / 1000 + mount.phase).r || 0 : 0;
       mountEl.style.transform = `translate(-50%, -50%) translate(${(mount.ox - fx).toFixed(1)}px, ` +
         `${(mount.oy - fy).toFixed(1)}px)` +
-        (piloted() && mount.emoji === '🛸' ? ` rotate(${(rocketH - 180).toFixed(1)}deg)`     // the left tip of its wing leads
+        (piloted() && mount.emoji === '🛸' ? ''                // the UFO stays level (the pointer shows its way)
          : piloted() ? faceTransform({ el: { textContent: mount.emoji }, ownVx: Math.cos(rocketH * Math.PI / 180), ownVy: Math.sin(rocketH * Math.PI / 180) })
                    : faceTransform({ el: { textContent: mount.emoji }, ownVx: mount.vx, ownVy: mount.vy })) +
-        ` rotate(${tumble.toFixed(1)}deg)`;
+        (piloted() && mount.emoji === '🛸' ? '' : ` rotate(${tumble.toFixed(1)}deg)`);
       const shipEl = landedShip && mode !== 'ride' && gearEl.querySelector('.ship');
       if (shipEl) {
         const bw = hero.offsetWidth / 2, bh = hero.offsetHeight / 2;
         const ax = faceEl.offsetLeft + faceEl.offsetWidth / 2 - bw, ay = faceEl.offsetTop + faceEl.offsetHeight / 2 - bh;
         const fs = 72 * K * f, ss = landedShip.wsize * K * f / 0.4;
         // on board, then (once down) stepping off to stand beside it
-        const p = mode === 'planet' ? Math.min(1, (mount.t2 || 0) / 0.6) : 0, e = p * p * (3 - 2 * p);
+        const p = mount.quick ? (mode === 'planet' ? 1 : Math.min(1, mount.t / QUICK_LAND))
+                : mode === 'planet' ? Math.min(1, (mount.t2 || 0) / 0.6) : 0, e = p * p * (3 - 2 * p);
         const ox = e * (fs * 0.5 + ss * 0.55), oy = (1 - e) * (fs * 0.45 + ss * 0.2) + e * (fs - ss) / 2;
         const a = turn * Math.PI / 180, c = Math.cos(a), s2 = Math.sin(a);
         shipEl.style.fontSize = ss + 'px';
@@ -4475,6 +4502,18 @@
     spin += o.r || 0;
     hero.style.transform = `translate(-50%, -50%) translate(${((o.x || 0) * K + fx).toFixed(1)}px, ` +
                            `${((o.y || 0) * K + fy).toFixed(1)}px) rotate(${spin.toFixed(1)}deg)${shrink}`;
+    // a little blue triangle round the hero: the way it points (the push goes the
+    // other way); with a UFO, or with no ship of its own
+    const aimOn = aiming() || (piloted() && mount.emoji === '🛸');
+    pointerEl.style.display = aimOn ? 'block' : 'none';
+    if (aimOn) {
+      const bw = hero.offsetWidth / 2, bh = hero.offsetHeight / 2;
+      const ax = faceEl.offsetLeft + faceEl.offsetWidth / 2 - bw, ay = faceEl.offsetTop + faceEl.offsetHeight / 2 - bh;
+      const a = (rocketH - spin) * Math.PI / 180, r = 72 * K * heroScale * 0.62 + 7 * K;   // (the hero may be tilted)
+      pointerEl.style.fontSize = 72 * K + 'px';
+      pointerEl.style.transform = `translate(-50%, -50%) translate(${(ax + Math.cos(a) * r).toFixed(1)}px, ${(ay + Math.sin(a) * r).toFixed(1)}px) ` +
+                                  `rotate(${(rocketH - spin + 90).toFixed(1)}deg)`;
+    }
     if (shields) {
       // round the ship and its rider (or the hero alone)
       const bw = hero.offsetWidth / 2, bh = hero.offsetHeight / 2, fr = 72 * K * heroScale * 0.5;
@@ -4498,13 +4537,14 @@
         } else { cx = cy = 0; }
       }
       const head = piloted() ? rocketH : Math.atan2(vy, vx) * 180 / Math.PI;
-      drawShield(now, cx, cy, R, head - 180, spin, hug);
+      drawShield(now, cx, cy, R, piloted() && mount.emoji === '🛸' ? 0 : head - 180, spin, hug);   // (a UFO stays level)
     }
 
     // Timers (parachute updraft, steering a ride): an icon, and the seconds left
-    const wait = mode === 'chute' ? chuteCool : (steerable() && !piloted()) || mode === 'orbit' ? rideCool : null;
+    const wait = mode === 'chute' ? chuteCool : mode === 'float' || mode === 'drift' ? puffCool
+      : (steerable() && !piloted()) || mode === 'orbit' ? rideCool : null;
     timerEl.style.display = wait === null ? 'none' : 'block';
-    if (wait !== null) timerEl.textContent = `${mode === 'chute' ? '💨' : rideUfo && mode !== 'orbit' ? '🔵' : '🔥'} ${Math.ceil(wait)}`;
+    if (wait !== null) timerEl.textContent = `${mode === 'chute' || mode === 'float' || mode === 'drift' ? '💨' : rideUfo && mode !== 'orbit' ? '🔵' : '🔥'} ${Math.ceil(wait)}`;
     if (mode === 'chute') {
       const noAir = layerAt(heroY) >= 4;
       actionBtn.classList.toggle('cool', noAir || chuteCool > 0);
@@ -4515,9 +4555,8 @@
       wasChute = false;
     }
     // The name of where the hero is
-    const place = mode === 'dig' ? ''                      // (nothing underground)
-      : mount ? mount.name
-      : leftEarth && show.regions && now < regionUntil ? regionMsg : '';
+    // where the hero is, always, beside the map button (nothing underground)
+    const place = mode === 'dig' ? '' : whereabouts();
     ejectBtn.classList.toggle('cool', !((mode === 'ride' && mount) || mode === 'planet' || (['rocket', 'ufo', 'plane', 'heli'].includes(mode) && heroForm)));
     const launch = mode === 'planet' || mode === 'landing';
     if (ejectBtn.textContent !== (launch ? '🚀' : '⏏️')) {
@@ -4529,7 +4568,7 @@
     darkEl.style.display = mode === 'dig' ? 'block' : 'none';
     if (mode === 'dig') darkEl.style.setProperty('--lit', (72 * K * 0.85).toFixed(1) + 'px');
     hudEl.style.display = place ? 'block' : 'none';
-    if (place) hudEl.textContent = place;
+    if (place && hudEl.textContent !== place) hudEl.textContent = place;
   }
   requestAnimationFrame(frame);
 </script>
