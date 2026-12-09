@@ -4,9 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>I Dream of Flying</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400&family=Nunito:wght@400;700;900&display=swap">
 <style>
   html, body {
     margin: 0;
@@ -27,7 +24,7 @@
     background-color: #1b1b1b;
     background-image: radial-gradient(#333 1.5px, transparent 1.5px);
     background-size: 12px 12px;
-    font-family: Nunito, system-ui, sans-serif;
+    font-family: ui-monospace, Menlo, Consolas, "Courier New", monospace;
   }
   /* Comics panel with rounded corners, inside a white cloud border with a
      black outline (the cloud is an SVG drawn by the script to fit) */
@@ -160,7 +157,7 @@
   .mark .ico { display: inline-block; }
   .mark .arr {
     position: absolute; left: 50%; top: 50%; font-size: 0.7em; line-height: 1; color: #000;
-    font-family: Nunito, system-ui, sans-serif;
+    font-family: ui-monospace, Menlo, Consolas, "Courier New", monospace;
   }
   /* The map of the solar system, and its button */
   #map { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 14; display: none; pointer-events: none; }
@@ -173,14 +170,14 @@
   #zoomBar {
     position: absolute; right: 60px; bottom: 10px; z-index: 16; display: none; align-items: center; gap: 8px;
     padding: 4px 10px; background: #fff; color: #000; border: 3px solid #000; border-radius: 12px;
-    font: bold 15px Nunito, system-ui, sans-serif;
+    font: bold 15px ui-monospace, Menlo, Consolas, "Courier New", monospace;
   }
   #zoomBar.on { display: flex; }
   #mapTog { position: absolute; left: 10px; bottom: 64px; z-index: 16; display: none; flex-direction: column; gap: 5px; }
   #mapTog.on { display: flex; }
   #mapTog button {
     padding: 3px 8px; text-align: left; background: #ffd400; color: #000; border: 2px solid #000; border-radius: 10px;
-    font: bold 13px Nunito, system-ui, sans-serif; cursor: pointer; touch-action: manipulation;
+    font: bold 13px ui-monospace, Menlo, Consolas, "Courier New", monospace; cursor: pointer; touch-action: manipulation;
   }
   #mapTog button[aria-pressed="false"] { background: #555; color: #bbb; }
   @media (max-width: 700px), (pointer: coarse) { .mark .lab { display: none; } #mapTog button span { display: none; } #mapTog button { text-align: center; } }
@@ -189,7 +186,7 @@
   #zoomBar output { min-width: 2.4em; text-align: right; }
   #fullBtn {
     position: absolute; left: 10px; top: 8px; z-index: 16;
-    width: 42px; height: 42px; padding: 0; font: bold 24px/1 Nunito, system-ui, sans-serif; color: #000;
+    width: 42px; height: 42px; padding: 0; font: bold 24px/1 ui-monospace, Menlo, Consolas, "Courier New", monospace; color: #000;
     background: #fff; border: 3px solid #000; border-radius: 12px; cursor: pointer; touch-action: manipulation;
   }
   #mapBtn.on { background: #ffd400; }
@@ -233,7 +230,7 @@
   .art img { position: absolute; left: 50%; top: 50%; width: 1em; height: 1em; margin: -0.5em 0 0 -0.5em; max-width: none; }
   .mark .lab {
     position: absolute; white-space: nowrap; color: #fff; line-height: 1.2;
-    font: bold 12px/1.2 Nunito, system-ui, sans-serif;
+    font: bold 12px/1.2 ui-monospace, Menlo, Consolas, "Courier New", monospace;
     text-shadow: 0 0 3px #000, 0 0 3px #000, 1px 1px 1px #000;
   }
   /* on the inner side of the marker */
@@ -246,21 +243,25 @@
   #banner {
     position: absolute; left: 50%; top: 30%; z-index: 13; pointer-events: none; display: none;
     transform: translate(-50%, -50%); max-width: 90%; text-align: center; color: #fff;
-    font: 900 clamp(20px, 6vmin, 44px)/1.15 Nunito, system-ui, sans-serif;
+    font: 900 clamp(20px, 6vmin, 44px)/1.15 ui-monospace, Menlo, Consolas, "Courier New", monospace;
     text-shadow: 0 0 4px #000, 0 0 4px #000, 2px 2px 0 #000;
   }
   #banner.on { display: block; animation: banner 2.6s ease forwards; }
   #banner small { display: block; font-size: 0.5em; font-weight: 700; }
-  /* the texts: in the top right corner (inside the planets' markers at the edge),
+  /* the texts: in the top left corner (inside the planets' markers at the edge),
      a line a second, each fading away over 10 seconds */
   #verse {
-    position: absolute; top: 64px; right: 64px; z-index: 13; pointer-events: none; max-width: 46%;
-    color: #fff; font-family: 'IBM Plex Mono', ui-monospace, Menlo, monospace; font-weight: 400; white-space: pre; line-height: 1.4;
-    text-shadow: 0 0 4px #000, 0 0 6px #000, 1px 1px 0 #000;
+    position: absolute; top: 22%; left: 64px; z-index: 13; pointer-events: none; max-width: 52%;
+    color: #fff; font-family: ui-monospace, Menlo, Consolas, "Courier New", monospace; font-weight: 600; white-space: pre; line-height: 1.45;
+    text-shadow: 0 0 3px #000, 0 0 6px #000, 0 0 12px rgba(0, 0, 0, 0.9), 2px 2px 0 #000;
   }
   #verse span { display: block; opacity: 0; }
   #verse span.on { animation: verse 10s linear forwards; }
-  @keyframes verse { 0% { opacity: 0; } 8% { opacity: 1; } 100% { opacity: 0; } }
+  /* each letter drifts away from the others as the line fades */
+  #verse i { display: inline-block; font-style: normal; white-space: pre; }
+  #verse span.on i { animation: drift 10s cubic-bezier(0.55, 0, 0.9, 0.6) forwards; }
+  @keyframes verse { 0% { opacity: 0; } 6% { opacity: 1; } 45% { opacity: 1; } 100% { opacity: 0; } }
+  @keyframes drift { from { transform: none; } to { transform: translate(var(--dx), var(--dy)) rotate(var(--r)); } }
   @keyframes banner {
     0% { opacity: 0; transform: translate(-50%, -50%) scale(0.7); }
     12% { opacity: 1; transform: translate(-50%, -50%) scale(1.05); }
@@ -280,34 +281,34 @@
     background: #fff;
     border: 3px solid #000;
     border-radius: 12px;
-    font: bold 16px Nunito, system-ui, sans-serif;
-    font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", Nunito, system-ui, sans-serif;
+    font: bold 16px ui-monospace, Menlo, Consolas, "Courier New", monospace;
+    font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", ui-monospace, Menlo, Consolas, "Courier New", monospace;
   }
 
   /* timers: an icon and the seconds left */
   #timer {
     position: absolute; left: 10px; bottom: 64px; z-index: 16; display: none; padding: 2px 10px;
     background: #fff; color: #000; border: 3px solid #000; border-radius: 12px;
-    font: bold 20px Nunito, system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+    font: bold 20px ui-monospace, Menlo, Consolas, "Courier New", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
   }
   /* About */
   #helpBtn {
     position: absolute; right: 10px; bottom: 10px; z-index: 16;
-    width: 42px; height: 42px; padding: 0; font: bold 24px/1 Nunito, system-ui, sans-serif; color: #000;
+    width: 42px; height: 42px; padding: 0; font: bold 24px/1 ui-monospace, Menlo, Consolas, "Courier New", monospace; color: #000;
     background: #fff; border: 3px solid #000; border-radius: 12px; cursor: pointer; touch-action: manipulation;
   }
   #about, #controls { position: absolute; inset: 0; z-index: 30; display: none; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.6); }
   #about.on, #controls.on { display: flex; }
   #about .box, #controls .box {
     position: relative; box-sizing: border-box; width: min(560px, 88%); max-height: 88%; overflow: auto; padding: 18px 26px;
-    background: #fff; color: #000; border: 4px solid #000; border-radius: 20px; font: 16px/1.5 Nunito, system-ui, sans-serif; touch-action: pan-y;
+    background: #fff; color: #000; border: 4px solid #000; border-radius: 20px; font: 16px/1.5 ui-monospace, Menlo, Consolas, "Courier New", monospace; touch-action: pan-y;
   }
   #about h2, #controls h2 { margin: 0 40px 8px 0; }
   #about p { margin: 0 0 10px; }
   #controls table { border-collapse: collapse; width: 100%; }
   #controls td { padding: 4px 8px 4px 0; vertical-align: top; }
   #controls td:first-child { white-space: nowrap; font-weight: 700; }
-  kbd { display: inline-block; min-width: 1.3em; padding: 0 5px; border: 2px solid #000; border-radius: 6px; text-align: center; font: 700 0.9em/1.4 Nunito, system-ui, sans-serif; background: #f2f2f2; }
+  kbd { display: inline-block; min-width: 1.3em; padding: 0 5px; border: 2px solid #000; border-radius: 6px; text-align: center; font: 700 0.9em/1.4 ui-monospace, Menlo, Consolas, "Courier New", monospace; background: #f2f2f2; }
   #ctrlBtn {
     position: absolute; right: 10px; bottom: 60px; z-index: 16;
     width: 42px; height: 42px; padding: 0; font-size: 22px; line-height: 1; color: #000;
@@ -323,7 +324,7 @@
     position: absolute; inset: 0; z-index: 9; display: none; pointer-events: none;
     background: radial-gradient(circle at 50% 50%, rgba(255, 244, 210, 0.16) 0, rgba(255, 240, 200, 0.08) var(--lit), #000 calc(var(--lit) * 1.7));
   }
-  #aboutX, #controlsX { position: absolute; right: 10px; top: 10px; width: 36px; height: 36px; padding: 0; font: bold 20px/1 Nunito, system-ui, sans-serif; color: #000; background: #fff; border: 3px solid #000; border-radius: 10px; cursor: pointer; }
+  #aboutX, #controlsX { position: absolute; right: 10px; top: 10px; width: 36px; height: 36px; padding: 0; font: bold 20px/1 ui-monospace, Menlo, Consolas, "Courier New", monospace; color: #000; background: #fff; border: 3px solid #000; border-radius: 10px; cursor: pointer; }
 
   /* ---- Parts the hero picks up from what it collides with ----
      Sizes are in em, so they scale with the hero. */
@@ -564,7 +565,7 @@
     font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
   }
   #action.on { background: #ffd400; }
-  #action.cool { opacity: 0.45; font: bold clamp(26px, 7vmin, 34px) Nunito, system-ui, sans-serif; }
+  #action.cool { opacity: 0.45; font: bold clamp(26px, 7vmin, 34px) ui-monospace, Menlo, Consolas, "Courier New", monospace; }
   /* eject (R on a keyboard): dim when there's nothing to leave */
   #eject {
     position: fixed; z-index: 20; touch-action: none;
@@ -807,7 +808,7 @@
     const n = layer - 3;                                  // 1 = the first space layer
     // UFOs: rare until near Mars's orbit
     const mix = [['🛸', 0.02 + 0.28 * step(ROCKET_REACH - 0.15, ROCKET_REACH, sunDist())]];
-    if (sunDist() < ROCKET_REACH) mix.push(['🚀', 1.2 * Math.pow(0.5, n - 1)]);
+    if (sunDist() < ROCKET_REACH) mix.push(['🚀', n <= 2 ? 3 : 1.2 * Math.pow(0.5, n - 1)]);   // (plenty round Earth)
     if (n === 1) mix.push(['🛰️', 2]);
     else if (n === 2) mix.push(['🛰️', 1]);
     else {
@@ -1504,7 +1505,12 @@
   // comet) the hero points with the blue triangle: D or W turn it clockwise,
   // A or S counterclockwise (touch: toward the joystick);
   // the action gives a burst that way, then RIDE_RELOAD seconds to the next
-  const aiming = () => mode === 'float' || mode === 'drift' || (steerable() && !piloted());
+  const aiming = () => mode === 'float' || mode === 'drift' || (steerable() && !piloted()) || onRock();
+  // landed on an asteroid or comet: it's steered the same way, pointing and
+  // pushing (a puff on its own, stronger with a rocket, strongest with a UFO)
+  const onRock = () => mode === 'planet' && !!mount && !!mount.quick;
+  let rockBurst = null;
+  const rockPush = () => !landedShip ? 260 : landedShip.emoji === '🛸' ? 1100 : 650;   // px/s each push
   function aim(ix, iy, push, dt) {
     if (push > 0.15) {
       const target = Math.atan2(stick.y, stick.x) * 180 / Math.PI;
@@ -3019,7 +3025,7 @@
 
   // ---- The texts ----
   // Each appears once, the first time the hero gets there (lands on a body,
-  // or crosses into a region), in the top right corner while the game goes
+  // or crosses into a region), in the top left corner while the game goes
   // on: a line a second, each fading away over 10 seconds. One that comes up
   // while another is showing waits for it to finish.
   const POEMS = {
@@ -3047,7 +3053,7 @@
 };
   const verseEl = document.getElementById('verse');
   const poemSeen = new Set(), poemQueue = [];
-  const POEM_FONT = "'IBM Plex Mono', ui-monospace, Menlo, monospace";
+  const POEM_FONT = 'ui-monospace, Menlo, Consolas, "Courier New", monospace';
   const poemOpen = false;                                  // (texts no longer pause the game)
   let verseBusy = false, verseTimers = [];
   function openPoem(key) {
@@ -3055,15 +3061,24 @@
     verseEl.innerHTML = '';
     // as large as fits, up to a comfortable size, with every line whole
     const g = openPoem.g || (openPoem.g = document.createElement('canvas').getContext('2d'));
-    g.font = `400 100px ${POEM_FONT}`;
+    g.font = `600 100px ${POEM_FONT}`;
     const wide = Math.max(1, ...lines.map(l => g.measureText(l).width));
-    const W = panel.clientWidth * 0.46;
-    verseEl.style.fontSize = Math.max(10, Math.min(Math.max(14, panel.clientWidth / 42), 100 * W / wide)).toFixed(1) + 'px';
+    const W = panel.clientWidth * 0.52;
+    verseEl.style.fontSize = Math.max(11, Math.min(Math.max(17, panel.clientWidth / 32), 100 * W / wide)).toFixed(1) + 'px';
     const spans = [];
     for (const l of lines) {
       const sp = document.createElement('span');
-      sp.textContent = l || '\u00a0';
-      if (!l) sp.style.height = '0.6em';
+      if (!l) { sp.textContent = '\u00a0'; sp.style.height = '0.6em'; }
+      else [...l].forEach((ch, n) => {
+        // apart from the middle of the line, and a little every which way
+        const it = document.createElement('i');
+        it.textContent = ch;
+        const off = (n - (l.length - 1) / 2) / Math.max(1, l.length);
+        it.style.setProperty('--dx', (off * 2.2 + (Math.random() - 0.5) * 0.6).toFixed(2) + 'em');
+        it.style.setProperty('--dy', ((Math.random() - 0.5) * 1.1).toFixed(2) + 'em');
+        it.style.setProperty('--r', ((Math.random() - 0.5) * 50).toFixed(0) + 'deg');
+        sp.append(it);
+      });
       verseEl.append(sp);
       if (l) spans.push(sp);
     }
@@ -3654,7 +3669,7 @@
       g.fillText(e, x, y);
     };
     const label = (t, x, y, size, color) => {
-      g.font = `bold ${size * u}px Nunito, system-ui, sans-serif`;
+      g.font = `bold ${size * u}px ui-monospace, Menlo, Consolas, "Courier New", monospace`;
       g.textAlign = 'center'; g.textBaseline = 'top';
       g.fillStyle = color || 'rgba(255, 255, 255, 0.85)';
       g.fillText(t, x, y);
@@ -3761,9 +3776,9 @@
     if (show.regions || lost) {
       const text = lost ? 'RECALIBRATING' : whereabouts();
       let size = 14 * u;
-      g.font = `bold ${size}px Nunito, system-ui, sans-serif`;
+      g.font = `bold ${size}px ui-monospace, Menlo, Consolas, "Courier New", monospace`;
       const wide = g.measureText(text).width;
-      if (wide > w - 130) { size *= (w - 130) / wide; g.font = `bold ${size}px Nunito, system-ui, sans-serif`; }
+      if (wide > w - 130) { size *= (w - 130) / wide; g.font = `bold ${size}px ui-monospace, Menlo, Consolas, "Courier New", monospace`; }
       const tw = Math.min(wide, w - 130) / 2 + 10;
       const ty = 54 + size;
       g.fillStyle = 'rgba(4, 6, 20, 0.8)';
@@ -3924,6 +3939,7 @@
     puffCool = Math.max(0, puffCool - dt);
     if (aiming()) aim(ix, iy, push, dt);
     if (mode !== 'ride' && mode !== 'orbit') rideBurst = null;
+    if (!onRock()) rockBurst = null;
     if (mode === 'ground') {
       // on foot: side to side only, the action jumps
       vx += ix * Math.min(BASE_ACCEL * ramp * 1.5, 1800) * dt;
@@ -4098,6 +4114,24 @@
         reenter();
       } else if (mode === 'planet') {
         mount.t2 = (mount.t2 || 0) + dt;   // (R takes off: see eject())
+        if (onRock()) {
+          if (pressed && rideCool === 0 && !braking) {
+            const a = rocketH * Math.PI / 180;
+            rockBurst = { t: BURST_TIME, x: Math.cos(a), y: Math.sin(a) };
+            rideCool = RIDE_RELOAD;
+          }
+          if (rockBurst) {
+            const k = rockPush() / BURST_TIME * Math.min(dt, rockBurst.t), src = mount.src;
+            if (src) { src.offVx = (src.offVx || 0) + rockBurst.x * k; src.offVy = (src.offVy || 0) + rockBurst.y * k; }
+            else { mount.vx += rockBurst.x * k; mount.vy += rockBurst.y * k; }
+            if (landedShip && landedShip.emoji === '🛸') {   // blue rings behind
+              ringClock -= dt;
+              if (ringClock <= 0) { ringClock = 0.07; puffRing(Math.atan2(rockBurst.y, rockBurst.x), rideSize() * 0.45 + 10 * K, 0); }
+            }
+            rockBurst.t -= dt;
+            if (rockBurst.t <= 0) rockBurst = null;
+          }
+        }
       }
     } else if (mode === 'ufo') {
       // Flies like the rocket (turn, thrust, no gravity, no drag), but the
@@ -4469,12 +4503,16 @@
       }
       const nose = piloted() && mount.thrust && mount.emoji === '🚀'
         ? { x: Math.cos(rocketH * Math.PI / 180), y: Math.sin(rocketH * Math.PI / 180) } : null;
-      const jet = mountEl.nextSibling, fire = nose || (mode === 'ride' && rideBurst && !rideUfo);
+      const rock = rockBurst && !(landedShip && landedShip.emoji === '🛸') ? rockBurst : null;
+      const jet = mountEl.nextSibling, fire = nose || (mode === 'ride' && rideBurst && !rideUfo) || rock;
       jet.style.display = fire ? 'block' : 'none';
       if (fire) {
-        const back = ms * 0.45 + 14 * K, b = nose || rideBurst;
-        jet.style.transform = `translate(-50%, -50%) translate(${(mount.ox - b.x * back).toFixed(1)}px, ${(mount.oy - b.y * back).toFixed(1)}px) ` +
-          `rotate(${(Math.atan2(-b.y, -b.x) * 180 / Math.PI + 90).toFixed(1)}deg) scale(${(1 + 0.25 * Math.sin(now / 25)).toFixed(2)})`;
+        const puff = rock && !landedShip;                    // on its own: a puff of air
+        if (jet.textContent !== (puff ? '💨' : '🔥')) jet.textContent = puff ? '💨' : '🔥';
+        const back = ms * 0.45 + 14 * K, b = nose || (mode === 'ride' && rideBurst) || rock;
+        const deg = Math.atan2(-b.y, -b.x) * 180 / Math.PI + (puff ? 0 : 90);   // (💨 billows to the right; 🔥 points up)
+        jet.style.transform = `translate(-50%, -50%) translate(${(mount.ox - fx - b.x * back).toFixed(1)}px, ${(mount.oy - fy - b.y * back).toFixed(1)}px) ` +
+          `rotate(${deg.toFixed(1)}deg) scale(${(1 + 0.25 * Math.sin(now / 25)).toFixed(2)})`;
       }
     }
 
@@ -4542,9 +4580,10 @@
 
     // Timers (parachute updraft, steering a ride): an icon, and the seconds left
     const wait = mode === 'chute' ? chuteCool : mode === 'float' || mode === 'drift' ? puffCool
-      : (steerable() && !piloted()) || mode === 'orbit' ? rideCool : null;
+      : (steerable() && !piloted()) || mode === 'orbit' || onRock() ? rideCool : null;
     timerEl.style.display = wait === null ? 'none' : 'block';
-    if (wait !== null) timerEl.textContent = `${mode === 'chute' || mode === 'float' || mode === 'drift' ? '💨' : rideUfo && mode !== 'orbit' ? '🔵' : '🔥'} ${Math.ceil(wait)}`;
+    if (wait !== null) timerEl.textContent = `${mode === 'chute' || mode === 'float' || mode === 'drift' || (onRock() && !landedShip) ? '💨'
+      : onRock() ? (landedShip.emoji === '🛸' ? '🔵' : '🔥') : rideUfo && mode !== 'orbit' ? '🔵' : '🔥'} ${Math.ceil(wait)}`;
     if (mode === 'chute') {
       const noAir = layerAt(heroY) >= 4;
       actionBtn.classList.toggle('cool', noAir || chuteCool > 0);
@@ -4555,8 +4594,8 @@
       wasChute = false;
     }
     // The name of where the hero is
-    // where the hero is, always, beside the map button (nothing underground)
-    const place = mode === 'dig' ? '' : whereabouts();
+    // (where the hero is shows only on the map; underground, not even there)
+    const place = '';
     ejectBtn.classList.toggle('cool', !((mode === 'ride' && mount) || mode === 'planet' || (['rocket', 'ufo', 'plane', 'heli'].includes(mode) && heroForm)));
     const launch = mode === 'planet' || mode === 'landing';
     if (ejectBtn.textContent !== (launch ? '🚀' : '⏏️')) {
