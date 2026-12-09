@@ -678,10 +678,17 @@
         <button id="controlsX" aria-label="Close">✕</button>
         <h2 id="controlsTitle">Controls</h2>
         <table>
-          <tr><td><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></td><td>Move and steer (<kbd>Q</kbd> <kbd>E</kbd> <kbd>Z</kbd> <kbd>C</kbd> for diagonals)</td></tr>
-          <tr><td><kbd>Space</kbd>, <kbd>X</kbd> or click</td><td>Action: jump, flap, thrust, lift, updraft; in space, a puff of air (or a burst from what you ride, every 5 seconds); take off from a planet</td></tr>
+          <tr><td><kbd>W</kbd></td><td>Up (a plane: nose up; a rocket: thrust)</td></tr>
+          <tr><td><kbd>A</kbd></td><td>Left (a rocket: turn left)</td></tr>
+          <tr><td><kbd>S</kbd></td><td>Down (a plane: nose down)</td></tr>
+          <tr><td><kbd>D</kbd></td><td>Right (a rocket: turn right)</td></tr>
+          <tr><td><kbd>Q</kbd></td><td>Up and left</td></tr>
+          <tr><td><kbd>E</kbd></td><td>Up and right</td></tr>
+          <tr><td><kbd>Z</kbd></td><td>Down and left</td></tr>
+          <tr><td><kbd>C</kbd></td><td>Down and right</td></tr>
+          <tr><td><kbd>Space</kbd> or click</td><td>Action: jump, flap, throttle, thrust, lift, updraft; in space, a puff of air (or a burst from what you ride, every 5 seconds)</td></tr>
           <tr><td>Tap a direction</td><td>While riding: a burst that way (every 5 seconds)</td></tr>
-          <tr><td><kbd>R</kbd></td><td>Eject from what you ride or fly</td></tr>
+          <tr><td><kbd>R</kbd></td><td>Eject from what you ride or fly; on a planet or moon, get back on your ship and take off</td></tr>
           <tr><td><kbd>M</kbd></td><td>Map (scroll or pinch to zoom)</td></tr>
           <tr><td><kbd>Esc</kbd></td><td>Close a window or a text (<kbd>Enter</kbd> or a click closes a text too)</td></tr>
           <tr><td>⛶</td><td>Full screen</td></tr>
@@ -767,7 +774,7 @@
 
   // ---- Controls ----
   // Directions: W A S D, plus Q E Z C for diagonals (or the touch joystick).
-  // Action: left mouse button, Space or X (or the touch action button):
+  // Action: left mouse button or Space (or the touch action button):
   // jump on the ground, flap wings, plane throttle, rocket thrust, balloon
   // lift, parachute updraft, UFO-power thrust.
   const DIRS = {
@@ -840,7 +847,7 @@
   window.addEventListener('keydown', e => {
     const k = e.key.toLowerCase();
     if (k === 'm' && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) { mapBtn.click(); return; }
-    if (k === 'x' || k === ' ') { keyAction = true; e.preventDefault(); return; }
+    if (k === ' ') { keyAction = true; e.preventDefault(); return; }
     if (k === 'r' && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) { if (!aboutOpen && !controlsOpen && !poemOpen) ejectAsked = true; return; }
     if (DIRS[k]) {
       if (!(k in held)) held[k] = 0;
@@ -849,7 +856,7 @@
   });
   window.addEventListener('keyup', e => {
     const k = e.key.toLowerCase();
-    if (k === 'x' || k === ' ') keyAction = false;
+    if (k === ' ') keyAction = false;
     delete held[k];
   });
   const letGo = () => {
@@ -1547,13 +1554,15 @@
   }
   // Climb aboard a new rocket or UFO (taking off from a planet, or flying
   // one up into space)
-  function boardShip(e, bx, by) {
+  function boardShip(e, bx, by, tint) {
     const c = makeCloud('flier', e);
+    if (tint) c.el.style.filter = tint;
     c.size = REAL_SIZE[e] * K;
     c.el.style.fontSize = c.size + 'px';
     c.ownVx = bx; c.ownVy = by;
     c.face = faceTransform(c);
     rideBurst = null;
+    if (e === '🛰️') { orbitV = [bx, by]; orbitW = orbitR = 0; orbitBoost = [0, 0]; }
     mountOn(c, 'ride');
   }
   // Out in space with nothing to ride: the hero floats in its bubble of air,
@@ -1598,8 +1607,10 @@
   // helicopter, it flies on without the hero. In space the hero floats; in
   // the air, a parachute opens.
   let ejectAsked = false;
+  let landedShip = null;           // the ship the hero landed on a planet with
   function eject(now) {
     const space = layerAt(heroY) >= 4;
+    if (mode === 'planet') { takeOff(now); return; }     // on a planet: launch
     if (mode === 'ride' && mount) {
       dismount(now);
       rideBurst = null;
@@ -1632,8 +1643,10 @@
     const land = fromPlanet ? mount.land : 0;
     dismount(now);
     if (fromPlanet && layerAt(heroY) >= 4) {
-      // off on a new rocket (or UFO), straight out from where it stood
-      boardShip(rideUfo ? '🛸' : '🚀', vx + Math.cos(land) * 350, vy + Math.sin(land) * 350);
+      // back on its ship (or, with none, a new rocket or UFO), straight out from where it stood
+      const ship = landedShip;
+      landedShip = null;
+      boardShip(ship ? ship.emoji : rideUfo ? '🛸' : '🚀', vx + Math.cos(land) * 350, vy + Math.sin(land) * 350, ship && ship.tint);
       return;
     }
     // with UFO powers, a ride or a landing keeps them; otherwise a rocket
@@ -4025,10 +4038,11 @@
         if (mount.t >= LAND_TIME) mode = 'planet';
       } else if (mount.home) {
         // reached Earth: drop into the atmosphere under a parachute
+        landedShip = null;
         dismount(now);
         reenter();
-      } else if (pressed && mode === 'planet') {
-        takeOff(now);                    // (the action no longer leaves a ride: R does)
+      } else if (mode === 'planet') {
+        mount.t2 = (mount.t2 || 0) + dt;   // (R takes off: see eject())
       }
     } else if (mode === 'ufo') {
       // Flies like the rocket (turn, thrust, no gravity, no drag), but the
@@ -4229,9 +4243,19 @@
           } else if (c.kind === 'body' || c.kind === 'home') {
             // landing: orbit it a while, shrinking, then touch down on top
             const before = vx - c.ownVx;
-            if (mount) dismount(now);                          // its ride goes on without it
+            // a ship (or an asteroid) lands with the hero; a comet or Voyager goes on
+            landedShip = mount && !mount.src && mode === 'ride' ? { emoji: mount.emoji, tint: mount.tint, wsize: mount.wsize } : null;
+            if (landedShip) { recenter(mount.fx, mount.fy); mount = mountEl = null; }
+            else if (mount) dismount(now);
             rideBurst = null;
             mountOn(c, 'landing');
+            if (landedShip) {
+              const el = document.createElement('div');
+              el.className = 'g mount ship';
+              el.textContent = landedShip.emoji;
+              el.style.filter = landedShip.tint;
+              gearEl.append(el);
+            }
             mount.ox = dx;                                     // the planet, from the view's centre
             mount.oy = dy;
             mount.r0 = Math.hypot(dx, dy) / K;
@@ -4349,6 +4373,18 @@
         `${(mount.oy - fy).toFixed(1)}px)` +
         faceTransform({ el: { textContent: mount.emoji }, ownVx: mount.vx, ownVy: mount.vy }) +
         ` rotate(${tumble.toFixed(1)}deg)`;
+      const shipEl = landedShip && mode !== 'ride' && gearEl.querySelector('.ship');
+      if (shipEl) {
+        const bw = hero.offsetWidth / 2, bh = hero.offsetHeight / 2;
+        const ax = faceEl.offsetLeft + faceEl.offsetWidth / 2 - bw, ay = faceEl.offsetTop + faceEl.offsetHeight / 2 - bh;
+        const fs = 72 * K * f, ss = landedShip.wsize * K * f / 0.4;
+        // on board, then (once down) stepping off to stand beside it
+        const p = mode === 'planet' ? Math.min(1, (mount.t2 || 0) / 0.6) : 0, e = p * p * (3 - 2 * p);
+        const ox = e * (fs * 0.5 + ss * 0.55), oy = (1 - e) * (fs * 0.45 + ss * 0.2) + e * (fs - ss) / 2;
+        const a = turn * Math.PI / 180, c = Math.cos(a), s2 = Math.sin(a);
+        shipEl.style.fontSize = ss + 'px';
+        shipEl.style.transform = `translate(-50%, -50%) translate(${(ax + ox * c - oy * s2).toFixed(1)}px, ${(ay + ox * s2 + oy * c).toFixed(1)}px) rotate(${turn.toFixed(1)}deg)`;
+      }
       const jet = mountEl.nextSibling, fire = mode === 'ride' && rideBurst && !rideUfo;
       jet.style.display = fire ? 'block' : 'none';
       if (fire) {
@@ -4413,7 +4449,13 @@
     const place = mode === 'dig' ? ''                      // (nothing underground)
       : mount ? mount.name
       : leftEarth && show.regions && now < regionUntil ? regionMsg : '';
-    ejectBtn.classList.toggle('cool', !((mode === 'ride' && mount) || (['rocket', 'ufo', 'plane', 'heli'].includes(mode) && heroForm)));
+    ejectBtn.classList.toggle('cool', !((mode === 'ride' && mount) || mode === 'planet' || (['rocket', 'ufo', 'plane', 'heli'].includes(mode) && heroForm)));
+    const launch = mode === 'planet' || mode === 'landing';
+    if (ejectBtn.textContent !== (launch ? '🚀' : '⏏️')) {
+      ejectBtn.textContent = launch ? '🚀' : '⏏️';
+      ejectBtn.setAttribute('aria-label', launch ? 'Launch' : 'Eject');
+      ejectBtn.title = launch ? 'Launch' : 'Eject';
+    }
     // underground: dark, but for a little light round the hero (gone once out)
     darkEl.style.display = mode === 'dig' ? 'block' : 'none';
     if (mode === 'dig') darkEl.style.setProperty('--lit', (72 * K * 0.85).toFixed(1) + 'px');
