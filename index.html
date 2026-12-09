@@ -258,7 +258,9 @@
     background-color: #1b1b1b; background-image: radial-gradient(#333 1.5px, transparent 1.5px); background-size: 12px 12px;
     cursor: pointer;
   }
+  #poemModal { opacity: 0; transition: opacity 0.8s ease; }
   #poemModal.on { display: flex; }
+  #poemModal.shown { opacity: 1; }
   #poemFrame { position: relative; padding: var(--pad); }
   #poemSvg { position: absolute; z-index: 0; overflow: visible; pointer-events: none; filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.55)); }
   #poemPanel {
@@ -687,7 +689,6 @@
           <tr><td><kbd>Z</kbd></td><td>Down and left</td></tr>
           <tr><td><kbd>C</kbd></td><td>Down and right</td></tr>
           <tr><td><kbd>Space</kbd> or click</td><td>Action: jump, flap, throttle, thrust, lift, updraft; in space, a puff of air (or a burst from what you ride, every 5 seconds)</td></tr>
-          <tr><td>Tap a direction</td><td>While riding: a burst that way (every 5 seconds)</td></tr>
           <tr><td><kbd>R</kbd></td><td>Eject from what you ride or fly; on a planet or moon, get back on your ship and take off</td></tr>
           <tr><td><kbd>M</kbd></td><td>Map (scroll or pinch to zoom)</td></tr>
           <tr><td><kbd>Esc</kbd></td><td>Close a window or a text (<kbd>Enter</kbd> or a click closes a text too)</td></tr>
@@ -1347,6 +1348,9 @@
     // (a UFO gives them; a rocket or satellite, or a form of its own, takes them away)
     if (mount.emoji === '🛸' || mode === 'ufo') rideUfo = true;
     else if ((SHIPS.has(mount.emoji) && !c.fixed) || !['ride', 'landing', 'planet', 'float', 'drift'].includes(mode)) rideUfo = false;
+    if ((mount.emoji === '🚀' || mount.emoji === '🛸') && !c.fixed && mode !== 'rocket' && mode !== 'ufo')
+      rocketH = Math.hypot(mount.vx, mount.vy) > 1 ? Math.atan2(mount.vy, mount.vx) * 180 / Math.PI : -90;
+    mount.thrust = false;
     heroForm = mount.emoji;
     mode = how;
     gearEl.className = '';
@@ -1429,7 +1433,7 @@
 
   // Shields: riding a UFO into another UFO adds one, a squiggly yellow ring
   // round the ship; an asteroid or comet takes one off (and can't be ridden
-  // while one is up). At BULLET they form a bullet pointing the way it goes,
+  // while one is up). At BULLET they close round the ship in five layers shaped like a saucer, turning with it,
   // and nothing but a planet or moon can touch it. Black holes and wormholes undo them all.
   const fieldEl = document.getElementById('field');
   const bubbleEl = document.getElementById('bubble');
@@ -1440,9 +1444,9 @@
     fieldEl.style.display = shields ? 'block' : 'none';
   }
   // R: its size round (cx, cy) in px, relative to the hero's box; ang: the way it goes; turn: the hero's tilt
-  function drawShield(now, cx, cy, R, ang, turn) {
+  function drawShield(now, cx, cy, R, ang, turn, hug) {
     if (!shields) return;
-    const t = now / 1000, amp = Math.max(1.2, R * 0.035), sw = Math.max(1.5, R * 0.045);
+    const t = now / 1000, amp = Math.max(1.2, R * (shields < BULLET ? 0.035 : 0.018)), sw = Math.max(1.5, R * (shields < BULLET ? 0.045 : 0.022));
     const wavy = (rf, k, ph) => {
       let d = '';
       for (let i = 0; i <= 96; i++) {
@@ -1459,15 +1463,24 @@
       }
       S = R * (1 + 0.16 * (shields - 1)) + amp + sw;
     } else {
-      // a bullet: a round nose ahead, nearly square behind
-      const W = R * 1.05, A = R * 2, B = R * 1.3;
-      const bullet = q => th => {
-        const c = Math.cos(th), s = Math.sin(th);
-        if (c >= 0) return q / Math.sqrt((c / A) ** 2 + (s / W) ** 2);
-        return q / Math.pow(Math.abs(c / B) ** 6 + Math.abs(s / W) ** 6, 1 / 6);
+      // five layers, close round the ship, in the shape of a flying saucer
+      // (R here is the ship's size): a wide flat disc, with a dome on top
+      // and a bulge that hugs the rider, wherever the ship's turn puts it
+      const A = R * 0.62, B = R * 0.3, D = R * 0.12, Q = R * 0.36;
+      const ra = -(ang - turn) * Math.PI / 180;
+      const hx = hug ? hug.x * Math.cos(ra) - hug.y * Math.sin(ra) : 0, hy = hug ? hug.x * Math.sin(ra) + hug.y * Math.cos(ra) : 0;
+      const round = (c, s, x, y, q) => {                     // out along (c, s) to the far side of a circle
+        const b = c * x + s * y, k = b * b - x * x - y * y + q * q;
+        return k >= 0 ? Math.max(0, b + Math.sqrt(k)) : 0;
       };
-      for (let i = 0; i < 3; i++) paths += wavy(bullet(1 + 0.13 * i), 14 + 3 * i, t * (3 + i) * (i % 2 ? -1 : 1));
-      S = A * 1.26 + amp + sw;
+      const saucer = q => th => {
+        const c = Math.cos(th), s = Math.sin(th);
+        const disc = 1 / Math.sqrt((c / A) ** 2 + (s / B) ** 2);
+        const dome = round(c, s, 0, -D, Q);                  // (centred D above)
+        return q * Math.max(disc, dome, hug ? round(c, s, hx, hy, hug.r) : 0);
+      };
+      for (let i = 0; i < 5; i++) paths += wavy(saucer(1 + 0.07 * i), 14 + 2 * i, t * (3 + i) * (i % 2 ? -1 : 1));
+      S = Math.max(A, hug ? Math.hypot(hx, hy) + hug.r : 0) * 1.3 + amp + sw;
     }
     const rot = (ang - turn).toFixed(1);
     fieldEl.style.width = fieldEl.style.height = 2 * S + 'px';
@@ -1486,8 +1499,10 @@
   const onVoyager = () => !!(mount && mount.src && mount.src.def && mount.src.def.probe);
   const steerable = () => mode === 'ride' && (RIDES.has(mount.emoji) || SHIPS.has(mount.emoji) || onVoyager());
   const onSatellite = () => !!(mount && !mount.src && mount.emoji === '🛰️');
+  // a rocket or UFO ridden in space is flown as before: turn the nose, and thrust
+  const piloted = () => mode === 'ride' && !!mount && !mount.src && (mount.emoji === '🚀' || mount.emoji === '🛸');
   function steerRide(ix, iy, tapped, pressed, dt) {
-    if (!steerable()) return;
+    if (!steerable() || piloted()) return;
     const l = Math.hypot(ix, iy);
     if ((tapped || pressed) && rideCool === 0 && !braking) {
       // in the direction held; the action alone: onward along its course
@@ -3029,6 +3044,9 @@
     poemOpen = true;
     letGo();
     poemModal.classList.add('on');
+    void poemModal.offsetWidth;
+    poemModal.classList.add('shown');                       // fades in
+    poemClosing = false;
     fitPoem();
     if (document.fonts && document.fonts.load) document.fonts.load(`400 100px ${POEM_FONT}`).then(fitPoem, () => {});
     // one line a second (blank lines are just room between stanzas)
@@ -3036,16 +3054,23 @@
     let k = 0;
     clearInterval(poemTimer);
     const next = () => { if (k < spans.length) spans[k++].classList.add('shown'); else clearInterval(poemTimer); };
-    setTimeout(next, 300);
+    setTimeout(next, 800);                                   // (once it has faded in)
     poemTimer = setInterval(next, 1000);
   }
+  // it fades out, and then the game goes on
+  let poemClosing = false;
   function closePoem() {
-    if (!poemOpen) return;
+    if (!poemOpen || poemClosing) return;
+    poemClosing = true;
     clearInterval(poemTimer);
-    poemOpen = false;
-    poemModal.classList.remove('on');
-    letGo();
-    last = performance.now();                              // (no jump in time)
+    poemModal.classList.remove('shown');
+    setTimeout(() => {
+      poemClosing = false;
+      poemOpen = false;
+      poemModal.classList.remove('on');
+      letGo();
+      last = performance.now();                            // (no jump in time)
+    }, 800);
   }
   for (const ev of ['pointerdown', 'mousedown', 'touchstart', 'wheel'])
     poemModal.addEventListener(ev, e => e.stopPropagation(), { passive: true });
@@ -3059,6 +3084,8 @@
     poemQueue.push(key);
   }
   function showPoems() {
+    // (not while landing: only once down, and off the ship)
+    if (mode === 'landing' || (mode === 'planet' && mount && (mount.t2 || 0) < 0.8)) return;
     if (poemQueue.length && !poemOpen) openPoem(poemQueue.shift());
   }
   function checkPoems(now, heroLayer) {
@@ -3066,7 +3093,7 @@
     if (mode === 'flap') poem('animals');
     if (['plane', 'heli', 'balloon', 'chute'].includes(mode) || (mode === 'rocket' && !leftEarth)) poem('machines');
     if (heroLayer >= 4 && !leftEarth || mode === 'orbit' || mode === 'drift' || onSatellite()) poem('orbit');
-    if ((mode === 'landing' || mode === 'planet') && mount && mount.name) poem(mount.name);
+    if (mode === 'planet' && mount && mount.name) poem(mount.name);
     if (leftEarth && earth) {
       const de = Math.hypot(camX - earth.wx, heroY - earth.wyc);
       // once no satellite is in view any more
@@ -3593,7 +3620,7 @@
     // the hero: out in space, or still at Earth
     const hx = leftEarth ? camX : earth.wx, hy = leftEarth ? heroY : earth.wyc;
     let ang = Math.atan2(vy, vx);                              // heading: the way it's going…
-    if (mode === 'rocket' || mode === 'ufo') ang = rocketH * Math.PI / 180;   // …or its nose
+    if (mode === 'rocket' || mode === 'ufo' || piloted()) ang = rocketH * Math.PI / 180;   // …or its nose
     else if (Math.hypot(vx, vy) < 1) ang = -Math.PI / 2;
     // Directions from the Sun are true; distances are squeezed, so that both
     // the inner planets and the Voyagers fit
@@ -3909,19 +3936,27 @@
       vx = Math.max(-P.hmax, Math.min(P.hmax, vx));
       spin = Math.max(-14, Math.min(14, vx * 0.02));
     } else if (mode === 'plane') {
-      // Up/down tilt the nose and it flies that way, keeping its tilt and
-      // speed. Forward or the action speeds up, back slows down (never to a
-      // stop); still holding back at its slowest, it turns around.
+      // Flies like a plane: up/down raise and lower the nose, slowly; forward
+      // (or the action) opens the throttle, back closes it. Climbing costs
+      // speed and diving gains it; too slow, the wings stop lifting (a stall):
+      // the nose drops and it sinks until it has speed again. Still holding
+      // back at its slowest, it turns around. It needs speed to lift off.
       const P = PLANE[heroForm];
-      planePitch = Math.max(-75, Math.min(75, planePitch - iy * 80 * dt));
-      if (onGround && planePitch < 0) planePitch = 0;
+      const lift = Math.min(1, (planeSpeed / (P.min * 1.4)) ** 2);
+      planePitch = Math.max(-60, Math.min(60, planePitch - iy * 55 * dt * (0.4 + 0.6 * lift)));
+      if (!onGround && lift < 1) planePitch = approach(planePitch, -35, 2.5 * (1 - lift), dt);   // stalling
+      if (onGround && (planePitch < 0 || lift < 1)) planePitch = Math.max(0, lift < 1 ? 0 : planePitch);
       const fwd = Math.abs(ix) > 0.15 ? ix * planeFacing : 0;
-      planeSpeed = Math.max(P.min, Math.min(P.max, planeSpeed + (fwd + (action ? 1 : 0)) * P.push * dt));
-      planeTurn = fwd < -0.3 && planeSpeed <= P.min ? planeTurn + dt : 0;
+      const open = fwd > 0.3 || action, shut = fwd < -0.3;
+      const a = planePitch * Math.PI / 180, drag = 1.4 * P.push / (P.max * P.max);
+      let acc = (open ? 1.4 : 0.5) * P.push - drag * planeSpeed * planeSpeed - 1000 * Math.sin(a);
+      if (shut) acc -= 0.8 * P.push;
+      if (onGround && !open) acc -= 300;                     // rolling to a stop
+      planeSpeed = Math.max(0, Math.min(P.max * 1.15, planeSpeed + acc * dt));
+      planeTurn = shut && planeSpeed <= P.min * 1.2 ? planeTurn + dt : 0;
       if (planeTurn > 0.5) { planeFacing = -planeFacing; planeTurn = 0; }
-      const a = planePitch * Math.PI / 180;
       vx = approach(vx, planeFacing * Math.cos(a) * planeSpeed, 5, dt);
-      vy = approach(vy, -Math.sin(a) * planeSpeed, 5, dt);
+      vy = approach(vy, -Math.sin(a) * planeSpeed + (onGround ? 0 : (1 - lift) * 520), 3, dt);
       spin = -planeFacing * planePitch;
     } else if (mode === 'heli') {
       // hovers in place when left alone; tilts into sideways flight
@@ -4021,6 +4056,18 @@
       steerRide(ix, iy, (ix < -0.5 && !(prevIx < -0.5)) || (ix > 0.5 && !(prevIx > 0.5)) ||
                         (iy < -0.5 && !(prevIy < -0.5)) || (iy > 0.5 && !(prevIy > 0.5)), mode === 'ride' && pressed, dt);
       if (mode === 'ride' && onSatellite()) satelliteRide(dt);
+      if (piloted()) {
+        const thrust = steerShip(ix, iy, action, push, dt) && !braking, a = rocketH * Math.PI / 180;
+        mount.thrust = thrust;
+        if (thrust) {
+          mount.vx += Math.cos(a) * 1800 * dt;
+          mount.vy += Math.sin(a) * 1800 * dt;
+          if (mount.emoji === '🛸') {                      // blue rings behind
+            ringClock -= dt;
+            if (ringClock <= 0) { ringClock = 0.07; puffRing(a, rideSize() * 0.45 + 10 * K, mount.oy); }
+          }
+        }
+      }
       if (mode === 'ride' && onGround && mount.vy > 0) mount.vy = -mount.vy;  // bounces off the ground
       if (mount.src) { mount.vx = mount.src.ownVx; mount.vy = mount.src.ownVy; }   // goes round with it
       vx = mount.vx;
@@ -4201,7 +4248,8 @@
           !(layerAt(heroY) >= 4 && AIRBORNE.has(c.el.textContent)) &&
           // a ride goes on, whatever it runs into, but for planets and moons, and
           // for a ship (satellite, rocket, UFO) running into another ship
-          (mode !== 'ride' || captor(c) || (shipRide && SHIPS.has(c.el.textContent) && layerAt(heroY) >= 4)) &&
+          (mode !== 'ride' || captor(c) || (shipRide && SHIPS.has(c.el.textContent) && layerAt(heroY) >= 4) ||
+           (piloted() && c.el.textContent === METEOR)) &&      // (a rocket or UFO can land on an asteroid)
           !(c.el.textContent === '🛸' && ufoVisibility(c, now) < 0.5)) {
         let dx = c.x + c.size * 0.55 - w / 2;
         let dy = c.y + c.size * 0.5 - h / 2;
@@ -4240,8 +4288,9 @@
             clouds.splice(i, 1);
             if (more) setShields(shields + 1);
             continue;
-          } else if (c.kind === 'body' || c.kind === 'home') {
+          } else if (c.kind === 'body' || c.kind === 'home' || (piloted() && e === METEOR)) {
             // landing: orbit it a while, shrinking, then touch down on top
+            // (an asteroid, from a rocket or UFO, as on a planet)
             const before = vx - c.ownVx;
             // a ship (or an asteroid) lands with the hero; a comet or Voyager goes on
             landedShip = mount && !mount.src && mode === 'ride' ? { emoji: mount.emoji, tint: mount.tint, wsize: mount.wsize } : null;
@@ -4249,6 +4298,7 @@
             else if (mount) dismount(now);
             rideBurst = null;
             mountOn(c, 'landing');
+            if (!c.fixed) clouds.splice(i, 1);                 // (it goes on, with the hero, in mount)
             if (landedShip) {
               const el = document.createElement('div');
               el.className = 'g mount ship';
@@ -4347,7 +4397,10 @@
       } else {
         const p = mode === 'planet' ? 1 : Math.min(1, mount.t / LAND_TIME);
         const ease = p * p * (3 - 2 * p);
-        f = 1 - 0.68 * ease;
+        // (on an asteroid the hero, and its ship beside it, shrink to fit on the rock)
+        const fEnd = mount.emoji === METEOR && !mount.src
+          ? Math.min(0.32, 0.4 * ms / (K * (72 + (landedShip ? landedShip.wsize / 0.4 : 0)))) : 0.32;
+        f = 1 - (1 - fEnd) * ease;
         // spiral in to the very center, ending upright — except on Earth, where
         // the hero stands on the ball itself
         const center = !mount.home;
@@ -4371,7 +4424,9 @@
       const tumble = MOTION[mount.emoji] ? MOTION[mount.emoji](now / 1000 + mount.phase).r || 0 : 0;
       mountEl.style.transform = `translate(-50%, -50%) translate(${(mount.ox - fx).toFixed(1)}px, ` +
         `${(mount.oy - fy).toFixed(1)}px)` +
-        faceTransform({ el: { textContent: mount.emoji }, ownVx: mount.vx, ownVy: mount.vy }) +
+        (piloted() && mount.emoji === '🛸' ? ` rotate(${(rocketH - 180).toFixed(1)}deg)`     // the left tip of its wing leads
+         : piloted() ? faceTransform({ el: { textContent: mount.emoji }, ownVx: Math.cos(rocketH * Math.PI / 180), ownVy: Math.sin(rocketH * Math.PI / 180) })
+                   : faceTransform({ el: { textContent: mount.emoji }, ownVx: mount.vx, ownVy: mount.vy })) +
         ` rotate(${tumble.toFixed(1)}deg)`;
       const shipEl = landedShip && mode !== 'ride' && gearEl.querySelector('.ship');
       if (shipEl) {
@@ -4385,10 +4440,12 @@
         shipEl.style.fontSize = ss + 'px';
         shipEl.style.transform = `translate(-50%, -50%) translate(${(ax + ox * c - oy * s2).toFixed(1)}px, ${(ay + ox * s2 + oy * c).toFixed(1)}px) rotate(${turn.toFixed(1)}deg)`;
       }
-      const jet = mountEl.nextSibling, fire = mode === 'ride' && rideBurst && !rideUfo;
+      const nose = piloted() && mount.thrust && mount.emoji === '🚀'
+        ? { x: Math.cos(rocketH * Math.PI / 180), y: Math.sin(rocketH * Math.PI / 180) } : null;
+      const jet = mountEl.nextSibling, fire = nose || (mode === 'ride' && rideBurst && !rideUfo);
       jet.style.display = fire ? 'block' : 'none';
       if (fire) {
-        const back = ms * 0.45 + 14 * K, b = rideBurst;
+        const back = ms * 0.45 + 14 * K, b = nose || rideBurst;
         jet.style.transform = `translate(-50%, -50%) translate(${(mount.ox - b.x * back).toFixed(1)}px, ${(mount.oy - b.y * back).toFixed(1)}px) ` +
           `rotate(${(Math.atan2(-b.y, -b.x) * 180 / Math.PI + 90).toFixed(1)}deg) scale(${(1 + 0.25 * Math.sin(now / 25)).toFixed(2)})`;
       }
@@ -4429,11 +4486,23 @@
         cx = (ax + sx) / 2; cy = (ay + sy) / 2;
         R = Math.hypot(sx - ax, sy - ay) / 2 + Math.max(ms * 0.5, fr) + 6 * K;
       }
-      drawShield(now, cx, cy, R, Math.atan2(vy, vx) * 180 / Math.PI, spin);
+      let hug = null;
+      if (shields >= BULLET) {
+        // the saucer shield: round the ship itself, turning with it (the left tip leads)
+        R = 72 * K * 0.9;
+        if (mode === 'ride' && mount) {
+          R = (mount.src ? mount.src.size : mount.wsize * K) * 1.05;
+          cx = mount.ox - fx; cy = mount.oy - fy;
+          const ax = faceEl.offsetLeft + faceEl.offsetWidth / 2 - bw, ay = faceEl.offsetTop + faceEl.offsetHeight / 2 - bh;
+          hug = { x: ax - cx, y: ay - cy, r: fr * 1.2 };       // the rider, from the ship's centre
+        } else { cx = cy = 0; }
+      }
+      const head = piloted() ? rocketH : Math.atan2(vy, vx) * 180 / Math.PI;
+      drawShield(now, cx, cy, R, head - 180, spin, hug);
     }
 
     // Timers (parachute updraft, steering a ride): an icon, and the seconds left
-    const wait = mode === 'chute' ? chuteCool : steerable() || mode === 'orbit' ? rideCool : null;
+    const wait = mode === 'chute' ? chuteCool : (steerable() && !piloted()) || mode === 'orbit' ? rideCool : null;
     timerEl.style.display = wait === null ? 'none' : 'block';
     if (wait !== null) timerEl.textContent = `${mode === 'chute' ? '💨' : rideUfo && mode !== 'orbit' ? '🔵' : '🔥'} ${Math.ceil(wait)}`;
     if (mode === 'chute') {
