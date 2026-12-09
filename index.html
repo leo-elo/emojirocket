@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>I Dream of Flying</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400&family=Nunito:wght@400;700;900&display=swap">
 <style>
   html, body {
     margin: 0;
@@ -24,7 +27,7 @@
     background-color: #1b1b1b;
     background-image: radial-gradient(#333 1.5px, transparent 1.5px);
     background-size: 12px 12px;
-    font-family: system-ui, sans-serif;
+    font-family: Nunito, system-ui, sans-serif;
   }
   /* Comics panel with rounded corners, inside a white cloud border with a
      black outline (the cloud is an SVG drawn by the script to fit) */
@@ -157,7 +160,7 @@
   .mark .ico { display: inline-block; }
   .mark .arr {
     position: absolute; left: 50%; top: 50%; font-size: 0.7em; line-height: 1; color: #000;
-    font-family: system-ui, sans-serif;
+    font-family: Nunito, system-ui, sans-serif;
   }
   /* The map of the solar system, and its button */
   #map { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 14; display: none; pointer-events: none; }
@@ -167,27 +170,26 @@
     background: #fff; border: 3px solid #000; border-radius: 12px; cursor: pointer; touch-action: manipulation;
     font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
   }
-  #timeBar, #zoomBar {
+  #zoomBar {
     position: absolute; right: 60px; bottom: 10px; z-index: 16; display: none; align-items: center; gap: 8px;
     padding: 4px 10px; background: #fff; color: #000; border: 3px solid #000; border-radius: 12px;
-    font: bold 15px system-ui, sans-serif;
+    font: bold 15px Nunito, system-ui, sans-serif;
   }
-  #timeBar { bottom: 52px; }          /* the zoom sits underneath it */
-  #timeBar.on, #zoomBar.on { display: flex; }
+  #zoomBar.on { display: flex; }
   #mapTog { position: absolute; right: 10px; top: 96px; z-index: 16; display: none; flex-direction: column; gap: 5px; }
   #mapTog.on { display: flex; }
   #mapTog button {
     padding: 3px 8px; text-align: left; background: #ffd400; color: #000; border: 2px solid #000; border-radius: 10px;
-    font: bold 13px system-ui, sans-serif; cursor: pointer; touch-action: manipulation;
+    font: bold 13px Nunito, system-ui, sans-serif; cursor: pointer; touch-action: manipulation;
   }
   #mapTog button[aria-pressed="false"] { background: #555; color: #bbb; }
   @media (max-width: 700px), (pointer: coarse) { .mark .lab { display: none; } #mapTog button span { display: none; } #mapTog button { text-align: center; } }
-  #timeBar input, #zoomBar input { width: clamp(90px, 24vmin, 200px); margin: 0; cursor: pointer; accent-color: #f0b400; touch-action: none; }
-  body.touch #timeBar input, body.touch #zoomBar input { height: 28px; }
-  #timeBar output, #zoomBar output { min-width: 2.4em; text-align: right; }
+  #zoomBar input { width: clamp(90px, 24vmin, 200px); margin: 0; cursor: pointer; accent-color: #f0b400; touch-action: none; }
+  body.touch #zoomBar input { height: 28px; }
+  #zoomBar output { min-width: 2.4em; text-align: right; }
   #fullBtn {
     position: absolute; left: 10px; top: 8px; z-index: 16;
-    width: 42px; height: 42px; padding: 0; font: bold 24px/1 system-ui, sans-serif; color: #000;
+    width: 42px; height: 42px; padding: 0; font: bold 24px/1 Nunito, system-ui, sans-serif; color: #000;
     background: #fff; border: 3px solid #000; border-radius: 12px; cursor: pointer; touch-action: manipulation;
   }
   #mapBtn.on { background: #ffd400; }
@@ -214,7 +216,8 @@
   }
   @keyframes wormspin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
   /* force field: light blue, darker with each layer */
-  #field { position: absolute; left: 50%; top: 50%; width: 2em; height: 2em; margin: -1em 0 0 -1em; z-index: 3; border-radius: 50%; display: none; }
+  #field { position: absolute; left: 50%; top: 50%; z-index: 3; display: none; pointer-events: none; filter: drop-shadow(0 0 4px rgba(255, 210, 40, 0.9)); }
+  #field svg { display: block; overflow: visible; }
   /* in space without a ship: a white bubble */
   #bubble {
     position: absolute; left: 50%; top: 50%; width: 1.6em; height: 1.6em; margin: -0.8em 0 0 -0.8em; z-index: 2; border-radius: 50%; display: none;
@@ -230,7 +233,7 @@
   .art img { position: absolute; left: 50%; top: 50%; width: 1em; height: 1em; margin: -0.5em 0 0 -0.5em; max-width: none; }
   .mark .lab {
     position: absolute; white-space: nowrap; color: #fff; line-height: 1.2;
-    font: bold 12px/1.2 system-ui, sans-serif;
+    font: bold 12px/1.2 Nunito, system-ui, sans-serif;
     text-shadow: 0 0 3px #000, 0 0 3px #000, 1px 1px 1px #000;
   }
   /* on the inner side of the marker */
@@ -238,6 +241,46 @@
   .mark .lab.right { right: calc(100% + 5px); top: 50%; transform: translateY(-50%); }
   .mark .lab.top { top: calc(100% + 3px); left: 50%; transform: translateX(-50%); }
   .mark .lab.bottom { bottom: calc(100% + 3px); left: 50%; transform: translateX(-50%); }
+  /* crossing into a new region: a flash of its color, and its name, large */
+  #flash { position: absolute; inset: 0; z-index: 12; pointer-events: none; opacity: 0; }
+  #banner {
+    position: absolute; left: 50%; top: 30%; z-index: 13; pointer-events: none; display: none;
+    transform: translate(-50%, -50%); max-width: 90%; text-align: center; color: #fff;
+    font: 900 clamp(20px, 6vmin, 44px)/1.15 Nunito, system-ui, sans-serif;
+    text-shadow: 0 0 4px #000, 0 0 4px #000, 2px 2px 0 #000;
+  }
+  #banner.on { display: block; animation: banner 2.6s ease forwards; }
+  #banner small { display: block; font-size: 0.5em; font-weight: 700; }
+  /* the texts: a full-screen dream, black inside the cloud border, a line a second;
+     a click (or Esc / Enter) closes it and the game goes on */
+  #poemModal {
+    position: fixed; inset: 0; z-index: 100; display: none; align-items: center; justify-content: center;
+    background-color: #1b1b1b; background-image: radial-gradient(#333 1.5px, transparent 1.5px); background-size: 12px 12px;
+    cursor: pointer;
+  }
+  #poemModal.on { display: flex; }
+  #poemFrame { position: relative; padding: var(--pad); }
+  #poemSvg { position: absolute; z-index: 0; overflow: visible; pointer-events: none; filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.55)); }
+  #poemPanel {
+    position: relative; z-index: 1; box-sizing: border-box; overflow: hidden;
+    width: calc(99vw - var(--cloud)); height: calc(99vh - var(--cloud)); height: calc(99dvh - var(--cloud));
+    border: clamp(3px, 0.8vmin, 6px) solid #000; border-radius: clamp(18px, 4vmin, 36px);
+    background: #000; display: flex; align-items: center; justify-content: center;
+  }
+  #poemText { color: #fff; font-family: 'IBM Plex Mono', ui-monospace, Menlo, monospace; font-weight: 400; white-space: pre; line-height: 1.35; }
+  #poemText span { display: block; opacity: 0; transition: opacity 0.9s ease; }
+  #poemText span.shown { opacity: 1; }
+  #poemX {
+    position: absolute; right: 12px; top: 12px; z-index: 2; width: 40px; height: 40px; padding: 0; cursor: pointer;
+    font: bold 20px/1 Nunito, system-ui, sans-serif; color: #fff; background: #000; border: 2px solid #fff; border-radius: 10px;
+  }
+  @keyframes banner {
+    0% { opacity: 0; transform: translate(-50%, -50%) scale(0.7); }
+    12% { opacity: 1; transform: translate(-50%, -50%) scale(1.05); }
+    20% { transform: translate(-50%, -50%) scale(1); }
+    80% { opacity: 1; }
+    100% { opacity: 0; }
+  }
   #hud {
     position: absolute;
     left: 60px;               /* beside the fullscreen button */
@@ -248,31 +291,47 @@
     background: #fff;
     border: 3px solid #000;
     border-radius: 12px;
-    font: bold 16px system-ui, sans-serif;
-    font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", system-ui, sans-serif;
+    font: bold 16px Nunito, system-ui, sans-serif;
+    font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", Nunito, system-ui, sans-serif;
   }
 
   /* timers: an icon and the seconds left */
   #timer {
     position: absolute; left: 10px; bottom: 10px; z-index: 16; display: none; padding: 2px 10px;
     background: #fff; color: #000; border: 3px solid #000; border-radius: 12px;
-    font: bold 20px system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+    font: bold 20px Nunito, system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
   }
   /* About */
   #helpBtn {
     position: absolute; right: 10px; bottom: 10px; z-index: 16;
-    width: 42px; height: 42px; padding: 0; font: bold 24px/1 system-ui, sans-serif; color: #000;
+    width: 42px; height: 42px; padding: 0; font: bold 24px/1 Nunito, system-ui, sans-serif; color: #000;
     background: #fff; border: 3px solid #000; border-radius: 12px; cursor: pointer; touch-action: manipulation;
   }
-  #about { position: absolute; inset: 0; z-index: 30; display: none; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.6); }
-  #about.on { display: flex; }
-  #about .box {
+  #about, #controls { position: absolute; inset: 0; z-index: 30; display: none; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.6); }
+  #about.on, #controls.on { display: flex; }
+  #about .box, #controls .box {
     position: relative; box-sizing: border-box; width: min(560px, 88%); max-height: 88%; overflow: auto; padding: 18px 26px;
-    background: #fff; color: #000; border: 4px solid #000; border-radius: 20px; font: 16px/1.5 system-ui, sans-serif; touch-action: pan-y;
+    background: #fff; color: #000; border: 4px solid #000; border-radius: 20px; font: 16px/1.5 Nunito, system-ui, sans-serif; touch-action: pan-y;
   }
-  #about h2 { margin: 0 40px 8px 0; }
+  #about h2, #controls h2 { margin: 0 40px 8px 0; }
   #about p { margin: 0 0 10px; }
-  #aboutX { position: absolute; right: 10px; top: 10px; width: 36px; height: 36px; padding: 0; font: bold 20px/1 system-ui, sans-serif; color: #000; background: #fff; border: 3px solid #000; border-radius: 10px; cursor: pointer; }
+  #controls table { border-collapse: collapse; width: 100%; }
+  #controls td { padding: 4px 8px 4px 0; vertical-align: top; }
+  #controls td:first-child { white-space: nowrap; font-weight: 700; }
+  kbd { display: inline-block; min-width: 1.3em; padding: 0 5px; border: 2px solid #000; border-radius: 6px; text-align: center; font: 700 0.9em/1.4 Nunito, system-ui, sans-serif; background: #f2f2f2; }
+  #ctrlBtn {
+    position: absolute; right: 10px; bottom: 60px; z-index: 16;
+    width: 42px; height: 42px; padding: 0; font-size: 22px; line-height: 1; color: #000;
+    font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+    background: #fff; border: 3px solid #000; border-radius: 12px; cursor: pointer;
+  }
+  body.touch #ctrlBtn { display: none; }
+  /* underground: dark, but for a little light round the hero */
+  #dark {
+    position: absolute; inset: 0; z-index: 9; display: none; pointer-events: none;
+    background: radial-gradient(circle at 50% 50%, rgba(255, 244, 210, 0.16) 0, rgba(255, 240, 200, 0.08) var(--lit), #000 calc(var(--lit) * 1.7));
+  }
+  #aboutX, #controlsX { position: absolute; right: 10px; top: 10px; width: 36px; height: 36px; padding: 0; font: bold 20px/1 Nunito, system-ui, sans-serif; color: #000; background: #fff; border: 3px solid #000; border-radius: 10px; cursor: pointer; }
 
   /* ---- Parts the hero picks up from what it collides with ----
      Sizes are in em, so they scale with the hero. */
@@ -511,7 +570,18 @@
     font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
   }
   #action.on { background: #ffd400; }
-  #action.cool { opacity: 0.45; font: bold clamp(26px, 7vmin, 34px) system-ui, sans-serif; }
+  #action.cool { opacity: 0.45; font: bold clamp(26px, 7vmin, 34px) Nunito, system-ui, sans-serif; }
+  /* eject (R on a keyboard): dim when there's nothing to leave */
+  #eject {
+    position: fixed; z-index: 20; touch-action: none;
+    right: max(24px, env(safe-area-inset-right)); bottom: calc(max(24px, env(safe-area-inset-bottom)) + clamp(76px, 20vmin, 96px) + 34px);
+    width: clamp(52px, 13vmin, 64px); height: clamp(52px, 13vmin, 64px); padding: 0;
+    border: 4px solid #000; border-radius: 50%; box-shadow: 0 0 0 4px #fff, 0 6px 16px rgba(0, 0, 0, 0.5);
+    background: #fff; color: #000; font-size: clamp(24px, 6vmin, 30px); line-height: 1;
+    font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  }
+  #eject.cool { opacity: 0.4; }
+  #eject.on { background: #ffd400; }
 
   /* Phones held upright: controls sit side by side below the panel,
      centered in the space under it */
@@ -531,7 +601,8 @@
       padding-bottom: env(safe-area-inset-bottom);
     }
     body.touch #stick,
-    body.touch #action {
+    body.touch #action,
+    body.touch #eject {
       position: relative;
       left: auto;
       right: auto;
@@ -562,7 +633,8 @@
       z-index: 20;
     }
     body.touch #stick,
-    body.touch #action {
+    body.touch #action,
+    body.touch #eject {
       position: relative;
       left: auto;
       right: auto;
@@ -593,11 +665,29 @@
       <button data-show="regions" aria-label="Regions" title="Regions" aria-pressed="true">⭕<span> Regions</span></button>
       <button data-show="orbits" aria-label="Orbits" title="Orbits" aria-pressed="true">🌀<span> Orbits</span></button>
     </div>
-    <div id="timeBar"><span>⏱️</span><input id="timeSlider" type="range" min="1" max="20" step="1" value="1" aria-label="Speed of time"><output id="timeOut">1×</output></div>
     <div id="zoomBar"><span>🔍</span><input id="zoomSlider" type="range" min="0" max="100" step="1" value="0" aria-label="Map zoom"><output id="zoomOut">1×</output></div>
+    <div id="flash"></div>
+    <div id="banner"></div>
     <div id="hud"></div>
     <div id="timer"></div>
+    <div id="dark"></div>
     <button id="helpBtn" aria-label="About" title="About">?</button>
+    <button id="ctrlBtn" aria-label="Controls" title="Controls">🕹️</button>
+    <div id="controls" role="dialog" aria-modal="true" aria-labelledby="controlsTitle">
+      <div class="box">
+        <button id="controlsX" aria-label="Close">✕</button>
+        <h2 id="controlsTitle">Controls</h2>
+        <table>
+          <tr><td><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></td><td>Move and steer (<kbd>Q</kbd> <kbd>E</kbd> <kbd>Z</kbd> <kbd>C</kbd> for diagonals)</td></tr>
+          <tr><td><kbd>Space</kbd>, <kbd>X</kbd> or click</td><td>Action: jump, flap, thrust, lift, updraft; in space, a puff of air (or a burst from what you ride, every 5 seconds); take off from a planet</td></tr>
+          <tr><td>Tap a direction</td><td>While riding: a burst that way (every 5 seconds)</td></tr>
+          <tr><td><kbd>R</kbd></td><td>Eject from what you ride or fly</td></tr>
+          <tr><td><kbd>M</kbd></td><td>Map (scroll or pinch to zoom)</td></tr>
+          <tr><td><kbd>Esc</kbd></td><td>Close a window or a text (<kbd>Enter</kbd> or a click closes a text too)</td></tr>
+          <tr><td>⛶</td><td>Full screen</td></tr>
+        </table>
+      </div>
+    </div>
     <div id="about" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
       <div class="box">
         <button id="aboutX" aria-label="Close">✕</button>
@@ -606,12 +696,18 @@
         <p>Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.</p>
       </div>
     </div>
-    <div id="hero"><div id="gear"></div><span id="face">😎</span><div id="bubble"></div><div id="field"></div></div>
+    <div id="hero"><div id="gear"></div><span id="face">🤩</span><div id="bubble"></div><div id="field"></div></div>
   </div>
 </div>
 <div id="touch">
   <div id="stick" aria-label="Steer"><div id="knob"></div></div>
   <button id="action" aria-label="Action">⤴️</button>
+  <button id="eject" aria-label="Eject" title="Eject">⏏️</button>
+</div>
+<div id="poemModal" role="dialog" aria-modal="true" aria-label="Text" title="Click to close">
+  <div id="poemFrame"><svg id="poemSvg" aria-hidden="true"></svg>
+    <div id="poemPanel"><button id="poemX" aria-label="Close">✕</button><div id="poemText"></div></div>
+  </div>
 </div>
 <script>
   const panel = document.getElementById('panel');
@@ -636,6 +732,19 @@
     if (e.target === aboutEl || e.target.id === 'aboutX') setAbout(false);
   });
   window.addEventListener('keydown', e => { if (e.key === 'Escape' && aboutOpen) setAbout(false); });
+  // ---- Controls (computers only; pauses the game) ----
+  let controlsOpen = false;
+  const controlsEl = document.getElementById('controls');
+  function setControls(on) {
+    controlsOpen = on;
+    controlsEl.classList.toggle('on', on);
+    if (document.activeElement) document.activeElement.blur();
+  }
+  document.getElementById('ctrlBtn').addEventListener('click', () => setControls(true));
+  controlsEl.addEventListener('click', e => {
+    if (e.target === controlsEl || e.target.id === 'controlsX') setControls(false);
+  });
+  window.addEventListener('keydown', e => { if (e.key === 'Escape' && controlsOpen) setControls(false); });
 
   // ---- Full screen ----
   {
@@ -683,6 +792,7 @@
   //   The solar system is laid out in space around the Sun, which is straight
   //   above Earth (see "The solar system" below).
   const LAYER = 1500;
+  const SPACE_Y = 4 * LAYER + 1000;  // where space begins (the upper atmosphere is a little deeper)
   const GRAVITY = 1400;
   const HERO_HALF = 34;     // half the hero's height (world px)
   const LAYER_FLIERS = [
@@ -716,7 +826,10 @@
     return mix[0][0];
   }
   const CLOUD_LAYERS = new Set([1, 2, 3]);
-  function layerAt(wy) { return Math.max(0, Math.floor(-wy / LAYER)); }
+  function layerAt(wy) {
+    const up = -wy;
+    return up >= SPACE_Y ? 4 + Math.floor((up - SPACE_Y) / LAYER) : Math.max(0, Math.min(3, Math.floor(up / LAYER)));
+  }
 
   let vx = 0, vy = 0;                // the hero's velocity (world px/s)
   let heroY = -HERO_HALF;            // the hero's altitude (world y of its centre)
@@ -728,6 +841,7 @@
     const k = e.key.toLowerCase();
     if (k === 'm' && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) { mapBtn.click(); return; }
     if (k === 'x' || k === ' ') { keyAction = true; e.preventDefault(); return; }
+    if (k === 'r' && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) { if (!aboutOpen && !controlsOpen && !poemOpen) ejectAsked = true; return; }
     if (DIRS[k]) {
       if (!(k in held)) held[k] = 0;
       e.preventDefault();
@@ -750,7 +864,7 @@
   // Left mouse button (or a tap on the panel) = action
   const pointerActions = new Set();
   window.addEventListener('pointerdown', e => {
-    if (e.target.closest && e.target.closest('#touch, #fullBtn, #helpBtn, #about, #mapBtn, #timeBar, #zoomBar, #mapTog')) return;
+    if (e.target.closest && e.target.closest('#touch, #fullBtn, #helpBtn, #about, #ctrlBtn, #controls, #mapBtn, #zoomBar, #mapTog')) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     pointerActions.add(e.pointerId);
     mouseAction = true;
@@ -807,10 +921,10 @@
     const s = Math.sin(i * 12.9898) * 43758.5453;
     return s - Math.floor(s);
   }
-  function drawCloudFrame() {
-    const fw = frameEl.offsetWidth, fh = frameEl.offsetHeight;
+  function drawCloudFrame(fr = frameEl, svg = cloudSvg) {
+    const fw = fr.offsetWidth, fh = fr.offsetHeight;
     if (!fw || !fh) return;
-    const pad = parseFloat(getComputedStyle(frameEl).paddingLeft) || 20;
+    const pad = parseFloat(getComputedStyle(fr).paddingLeft) || 20;
     const r = pad * 0.95;                    // typical puff radius
     const M = r * 1.4;                       // room for puffs sticking out
     const sw = Math.max(2, r * 0.16);        // outline thickness
@@ -831,18 +945,18 @@
     const circles = (extra, fill) => `<g fill="${fill}">` + pts.map((p, i) =>
       `<circle cx="${(p.x + M).toFixed(1)}" cy="${(p.y + M).toFixed(1)}" r="${(rad[i] + extra).toFixed(1)}"/>`
     ).join('') + '</g>';
-    cloudSvg.setAttribute('width', fw + 2 * M);
-    cloudSvg.setAttribute('height', fh + 2 * M);
-    cloudSvg.setAttribute('viewBox', `0 0 ${fw + 2 * M} ${fh + 2 * M}`);
-    cloudSvg.style.left = cloudSvg.style.top = -M + 'px';
-    cloudSvg.innerHTML =
+    svg.setAttribute('width', fw + 2 * M);
+    svg.setAttribute('height', fh + 2 * M);
+    svg.setAttribute('viewBox', `0 0 ${fw + 2 * M} ${fh + 2 * M}`);
+    svg.style.left = svg.style.top = -M + 'px';
+    svg.innerHTML =
       circles(sw, '#000') +                                   // the outline
       `<rect x="${x0 + M - sw}" y="${y0 + M - sw}" width="${x1 - x0 + 2 * sw}" height="${y1 - y0 + 2 * sw}" fill="#000"/>` +
       circles(0, '#fff') +                                    // the white puffs
       `<rect x="${x0 + M}" y="${y0 + M}" width="${x1 - x0}" height="${y1 - y0}" fill="#fff"/>`;
   }
-  if (window.ResizeObserver) new ResizeObserver(drawCloudFrame).observe(frameEl);
-  else window.addEventListener('resize', drawCloudFrame);
+  if (window.ResizeObserver) new ResizeObserver(() => drawCloudFrame()).observe(frameEl);
+  else window.addEventListener('resize', () => drawCloudFrame());
   drawCloudFrame();
 
   window.addEventListener('resize', placeControls);
@@ -1149,7 +1263,7 @@
   let planePitch = 0, planeSpeed = 0, planeTurn = 0;       // pitch: degrees, + = nose up
   // The action button on touchscreens shows what the hero draws its power
   // from; with no power, what the action does
-  const ACTION_ICON = { ground: '⤴️', drift: '💨', hole: '🕳️', dig: '⛏️' };
+  const ACTION_ICON = { ground: '⤴️', drift: '💨', float: '💨', hole: '🕳️', dig: '⛏️' };
   const powerIcon = () =>
     steerable() ? mount.emoji                  // riding a comet, asteroid or Voyager
     : mount ? (rideUfo ? '🛸' : '🚀')          // on a planet: what it takes off with
@@ -1208,6 +1322,9 @@
   // The hero rides on top of it, tiny, with no control; the action takes off
   // like a rocket, and the comet, meteor or planet goes on its way.
   const RIDES = new Set(['☄️', METEOR]);
+  // In space, satellites, rockets and UFOs are ridden too (a ride on one can
+  // pass the hero on to another it runs into); R ejects
+  const SHIPS = new Set(['🛰️', '🚀', '🛸']);
   const LAND_TIME = 3;          // seconds of orbiting before touching down
   let mount = null, mountEl = null;
   let rideUfo = false;          // riding or landed with UFO powers
@@ -1220,14 +1337,16 @@
     else c.el.remove();
     // UFO powers carry through comet and meteor rides and planet landings
     // (and from one to the next)
-    rideUfo = mode === 'ufo' || (mode === 'ride' && rideUfo);
+    // (a UFO gives them; a rocket or satellite, or a form of its own, takes them away)
+    if (mount.emoji === '🛸' || mode === 'ufo') rideUfo = true;
+    else if ((SHIPS.has(mount.emoji) && !c.fixed) || !['ride', 'landing', 'planet', 'float', 'drift'].includes(mode)) rideUfo = false;
     heroForm = mount.emoji;
     mode = how;
     gearEl.className = '';
     gearEl.innerHTML = `<div class="g mount">${c.fixed ? c.el.innerHTML : mount.emoji}</div><div class="g jet">🔥</div>`;
     mountEl = gearEl.firstChild;
     mountEl.style.filter = mount.tint;
-    faceEl.textContent = rideUfo ? '🤩' : '😎';
+    faceEl.textContent = '🤩';
     actionBtn.textContent = powerIcon();
   }
 
@@ -1253,6 +1372,7 @@
     const { w, h } = panelSize();
     const c = makeCloud(mount.kind, mount.emoji);
     c.el.style.filter = mount.tint;
+    if (mount.emoji === '🛰️' && earth) c.orbitLater = true;   // back into an orbit round Earth
     c.size = mount.wsize * K;
     c.el.style.fontSize = c.size + 'px';
     c.ownVx = mount.vx;
@@ -1300,18 +1420,55 @@
     return action || iy < -0.5;
   }
 
-  // Force fields: once a star sailor (🤩), each new UFO adds a layer; an
-  // asteroid or comet takes one off. No riding anything while one is up.
+  // Shields: riding a UFO into another UFO adds one, a squiggly yellow ring
+  // round the ship; an asteroid or comet takes one off (and can't be ridden
+  // while one is up). At BULLET they form a bullet pointing the way it goes,
+  // and nothing but a planet or moon can touch it. Black holes and wormholes undo them all.
   const fieldEl = document.getElementById('field');
   const bubbleEl = document.getElementById('bubble');
+  const BULLET = 5;
   let shields = 0;
   function setShields(n) {
     shields = Math.max(0, n);
     fieldEl.style.display = shields ? 'block' : 'none';
-    const p = Math.min(1, (shields - 1) / 7);              // 0 = light blue … 1 = dark blue
-    const rgb = [[175, 12], [225, 40], [255, 150]].map(([a, b]) => Math.round(a + (b - a) * p)).join(', ');
-    fieldEl.style.background = `radial-gradient(closest-side, rgba(${rgb}, 0.2), rgba(${rgb}, ${0.35 + 0.15 * p}) 75%, rgba(${rgb}, 0.95))`;
-    fieldEl.style.boxShadow = `0 0 0.25em rgba(${rgb}, 0.9)`;
+  }
+  // R: its size round (cx, cy) in px, relative to the hero's box; ang: the way it goes; turn: the hero's tilt
+  function drawShield(now, cx, cy, R, ang, turn) {
+    if (!shields) return;
+    const t = now / 1000, amp = Math.max(1.2, R * 0.035), sw = Math.max(1.5, R * 0.045);
+    const wavy = (rf, k, ph) => {
+      let d = '';
+      for (let i = 0; i <= 96; i++) {
+        const th = i / 96 * 2 * Math.PI, r = rf(th) + amp * Math.sin(k * th + ph);
+        d += (i ? 'L' : 'M') + (r * Math.cos(th)).toFixed(1) + ' ' + (r * Math.sin(th)).toFixed(1);
+      }
+      return `<path d="${d}Z"/>`;
+    };
+    let paths = '', S;
+    if (shields < BULLET) {
+      for (let i = 0; i < shields; i++) {
+        const r = R * (1 + 0.16 * i);
+        paths += wavy(() => r, 9 + 2 * i, t * (2.5 + i) * (i % 2 ? -1 : 1));
+      }
+      S = R * (1 + 0.16 * (shields - 1)) + amp + sw;
+    } else {
+      // a bullet: a round nose ahead, nearly square behind
+      const W = R * 1.05, A = R * 2, B = R * 1.3;
+      const bullet = q => th => {
+        const c = Math.cos(th), s = Math.sin(th);
+        if (c >= 0) return q / Math.sqrt((c / A) ** 2 + (s / W) ** 2);
+        return q / Math.pow(Math.abs(c / B) ** 6 + Math.abs(s / W) ** 6, 1 / 6);
+      };
+      for (let i = 0; i < 3; i++) paths += wavy(bullet(1 + 0.13 * i), 14 + 3 * i, t * (3 + i) * (i % 2 ? -1 : 1));
+      S = A * 1.26 + amp + sw;
+    }
+    const rot = (ang - turn).toFixed(1);
+    fieldEl.style.width = fieldEl.style.height = 2 * S + 'px';
+    fieldEl.style.left = `calc(50% + ${cx.toFixed(1)}px)`;
+    fieldEl.style.top = `calc(50% + ${cy.toFixed(1)}px)`;
+    fieldEl.style.margin = `${-S}px 0 0 ${-S}px`;
+    fieldEl.innerHTML = `<svg width="${2 * S}" height="${2 * S}" viewBox="${-S} ${-S} ${2 * S} ${2 * S}">` +
+      `<g transform="rotate(${shields >= BULLET ? rot : 0})" fill="rgba(255, 220, 60, 0.08)" stroke="#ffd83a" stroke-width="${sw.toFixed(1)}">${paths}</g></svg>`;
   }
 
   // Steering a comet or asteroid: a tap of any direction nudges its course for
@@ -1320,13 +1477,19 @@
   let rideCool = 0, rideBurst = null;
   const rideSize = () => mount.src ? mount.src.size : mount.wsize * K;
   const onVoyager = () => !!(mount && mount.src && mount.src.def && mount.src.def.probe);
-  const steerable = () => mode === 'ride' && (RIDES.has(mount.emoji) || onVoyager());
-  function steerRide(ix, iy, tapped, dt) {
+  const steerable = () => mode === 'ride' && (RIDES.has(mount.emoji) || SHIPS.has(mount.emoji) || onVoyager());
+  const onSatellite = () => !!(mount && !mount.src && mount.emoji === '🛰️');
+  function steerRide(ix, iy, tapped, pressed, dt) {
     if (!steerable()) return;
     const l = Math.hypot(ix, iy);
-    if (tapped && rideCool === 0 && !braking && l > 0.15) {
-      rideBurst = { t: BURST_TIME, x: ix / l, y: iy / l };
-      rideCool = RIDE_RELOAD;
+    if ((tapped || pressed) && rideCool === 0 && !braking) {
+      // in the direction held; the action alone: onward along its course
+      let bx = ix, by = iy, bl = l;
+      if (l <= 0.15) { bx = mount.vx; by = mount.vy; bl = Math.hypot(bx, by); if (bl < 1e-6) { bx = 0; by = -1; bl = 1; } }
+      if (l > 0.15 || pressed) {
+        rideBurst = { t: BURST_TIME, x: bx / bl, y: by / bl };
+        rideCool = RIDE_RELOAD;
+      }
     }
     if (!rideBurst) return;
     if (rideUfo) {                                         // blue rings (or fire, drawn with the ride)
@@ -1342,6 +1505,9 @@
     if (s) {
       s.offVx = (s.offVx || 0) + rideBurst.x * push;
       s.offVy = (s.offVy || 0) + rideBurst.y * push;
+    } else if (onSatellite()) {                          // a satellite: off into a new orbit
+      orbitBoost[0] += rideBurst.x * push;
+      orbitBoost[1] += rideBurst.y * push;
     } else {
       mount.vx += rideBurst.x * push;
       mount.vy += rideBurst.y * push;
@@ -1350,11 +1516,126 @@
     if (rideBurst.t <= 0) rideBurst = null;
   }
 
+  // Riding a satellite: it keeps to its orbit round Earth; a burst sends it
+  // off, and it then settles into an orbit wherever that took it
+  function satelliteRide(dt) {
+    const evx = earth ? earth.ownVx : 0, evy = earth ? earth.ownVy : 0;
+    let rx = mount.vx - evx - orbitBoost[0], ry = mount.vy - evy - orbitBoost[1];   // seen from Earth
+    if (!rideBurst) orbitBoost = orbitBoost.map(b => b * Math.exp(-1.2 * dt));
+    if (orbitW && earth) {
+      const dx = camX - earth.wx, dy = heroY - earth.wyc, d = Math.hypot(dx, dy);
+      const ux = d > 1 ? dx / d : 0, uy = d > 1 ? dy / d : -1;
+      if (Math.hypot(orbitBoost[0], orbitBoost[1]) > 20) orbitR = d;
+      const out = approach(rx * ux + ry * uy, Math.max(-200, Math.min(200, (orbitR - d) * 2)), 3, dt);
+      const side = approach(-rx * uy + ry * ux, orbitW * d, 3, dt);
+      rx = out * ux - side * uy;
+      ry = out * uy + side * ux;
+    } else {
+      rx = approach(rx, orbitV[0] - evx, 3, dt);
+      ry = approach(ry, orbitV[1] - evy, 3, dt);
+    }
+    mount.vx = evx + rx + orbitBoost[0];
+    mount.vy = evy + ry + orbitBoost[1];
+  }
+  function satelliteOrbit(c) {
+    const { w, h } = panelSize();
+    if (!c.orbit && earth) orbitEarth(c, w, h);
+    orbitV = [c.ownVx, c.ownVy];
+    orbitW = c.orbit ? c.orbit.w : 0;
+    orbitR = c.orbit ? c.orbit.R : 0;
+    orbitBoost = [0, 0];
+  }
+  // Climb aboard a new rocket or UFO (taking off from a planet, or flying
+  // one up into space)
+  function boardShip(e, bx, by) {
+    const c = makeCloud('flier', e);
+    c.size = REAL_SIZE[e] * K;
+    c.el.style.fontSize = c.size + 'px';
+    c.ownVx = bx; c.ownVy = by;
+    c.face = faceTransform(c);
+    rideBurst = null;
+    mountOn(c, 'ride');
+  }
+  // Out in space with nothing to ride: the hero floats in its bubble of air,
+  // and the action puffs it along (near Earth, it goes round it instead)
+  function startFloat() {
+    if (earth && (!leftEarth || Math.hypot(camX - earth.wx, heroY - earth.wyc) < 1200)) {
+      if (!leftEarth) { startDrift(); return; }
+      const r = Math.hypot(camX - earth.wx, heroY - earth.wyc);
+      const side = -(vx - earth.ownVx) * (heroY - earth.wyc) + (vy - earth.ownVy) * (camX - earth.wx);
+      drift = { dir: side < 0 ? -1 : 1, round: 0, R: Math.max(250, Math.min(800, r)), fall: false };
+      mode = 'drift';
+    } else {
+      drift = null;
+      mode = 'float';
+    }
+    heroForm = null;
+    gearEl.className = '';
+    gearEl.innerHTML = '<div class="g puff">💨</div>';
+    faceEl.textContent = '🤩';
+    actionBtn.classList.remove('cool');
+    actionBtn.textContent = ACTION_ICON.drift;
+  }
+  function floatAround(ix, iy, action, dt) {
+    const puff = gearEl.firstChild;
+    puff.style.display = action ? 'block' : 'none';
+    if (!action) return;
+    const l = Math.hypot(ix, iy), sp = Math.hypot(vx, vy);
+    const ax = l > 0.15 ? ix / l : sp > 1 ? vx / sp : 0, ay = l > 0.15 ? iy / l : sp > 1 ? vy / sp : -1;
+    vx += ax * 300 * dt;
+    vy += ay * 300 * dt;
+    puff.style.transform = `translate(-50%, -50%) translate(${(-ax * 2.2).toFixed(2)}em, ${(-ay * 2.2).toFixed(2)}em) ` +
+                           `rotate(${Math.atan2(-ay, -ax).toFixed(3)}rad)`;
+  }
+  const ejectBtn = document.getElementById('eject');
+  ejectBtn.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    if (!aboutOpen && !controlsOpen && !poemOpen) ejectAsked = true;
+    ejectBtn.classList.add('on');
+  });
+  for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) ejectBtn.addEventListener(ev, () => ejectBtn.classList.remove('on'));
+  // R: eject. From a ride, the ride goes on; from a rocket, UFO, plane or
+  // helicopter, it flies on without the hero. In space the hero floats; in
+  // the air, a parachute opens.
+  let ejectAsked = false;
+  function eject(now) {
+    const space = layerAt(heroY) >= 4;
+    if (mode === 'ride' && mount) {
+      dismount(now);
+      rideBurst = null;
+    } else if (['rocket', 'ufo', 'plane', 'heli'].includes(mode) && heroForm) {
+      const { w, h } = panelSize();
+      const c = makeCloud('flier', heroForm);
+      c.size = REAL_SIZE[heroForm] * K;
+      c.el.style.fontSize = c.size + 'px';
+      c.ownVx = vx; c.ownVy = vy;
+      c.depth = 1;
+      c.face = faceTransform(c);
+      c.opacity = 1;
+      c.el.style.opacity = '1';
+      c.el.style.zIndex = 1;
+      c.x = w / 2 - c.size * 0.55;
+      c.y = h / 2 - c.size * 0.5;
+      c.wy = worldY(c.y, h);
+      c.ignoreUntil = now + 2500;
+      c.el.style.transform = `translate(${c.x}px, ${c.y}px)${c.face}`;
+      clouds.push(c);
+      gearEl.classList.remove('thrusting');
+    } else return;
+    if (space) startFloat();
+    else { heroForm = null; takeForm('🪂'); }
+  }
+
   function takeOff(now) {
     const fromPlanet = mode === 'planet';
     const heading = Math.atan2(vy, vx) * 180 / Math.PI;
     const land = fromPlanet ? mount.land : 0;
     dismount(now);
+    if (fromPlanet && layerAt(heroY) >= 4) {
+      // off on a new rocket (or UFO), straight out from where it stood
+      boardShip(rideUfo ? '🛸' : '🚀', vx + Math.cos(land) * 350, vy + Math.sin(land) * 350);
+      return;
+    }
     // with UFO powers, a ride or a landing keeps them; otherwise a rocket
     takeForm(rideUfo ? '🛸' : '🚀');
     if (fromPlanet) {
@@ -1376,7 +1657,8 @@
     gearEl.innerHTML = GEAR[e] || '';
     gearEl.className = '';
     if (FLAP[e]) gearEl.style.setProperty('--flap', FLAP[e].flap);
-    faceEl.textContent = mode === 'ufo' ? '🤩' : '😎';
+    faceEl.textContent = '🤩';
+    rideUfo = e === '🛸';
     if (mode === 'plane') {
       planeFacing = vx < 0 ? -1 : 1;
       planePitch = planeTurn = 0;
@@ -1494,6 +1776,8 @@
   }
 
   // World altitude <-> screen position
+  // How far into the black of space the view is: 0 (sky) to 1 (space)
+  function spaceFade() { return leftEarth ? 1 : Math.max(0, Math.min(1, (-heroY - SPACE_Y + 1200) / 1800)); }
   function screenY(wy, h) { return h / 2 + (wy - heroY) * K; }
   function worldY(sy, h) { return heroY + (sy - h / 2) / K; }
 
@@ -1512,9 +1796,12 @@
     const layer = layerAt(wy);
     let emoji = null, launch = false, parked = false, tint = '';
     if (kind === 'cloud') {
-      if (!CLOUD_LAYERS.has(layer)) return null;
+      if (!CLOUD_LAYERS.has(layer) || spaceFade() >= 1) return null;
     } else if (layer >= 4) {
       emoji = pickSpace(spaceLayer(layer), mode === 'landing' || mode === 'planet');
+      // in the Oort cloud the rocks are lumps of ice
+      if (emoji === METEOR && sunDist() > OORT[0])
+        tint = 'grayscale(1) sepia(1) hue-rotate(155deg) saturate(1.8) brightness(1.55) opacity(0.88) drop-shadow(0 0 5px rgba(190, 245, 255, 0.85))';
     } else {
       const r = Math.random();
       if (layer === 0 && r < 0.12) { emoji = '🎈'; launch = true; }      // rising from the ground
@@ -1611,8 +1898,7 @@
     panel.style.background =
       `linear-gradient(to bottom, ${cols[0]} 0%, ${cols[1]} 45%, ${cols[2]} 100%)`;
     // higher up, the sky darkens toward space (stars live up there)
-    const alt = -heroY;
-    spaceEl.style.opacity = Math.max(0, Math.min(1, (alt - 4 * LAYER + 1200) / 1800)).toFixed(3);
+    spaceEl.style.opacity = spaceFade().toFixed(3);
   }
 
   // ---- Deep sky: stars and far galaxies ----
@@ -1775,6 +2061,13 @@
       g.beginPath(); g.arc(x, y, s.r, 0, Math.PI * 2); g.fill();
     }
 
+    if (tint[3] > 0.01) {                                  // the region's tint, on the stars only
+      g.globalAlpha = tint[3];
+      g.globalCompositeOperation = 'source-atop';
+      g.fillStyle = `rgb(${tint.slice(0, 3).map(Math.round).join(',')})`;
+      g.fillRect(0, 0, w, h);
+      g.globalCompositeOperation = 'source-over';
+    }
     g.globalAlpha = 0.9;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
@@ -2436,7 +2729,7 @@
   // Put Earth at the edge of space, right where the hero is going up
   function anchorEarth() {
     SOL.x += camX - earth.wx;
-    SOL.y += -4 * LAYER - earth.wyc;
+    SOL.y += -SPACE_Y - earth.wyc;
     moveSystem(0);
     earth.armed = false;
   }
@@ -2467,7 +2760,7 @@
     heroForm = null;
     gearEl.className = '';
     gearEl.innerHTML = '<div class="g puff">💨</div>';
-    faceEl.textContent = '😎';
+    faceEl.textContent = '🤩';
     actionBtn.classList.remove('cool');
     actionBtn.textContent = ACTION_ICON.drift;
   }
@@ -2506,7 +2799,7 @@
   }
   // Back into the atmosphere, under a parachute
   function reenter() {
-    const y = -4 * LAYER + 400, dy = y - heroY;
+    const y = -SPACE_Y + 400, dy = y - heroY;
     heroY = y;
     for (let i = clouds.length - 1; i >= 0; i--) {
       const c = clouds[i];
@@ -2529,12 +2822,13 @@
 
   // The asteroid belt (between Mars and Jupiter), the Kuiper belt (beyond
   // Neptune) and so on: distances from the Sun, Earth's = 1. How far into one: 0 to 1
-  // The Oort cloud: 2,000 to 100,000 AU, compressed like everything else
-  const OORT = [Math.sqrt(2000), Math.sqrt(100000)];
+  // The Oort cloud: from 2,000 AU (compressed like everything else), and
+  // about 2 minutes across at top speed (5,800 px/s)
+  const OORT = [Math.sqrt(2000), Math.sqrt(2000) + 120 * 5800 / 24000];
   const BELTS = [[1.45, 1.82], [5.5, 7.07], OORT];
   // The outer edges of the Sun's reach, each a glowing curtain to fly through
   const EDGES = [
-    { r: 9.4,  name: 'Termination shock', rgb: '255, 150, 70' },
+    { r: 9.4,  name: 'Heliopause begins', rgb: '255, 150, 70' },
     { r: 11,   name: 'Heliopause',        rgb: '90, 190, 255' },
     { r: 15.2, name: 'Bow wave',          rgb: '180, 120, 255' }
   ];
@@ -2569,7 +2863,12 @@
     const crossed = region !== null && EDGES.find(e => (e.r - d) * (e.r - lastSunDist) < 0);
     if (crossed) regionMsg = crossed.name + (name !== region ? ' → ' + (name || 'Solar system') : '');
     else if (region !== null && name !== region) regionMsg = name;
-    if (crossed || (region !== null && name !== region)) regionUntil = now + 5000;
+    if (crossed || (region !== null && name !== region)) {
+      regionUntil = now + 5000;
+      const to = name || (d < 1.45 ? 'Inner solar system' : 'Outer solar system');
+      announce(crossed ? crossed.name : to, crossed ? '→ ' + to : '',
+               crossed ? crossed.rgb : REGION_TINT[name] || '255, 255, 255', crossed ? 8 : 4);
+    }
     region = name;
     lastSunDist = d;
   }
@@ -2606,7 +2905,7 @@
   // path is followed in small steps, so that the curve is true at any speed.
   const GRAV_V = 600, GRAV_STEP = 30;
   function gravity(dt, now) {
-    if (!leftEarth || !(mode === 'rocket' || mode === 'ufo' || mode === 'ride')) return;
+    if (!leftEarth || !(mode === 'rocket' || mode === 'ufo' || mode === 'ride' || mode === 'float') || onSatellite()) return;
     const onBody = mode === 'ride' && mount.src;               // a comet or Voyager keeps its own place
     if (mode === 'ride') { vx = mount.vx; vy = mount.vy; }
     const way = Math.hypot(vx, vy) * dt, near = [];
@@ -2638,6 +2937,226 @@
     if (!onBody && n > 1) recenter(ox * K, oy * K);
   }
 
+  // ---- Region effects ----
+  // Each region tints the stars, and crossing into one is announced: a flash
+  // of its color, its name in large letters, and a jolt of the panel
+  const REGION_TINT = { 'Asteroid belt': '255, 190, 120', 'Kuiper belt': '120, 200, 255', 'Scattered disc': '150, 160, 255',
+                        'Heliosheath': '255, 150, 70', 'Interstellar space': '190, 130, 255', 'Oort cloud': '170, 240, 255' };
+  const flashEl = document.getElementById('flash'), bannerEl = document.getElementById('banner');
+  let flashA = 0, shake = 0;
+  const tint = [255, 255, 255, 0];                         // the stars' tint now (r, g, b, strength)
+  function announce(title, sub, rgb, jolt) {
+    bannerEl.innerHTML = '';
+    bannerEl.append(title);
+    if (sub) { const sm = document.createElement('small'); sm.textContent = sub; bannerEl.append(sm); }
+    bannerEl.classList.remove('on');
+    void bannerEl.offsetWidth;                             // (restart the animation)
+    bannerEl.classList.add('on');
+    flashEl.style.background = `rgb(${rgb})`;
+    flashA = 0.45;
+    shake = Math.max(shake, jolt);
+  }
+  bannerEl.addEventListener('animationend', () => bannerEl.classList.remove('on'));
+
+  // ---- The texts ----
+  // Each appears once, the first time the hero gets there (lands on a body,
+  // or crosses into a region); it fades after 30 seconds or closes with a
+  // click. One that comes up while another is showing waits until that one
+  // has been up 10 seconds.
+  const POEMS = {
+"earth": "i have always dreamed of flying\n\nto be free from gravity\nand float from one object to another\nafraid to drift off into the sky\nuntethered, caught by the wind\nwondering how to return to earth",
+"animals": "i also dreamt of flying like animals\nimagining how they flap their wings\nshort wings, flapped frequently\nride the wind like a butterfly\nhover like an eagle, swoop like a bird\nglide like a bat-man on leathery wings",
+"machines": "or ride the air on a machine\nsimple ones based on density and gravity\ncomplex ones leveraging velocity and friction\nor defy gravity with the sheer power of thrust\nslicing through the air until there’s no more air\nseeking space and the stars above",
+"orbit": "once out of our blue-green marble\ngravity still reigns supreme\npulling everything into orbit\nround and round we go\nuntil i escape earth’s pull",
+"interlunar": "and go visit our planetary neighborhood\nstarting with the big rock that shapes our tides\nshows us only one side of her face\ninviting us to land on it and mark territory",
+"Moon": "we have all dreamed of the moon\ncircling, landing, walking, building\nhabitats in our fiction and future\nburied obelisks waiting to be triggered\nand send signals to ancient star travelers",
+"system": "gravity, time, and space organize gas and rock\nall arranged around our yellow star\nthe only one close enough to affect us\nprotecting us with its warm, light push\npulling us round its burning mass",
+"Sun": "do the words hot or bright even begin\nto describe our experience of the sun\nbeyond the safe distance of our planet\nand even there it burns our sight and skin\nwe can only get this close in dreams\nthe kinds we have when we close our eyes\nand the ones we share on paper and screens",
+"Mercury": "hot, fast, and so close to the sun\nnamed after hermes’ roman name\nthe fastest wanderer in the night sky\na silvery bubble i once played with as a kid\nbefore we knew it was poisonous",
+"Venus": "aphrodite’s roman name\ngoddess of what we now call love\ninscrutable in your cloud veil\n\ni can only wonder at your mysteries\nand visit you in dreams",
+"Mars": "orange neighbor in the night sky\nwe long to walk your arid slopes\nand send our robots to explore\nyour peaceful barren face\n\nwhy did we imagine you\nas a god of war?\nis your desolation its outcome?",
+"Jupiter": "gentle giant in our night skies\nyou are the big brother that\nprotects its siblings just by being\nthere, confident, full of gravitas.\n\nyour face roils with such turbulence\nwe can almost hear your thunder\nin our minds’ ear as you smite\nthose who cross you, like a fickle god.",
+"Saturn": "eclipsed giant of the skies\nfather of time and gods\nyou devour your children\nand surround yourself\nwith their bones.",
+"Uranus": "as ungraspable as the sky\nyou are the only wanderer\nto keep its greek name\nand inspire a thousand puns\n\nis there life in uranus?\nklingons, perhaps?",
+"Neptune": "you are the sea in the sky",
+"Pluto": "dark lord of the underworld\ndiminished by science\nas myth and planet alike\n\nyou bide your time\nsurrounded by the dead\nand your ferryman",
+"shock": "light wind behind\nheavy winds beyond\nroil and toil here",
+"heliopause": "dreaming star sailor\nthe wind that has filled your sails\nhas now been rebuffed",
+"bow": "if the sun was a ship\nthis would be its ripple",
+"oort": "icy edge of our sun’s influence\nyou surround and protect us",
+"interstellar": "so vast we can only look,\ntheorize and imagine\n\na vacuum that draws in\nmystery, speculation,\n\nends, and beginnings"
+};
+  const poemModal = document.getElementById('poemModal'), poemFrame = document.getElementById('poemFrame');
+  const poemSvg = document.getElementById('poemSvg'), poemPanel = document.getElementById('poemPanel');
+  const poemText = document.getElementById('poemText');
+  const poemSeen = new Set(), poemQueue = [];
+  const POEM_FONT = "'IBM Plex Mono', ui-monospace, Menlo, monospace";
+  let poemOpen = false, poemTimer = 0, poemLines = [];
+  // as large as it goes with every line whole on its own line
+  function fitPoem() {
+    if (!poemOpen) return;
+    drawCloudFrame(poemFrame, poemSvg);
+    const g = fitPoem.g || (fitPoem.g = document.createElement('canvas').getContext('2d'));
+    g.font = `400 100px ${POEM_FONT}`;
+    const wide = Math.max(1, ...poemLines.map(l => g.measureText(l).width));
+    const W = poemPanel.clientWidth * 0.88, H = poemPanel.clientHeight * 0.86;
+    const size = Math.max(8, Math.floor(Math.min(100 * W / wide, H / (poemLines.length * 1.35))));
+    poemText.style.fontSize = size + 'px';
+  }
+  if (window.ResizeObserver) new ResizeObserver(fitPoem).observe(poemPanel);
+  window.addEventListener('resize', fitPoem);
+  function openPoem(key) {
+    poemLines = POEMS[key].split('\n');
+    poemText.innerHTML = '';
+    for (const l of poemLines) {
+      const sp = document.createElement('span');
+      sp.textContent = l || '\u00a0';
+      poemText.append(sp);
+    }
+    poemOpen = true;
+    letGo();
+    poemModal.classList.add('on');
+    fitPoem();
+    if (document.fonts && document.fonts.load) document.fonts.load(`400 100px ${POEM_FONT}`).then(fitPoem, () => {});
+    // one line a second (blank lines are just room between stanzas)
+    const spans = [...poemText.children].filter((sp, i) => poemLines[i]);
+    let k = 0;
+    clearInterval(poemTimer);
+    const next = () => { if (k < spans.length) spans[k++].classList.add('shown'); else clearInterval(poemTimer); };
+    setTimeout(next, 300);
+    poemTimer = setInterval(next, 1000);
+  }
+  function closePoem() {
+    if (!poemOpen) return;
+    clearInterval(poemTimer);
+    poemOpen = false;
+    poemModal.classList.remove('on');
+    letGo();
+    last = performance.now();                              // (no jump in time)
+  }
+  for (const ev of ['pointerdown', 'mousedown', 'touchstart', 'wheel'])
+    poemModal.addEventListener(ev, e => e.stopPropagation(), { passive: true });
+  poemModal.addEventListener('click', e => { e.stopPropagation(); closePoem(); });
+  window.addEventListener('keydown', e => {
+    if (poemOpen && (e.key === 'Escape' || e.key === 'Enter')) { e.preventDefault(); e.stopImmediatePropagation(); closePoem(); }
+  }, true);
+  function poem(key) {
+    if (poemSeen.has(key) || !POEMS[key]) return;
+    poemSeen.add(key);
+    poemQueue.push(key);
+  }
+  function showPoems() {
+    if (poemQueue.length && !poemOpen) openPoem(poemQueue.shift());
+  }
+  function checkPoems(now, heroLayer) {
+    poem('earth');
+    if (mode === 'flap') poem('animals');
+    if (['plane', 'heli', 'balloon', 'chute'].includes(mode) || (mode === 'rocket' && !leftEarth)) poem('machines');
+    if (heroLayer >= 4 && !leftEarth || mode === 'orbit' || mode === 'drift' || onSatellite()) poem('orbit');
+    if ((mode === 'landing' || mode === 'planet') && mount && mount.name) poem(mount.name);
+    if (leftEarth && earth) {
+      const de = Math.hypot(camX - earth.wx, heroY - earth.wyc);
+      // once no satellite is in view any more
+      if (!poemSeen.has('interlunar') && mode !== 'drift' && mode !== 'orbit' && heroForm !== '🛰️' && !(mount && mount.emoji === '🛰️')) {
+        const { w, h } = panelSize();
+        if (!clouds.some(c => c.el.textContent === '🛰️' && c.x > -c.size && c.x < w && c.y > -c.size && c.y < h)) poem('interlunar');
+      }
+      if (de > 9000) poem('system');
+      const d = sunDist();
+      if (d > SHOCK) poem('shock');
+      if (d > PAUSE) poem('heliopause');
+      if (d > BOW) poem('bow');
+      if (d > OORT[0]) poem('oort');
+      if (d > VOID) poem('interstellar');
+    }
+    showPoems();
+  }
+  function updateFx(dt) {
+    flashA = Math.max(0, flashA - dt * 0.75);
+    flashEl.style.opacity = flashA.toFixed(3);
+    shake = shake < 0.3 ? 0 : shake * Math.exp(-5 * dt);
+    panel.style.transform = shake ? `translate(${((Math.random() * 2 - 1) * shake).toFixed(1)}px, ${((Math.random() * 2 - 1) * shake).toFixed(1)}px)` : '';
+    // the stars ease into the region's tint
+    const want = leftEarth && REGION_TINT[region] ? REGION_TINT[region].split(',').map(Number).concat(0.45) : [255, 255, 255, 0];
+    const k = Math.min(1, 1.5 * dt);
+    for (let i = 0; i < 4; i++) tint[i] += (want[i] - tint[i]) * k;
+  }
+  // And the edges of the Sun's reach push the hero about (in a rocket, a UFO
+  // or riding an asteroid): entering the heliosheath (where the heliopause
+  // begins) from either side halves its speed with a jolt; its gusts push it sideways; the heliopause bounces it back unless
+  // it's fast enough (more so coming back in); the bow wave is a headwind.
+  const SHOCK = 9.4, PAUSE = 11, BOW = 15.2;
+  let prevSun = null;
+  function regionForces(dt, now) {
+    const d = sunDist(), pd = prevSun === null ? d : prevSun;
+    prevSun = d;
+    if (!leftEarth || !(mode === 'rocket' || mode === 'ufo' || mode === 'float' || (mode === 'ride' && !mount.src))) return;
+    const ride = mode === 'ride';
+    let V = ride ? [mount.vx, mount.vy] : [vx, vy];
+    const ux = (camX - SOL.x) / (d * SUN_DIST), uy = (heroY - SOL.y) / (d * SUN_DIST);   // away from the Sun
+    const across = r => (pd - r) * (d - r) <= 0 && pd !== d;
+    if (across(SHOCK) && d > pd) { V = [V[0] * 0.5, V[1] * 0.5]; shake = Math.max(shake, 14); }
+    if (d > SHOCK && d < PAUSE) {
+      const gust = 520 * Math.sin(now / 700) * Math.sin(now / 1900 + 1);
+      V[0] += -uy * gust * dt; V[1] += ux * gust * dt;
+    }
+    if (across(PAUSE)) {
+      const out = d > pd, vr = V[0] * ux + V[1] * uy;
+      if (out ? vr < 1500 : vr > -3000) {
+        // bounced back to the side it came from
+        V = [V[0] - 1.5 * vr * ux, V[1] - 1.5 * vr * uy];
+        const over = (out ? d - PAUSE : d - PAUSE) * SUN_DIST + (out ? 10 : -10);
+        recenter(-ux * over * K, -uy * over * K);
+        prevSun = PAUSE + (out ? -10 : 10) / SUN_DIST;
+        shake = Math.max(shake, 18);
+        const why = out ? 'too slow to break through' : 'too slow to get back in';
+        announce('Heliopause', why, '90, 190, 255', 0);
+        // (still on the near side: no crossing to announce)
+        lastSunDist = prevSun;
+        region = REGIONS.find(q => prevSun < q[0])[1];
+        regionMsg = 'Heliopause: ' + why;
+        regionUntil = now + 5000;
+      } else {
+        const k = out ? 0.85 : 0.5;                            // coming in: into the heliosheath
+        V = [V[0] * k, V[1] * k];
+        shake = Math.max(shake, out ? 10 : 14);
+      }
+    }
+    if (across(BOW)) {
+      // the bow wave turns it slightly (6–10°, one way or the other)
+      const a = (Math.random() < 0.5 ? -1 : 1) * (6 + 4 * Math.random()) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+      V = [V[0] * c - V[1] * s, V[0] * s + V[1] * c];
+      shake = Math.max(shake, 8);
+    }
+    if (Math.abs(d - BOW) < 1.5) {
+      const v = Math.hypot(V[0], V[1]);
+      if (v > 1) { const k = Math.max(0, v - 250 * dt) / v; V = [V[0] * k, V[1] * k]; }
+    }
+    if (ride) { mount.vx = V[0]; mount.vy = V[1]; }
+    vx = V[0]; vy = V[1];
+  }
+
+  // ---- Top speed ----
+  // Things in the sky are caught by overlapping the hero at some moment, so a
+  // hero moving farther in one step than the smallest catch (a far satellite:
+  // 2 × 52.6 px, nose to tail) could skip right over it. Steps are at most 1/60 s
+  // when fast, so that's 6,300 px/s, less up to 450 px/s for the thing's own
+  // speed: the top speed is just below.
+  const MAX_SPEED = 5800, FINE_STEP = 1 / 60;
+  function capSpeed() {
+    const cap = (x, y) => { const v = Math.hypot(x, y); return v > MAX_SPEED ? MAX_SPEED / v : 1; };
+    if (mode === 'ride' && mount.src) {
+      const s = mount.src, k = cap(s.offVx || 0, s.offVy || 0);
+      if (k < 1) { s.offVx *= k; s.offVy *= k; }
+    } else if (mode === 'ride') {
+      const k = cap(mount.vx, mount.vy);
+      mount.vx *= k; mount.vy *= k; vx = mount.vx; vy = mount.vy;
+    } else if (mode === 'rocket' || mode === 'ufo' || mode === 'float') {
+      const k = cap(vx, vy);
+      vx *= k; vy *= k;
+    }
+  }
+
   // ---- Out of the Oort cloud ----
   // Emerging from it, the hero slows to a stop; after that it can speed up again
   const BRAKE_TIME = 3;                      // seconds
@@ -2650,7 +3169,7 @@
       rideBurst = null;
     }
     wasOut = out;
-    if (!out || !(mode === 'rocket' || mode === 'ufo' || mode === 'ride')) braking = 0;
+    if (!out || !(mode === 'rocket' || mode === 'ufo' || mode === 'ride' || mode === 'float')) braking = 0;
     if (!braking) return;
     braking = Math.max(0, braking - dt);
     const x = brakeV[0] * braking / BRAKE_TIME, y = brakeV[1] * braking / BRAKE_TIME;
@@ -2715,6 +3234,7 @@
           hole = null;
           nextHole = now + 10000 + Math.random() * 15000;
         } else if (d < TRAP_R) {
+          setShields(0);
           if (mount) dismount(now);
           const ex = camX - hole.wx, ey = heroY - hole.wy;
           hole.t = 0;
@@ -2727,6 +3247,7 @@
           const sp = Math.hypot(vx, vy);
           if (sp > 500) { vx *= 500 / sp; vy *= 500 / sp; }
         } else if (d < PULL_R) {
+          if (shields) setShields(0);                      // no shield holds against it
           const g = 2400 * (1 - d / PULL_R) + 300;
           pullHero(dx / d * g * dt, dy / d * g * dt);
         }
@@ -2771,7 +3292,7 @@
     heroForm = null;
     gearEl.className = '';
     gearEl.innerHTML = '';
-    faceEl.textContent = '😎';
+    faceEl.textContent = '🤩';
     actionBtn.classList.remove('cool');
     actionBtn.textContent = ACTION_ICON.dig;
     vx = vy = 0;
@@ -2942,12 +3463,12 @@
   // ---- The map ----
   const mapEl = document.getElementById('map');
   const mapBtn = document.getElementById('mapBtn');
+  const darkEl = document.getElementById('dark');
   let mapOpen = false;
   mapBtn.addEventListener('click', () => {
     mapOpen = !mapOpen;
     mapEl.style.display = mapOpen ? 'block' : 'none';
     mapBtn.classList.toggle('on', mapOpen);
-    document.getElementById('timeBar').classList.toggle('on', mapOpen);
     document.getElementById('zoomBar').classList.toggle('on', mapOpen);
     togEl.classList.toggle('on', mapOpen);
     mapBtn.blur();
@@ -2970,15 +3491,6 @@
     if (c.name === 'Sun' || c.def.probe) return true;
     return c.def.comet ? show.comets : c.def.moon ? show.moons : show.planets;
   }
-  // How fast the game's time goes (the map itself pauses the game)
-  let timeSpeed = 1;
-  const timeSlider = document.getElementById('timeSlider');
-  timeSlider.value = 1;
-  timeSlider.addEventListener('input', () => {
-    timeSpeed = +timeSlider.value;
-    document.getElementById('timeOut').textContent = timeSpeed + '×';
-  });
-  timeSlider.addEventListener('change', () => timeSlider.blur());
   // The map's zoom: 1× shows everything, out to the Oort cloud; zooming in
   // closes in on the hero, up to 8×
   let mapZoom;
@@ -2995,7 +3507,7 @@
   zoomSlider.addEventListener('change', () => zoomSlider.blur());
   // On touchscreens a slider follows the finger anywhere along it (iPhone's
   // own only moves when its small knob is grabbed)
-  for (const inp of [timeSlider, zoomSlider]) {
+  for (const inp of [zoomSlider]) {
     const follow = e => {
       const r = inp.getBoundingClientRect(), lo = +inp.min, hi = +inp.max;
       const f = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
@@ -3015,7 +3527,7 @@
   let pinch0 = null;
   const spread = () => { const [a, b] = [...pinch.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
   panel.addEventListener('pointerdown', e => {
-    if (!mapOpen || e.pointerType === 'mouse' || e.target.closest('button, input, #timeBar, #zoomBar')) return;
+    if (!mapOpen || e.pointerType === 'mouse' || e.target.closest('button, input, #zoomBar')) return;
     pinch.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pinch.size === 2) pinch0 = { d: spread(), z: zoomPos };
   });
@@ -3030,7 +3542,7 @@
   // the mouse wheel (or a trackpad scroll or pinch) zooms the map too:
   // away from you to zoom in
   panel.addEventListener('wheel', e => {
-    if (!mapOpen || aboutOpen) return;
+    if (!mapOpen || aboutOpen || controlsOpen) return;
     e.preventDefault();                  // (so a pinch doesn't zoom the page)
     const px = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1);
     setZoom(zoomPos - px * (e.ctrlKey ? 0.6 : 0.1));
@@ -3084,7 +3596,9 @@
     // (cx, cy) is where the Sun is drawn: the middle at 1×. Zooming in slides
     // the map so that the hero comes to the middle (all the way there by 2×)
     const sx = hx - SOL.x, sy = hy - SOL.y, sd = Math.hypot(sx, sy) || 1;
-    const k = Math.min(1, mapZoom - 1), slide = k * k * (3 - 2 * k) * far(sd) / sd;
+    // underground the hero is lost: not on the map, and zooming in goes to the Sun
+    const lost = mode === 'dig';
+    const k = lost ? 0 : Math.min(1, mapZoom - 1), slide = k * k * (3 - 2 * k) * far(sd) / sd;
     const cx = w / 2 - sx * slide, cy = h / 2 - sy * slide;
     const from = (dx, dy) => {
       const d = Math.hypot(dx, dy) || 1, q = far(d) / d;
@@ -3103,7 +3617,7 @@
       g.fillText(e, x, y);
     };
     const label = (t, x, y, size, color) => {
-      g.font = `bold ${size * u}px system-ui, sans-serif`;
+      g.font = `bold ${size * u}px Nunito, system-ui, sans-serif`;
       g.textAlign = 'center'; g.textBaseline = 'top';
       g.fillStyle = color || 'rgba(255, 255, 255, 0.85)';
       g.fillText(t, x, y);
@@ -3121,7 +3635,7 @@
       g.beginPath(); g.moveTo(size * 0.55, 0); g.lineTo(size * 1.15, 0); g.stroke();
       g.beginPath(); g.moveTo(size * 1.6, 0); g.lineTo(size * 1.05, -size * 0.32); g.lineTo(size * 1.05, size * 0.32); g.fill();
       g.restore();
-      emoji('😎', x, y, size);
+      emoji('🤩', x, y, size);
     };
 
     // the belts
@@ -3133,26 +3647,29 @@
         dot(cx + q * Math.cos(t), cy + q * Math.sin(t), (0.9 + 0.8 * hash3(i, k, 23)) * rock);
       }
     });
-    // the edges of the Sun's reach
-    g.lineWidth = 1.5;
-    g.setLineDash([6, 5]);
-    if (show.regions) for (const q of BELTS.flat()) {
-      g.strokeStyle = 'rgba(220, 190, 150, 0.35)';
-      g.beginPath(); g.arc(cx, cy, far(q * SUN_DIST), 0, 7); g.stroke();
-    }
-    if (show.regions) for (const e of EDGES) {
-      g.strokeStyle = `rgba(${e.rgb}, 0.7)`;
-      g.beginPath(); g.arc(cx, cy, far(e.r * SUN_DIST), 0, 7); g.stroke();
-    }
-    g.setLineDash([]);
-    // names of the edges and belts, along the side (or top) where there's room
-    const zones = [...EDGES, { r: 6.4, name: 'Kuiper belt', rgb: '220, 190, 150' }, { r: Math.sqrt(OORT[0] * OORT[1]), name: 'Oort cloud', rgb: '220, 190, 150' }];
-    if (show.regions) zones.forEach((e, i) => {
-      const q = far(e.r * SUN_DIST), a = Math.PI * (0.06 + 0.035 * i);
+    // the region the hero is in (only that one): its band, its edges and its name
+    if (show.regions && !lost) {
+      const d = sunDist(), k = REGIONS.findIndex(q => d < q[0]);
+      const lo = k > 0 ? REGIONS[k - 1][0] : 0, hi = REGIONS[k][0];
+      const name = REGIONS[k][1] || (d < 1.45 ? 'Inner solar system' : 'Outer solar system');
+      const rgbAt = r => (EDGES.find(e => e.r === r) || { rgb: '220, 190, 150' }).rgb;
+      const r0 = lo ? far(lo * SUN_DIST) : 0, r1 = far(Math.min(hi, VOID * 1.5) * SUN_DIST);
+      g.fillStyle = 'rgba(255, 212, 0, 0.07)';
+      g.beginPath(); g.arc(cx, cy, r1, 0, 7); if (r0) g.arc(cx, cy, r0, 0, 7, true); g.fill();
+      g.lineWidth = 1.5;
+      g.setLineDash([6, 5]);
+      for (const r of [lo, hi]) {
+        if (!r || r === Infinity) continue;
+        g.strokeStyle = `rgba(${rgbAt(r)}, 0.8)`;
+        g.beginPath(); g.arc(cx, cy, far(r * SUN_DIST), 0, 7); g.stroke();
+      }
+      g.setLineDash([]);
+      // its name, inside the band, along the side (or top) where there's room
+      const q = (r0 + Math.min(r1, Math.hypot(w, h))) / 2, a = Math.PI * 0.1;
       const x = cx + q * Math.cos(a), y = cy + q * Math.sin(a);
-      if (x < w - 40 * u && y < h - 12) label(e.name, x, y, 9, `rgb(${e.rgb})`);
-      else if (cy - q > 4) label(e.name, cx, cy - q + 3, 9, `rgb(${e.rgb})`);
-    });
+      if (x < w - 40 * u && y < h - 12 && x > 0 && y > 0) label(name, x, y, 10, '#ffe27a');
+      else if (cy - q > 4) label(name, cx, cy - q + 3, 10, '#ffe27a');
+    }
     // orbits
     g.lineWidth = 1;
     for (const c of bodies) {
@@ -3195,14 +3712,14 @@
         moonDot(px + r * Math.cos(a), py + r * Math.sin(a), (m.main || m.def ? 1.9 : 1.2) * u);
       }
     }
-    you(...from(hx - SOL.x, hy - SOL.y), 15 * u);
+    if (!lost) you(...from(hx - SOL.x, hy - SOL.y), 15 * u);
     // the region of space (below the buttons)
-    if (show.regions) {
-      const text = whereabouts();
+    if (show.regions || lost) {
+      const text = lost ? 'RECALIBRATING' : whereabouts();
       let size = 14 * u;
-      g.font = `bold ${size}px system-ui, sans-serif`;
+      g.font = `bold ${size}px Nunito, system-ui, sans-serif`;
       const wide = g.measureText(text).width;
-      if (wide > w - 130) { size *= (w - 130) / wide; g.font = `bold ${size}px system-ui, sans-serif`; }
+      if (wide > w - 130) { size *= (w - 130) / wide; g.font = `bold ${size}px Nunito, system-ui, sans-serif`; }
       const tw = Math.min(wide, w - 130) / 2 + 10;
       const ty = 54 + size;
       g.fillStyle = 'rgba(4, 6, 20, 0.8)';
@@ -3214,7 +3731,7 @@
 
     // close-up of the nearest planet with moons, in the corner (its distances
     // are squeezed so that inner and outer moons all show)
-    if (!show.moons) return;
+    if (!show.moons || lost) return;
     let p = null, best = Infinity;
     for (const c of bodies) if (c.moons) {
       const d = Math.hypot(c.wx - hx, c.wyc - hy);
@@ -3298,20 +3815,23 @@
   function frame(now) {
     const dt = Math.min(Math.max(0, now - last) / 1000, 0.05);
     last = now;
-    if (aboutOpen) {
+    if (aboutOpen || poemOpen || controlsOpen) {
       // paused
     } else if (mapOpen) {
       const { w, h } = panelSize();           // paused, looking at the map
       drawMap(w, h);
     } else {
-      // faster time: several small steps instead of one
-      const total = dt * timeSpeed, n = Math.max(1, Math.ceil(total / 0.05));
+      // several small steps when needed
+      // (and smaller ones when fast, so that nothing is skipped over)
+      const step = Math.hypot(vx, vy) > 1500 ? FINE_STEP : 0.05;
+      const total = dt, n = Math.max(1, Math.ceil(total / step - 1e-6));
       for (let i = 0; i < n; i++) {
         gameNow += total / n * 1000;
         tick(gameNow, total / n);
       }
       const { w, h } = panelSize();
       drawSky(w, h, now);
+      updateFx(dt);
     }
     requestAnimationFrame(frame);
   }
@@ -3351,6 +3871,9 @@
     // no air up in space: wings, rotors, balloons and parachutes are left
     // behind, and the hero floats above Earth
     if ((NEEDS_AIR.has(mode) || mode === 'chute') && layerAt(heroY) >= 4) startDrift();
+    // a rocket or UFO flown up into space becomes one to ride
+    if ((mode === 'rocket' || mode === 'ufo') && layerAt(heroY) >= 4) boardShip(heroForm, vx, vy);
+    if (ejectAsked) { ejectAsked = false; eject(now); }
 
     gravity(dt, now);
     rideCool = Math.max(0, rideCool - dt);
@@ -3406,7 +3929,7 @@
       vy = approach(vy, 110 + iy * 90, 1.2, dt);
       vx = approach(vx, ix * 280, 1.5, dt);
     } else if (mode === 'rocket') {
-      // Spacewar-style: no gravity, no drag and no top speed. Left/right turn the nose;
+      // Spacewar-style: no gravity and no drag (up to the top speed). Left/right turn the nose;
       // the action (or up) fires the engine along the nose. Momentum keeps
       // it drifting until you turn and burn the other way.
       const thrust = steerShip(ix, iy, action, push, dt) && !braking;
@@ -3466,6 +3989,9 @@
     } else if (mode === 'drift') {
       driftAround(ix, iy, action, dt);
       spin = 10 * Math.sin(now / 900);
+    } else if (mode === 'float') {
+      floatAround(ix, iy, action, dt);
+      spin = 10 * Math.sin(now / 900);
     } else if (mode === 'hole') {
       // falling into a black hole or wormhole: the view settles on it
       vx = approach(vx, (hole.wx - camX) * 3, 5, dt);
@@ -3480,7 +4006,8 @@
     } else if (mode === 'ride' || mode === 'landing' || mode === 'planet') {
       // carried along its course: only taking off, and bursts of steering
       steerRide(ix, iy, (ix < -0.5 && !(prevIx < -0.5)) || (ix > 0.5 && !(prevIx > 0.5)) ||
-                        (iy < -0.5 && !(prevIy < -0.5)) || (iy > 0.5 && !(prevIy > 0.5)), dt);
+                        (iy < -0.5 && !(prevIy < -0.5)) || (iy > 0.5 && !(prevIy > 0.5)), mode === 'ride' && pressed, dt);
+      if (mode === 'ride' && onSatellite()) satelliteRide(dt);
       if (mode === 'ride' && onGround && mount.vy > 0) mount.vy = -mount.vy;  // bounces off the ground
       if (mount.src) { mount.vx = mount.src.ownVx; mount.vy = mount.src.ownVy; }   // goes round with it
       vx = mount.vx;
@@ -3500,8 +4027,8 @@
         // reached Earth: drop into the atmosphere under a parachute
         dismount(now);
         reenter();
-      } else if (pressed) {
-        takeOff(now);
+      } else if (pressed && mode === 'planet') {
+        takeOff(now);                    // (the action no longer leaves a ride: R does)
       }
     } else if (mode === 'ufo') {
       // Flies like the rocket (turn, thrust, no gravity, no drag), but the
@@ -3518,6 +4045,8 @@
       spin = rocketH + 90;
     }
 
+    regionForces(dt, now);
+    capSpeed();
     brake(dt);
     // Move the hero up or down; the ground stops it
     if (mode !== 'dig') heroY += vy * dt;          // (underground, tunnel() has moved it)
@@ -3555,7 +4084,7 @@
     // the stars only answer to the hero's own movement, not to being carried
     // round the Sun by a planet
     const still = mode === 'landing' || mode === 'planet';
-    const carried = (mode === 'drift' || mode === 'orbit') && earth ? earth : { ownVx: 0, ownVy: 0 };
+    const carried = (mode === 'drift' || mode === 'orbit' || onSatellite()) && earth ? earth : { ownVx: 0, ownVy: 0 };
     const starVx = still ? 0 : vx - carried.ownVx, starVy = still ? 0 : vy - carried.ownVy;
     skyX += starVx * dt * K;
     skyY += starVy * dt * K;
@@ -3571,7 +4100,7 @@
         c.ownVx = c.dir[0] * sp;
         c.ownVy = c.dir[1] * sp;
       }
-      if (!c.fixed && !c.orbit && earth && leftEarth && c.el.textContent === '🛰️') orbitEarth(c, w, h);
+      if (!c.fixed && !c.orbit && earth && (leftEarth || c.orbitLater) && c.el.textContent === '🛰️') orbitEarth(c, w, h);
       if (c.fixed) {
         placeBody(c, w, h);                            // a planet or moon on its orbit
       } else if (c.orbit) {
@@ -3588,13 +4117,13 @@
         c.wy += c.ownVy * dt;
       }
       // no satellites in the atmosphere
-      if (!c.fixed && c.el.textContent === '🛰️' && c.wy + c.size / K > -4 * LAYER) {
+      if (!c.fixed && c.el.textContent === '🛰️' && c.wy + c.size / K > -SPACE_Y) {
         c.el.remove();
         clouds.splice(i, 1);
         continue;
       }
-      // nothing that needs air comes along into space
-      if (c.kind === 'flier' && leftEarth && AIRBORNE.has(c.el.textContent)) {
+      // nothing that needs air comes along into space, and no clouds there
+      if (leftEarth && (c.kind === 'cloud' || (c.kind === 'flier' && AIRBORNE.has(c.el.textContent)))) {
         c.el.remove();
         clouds.splice(i, 1);
         continue;
@@ -3623,6 +4152,11 @@
       // on screen or just about to enter
       if (c.x < w + 20 && c.x > -s - 20 && c.y < h + 20 && c.y > -s - 20) near[c.kind]++;
       c.el.style.transform = `translate(${c.x}px, ${c.y}px)${c.wait > 0 || c.parked ? '' : motionTransform(c, now)}${c.face}`;
+      if (c.kind === 'cloud') {                      // clouds fade away as the sky turns to space
+        const f = 1 - spaceFade();
+        if (f === 0) { c.el.remove(); clouds.splice(i, 1); continue; }
+        c.el.style.opacity = (c.opacity * f).toFixed(2);
+      }
       if (c.el.textContent === '🛸') c.el.style.opacity = (c.opacity * ufoVisibility(c, now)).toFixed(2);
 
       // Riding an asteroid into another: one time in ten, they bounce
@@ -3644,12 +4178,16 @@
 
       // Collision with the hero (clouds and stars don't count; a vanished
       // UFO can't be hit)
-      if ((c.kind === 'flier' || (c.fixed && c.armed && !c.mounted && layerAt(heroY) >= 4)) &&
+      const shipRide = mode === 'ride' && !!mount && SHIPS.has(mount.emoji);
+      if ((shields < BULLET || captor(c)) &&      // (a bullet shield passes through everything but planets and moons)
+          (c.kind === 'flier' || (c.fixed && c.armed && !c.mounted && layerAt(heroY) >= 4)) &&
           !c.touched && !(c.ignoreUntil > now) &&
           !(mode === 'drift' && c.kind === 'home') &&
           mode !== 'landing' && mode !== 'planet' && mode !== 'hole' && mode !== 'dig' &&
           !(layerAt(heroY) >= 4 && AIRBORNE.has(c.el.textContent)) &&
-          (mode !== 'ride' || captor(c)) && // a ride goes on, whatever it runs into, but for planets and moons
+          // a ride goes on, whatever it runs into, but for planets and moons, and
+          // for a ship (satellite, rocket, UFO) running into another ship
+          (mode !== 'ride' || captor(c) || (shipRide && SHIPS.has(c.el.textContent) && layerAt(heroY) >= 4)) &&
           !(c.el.textContent === '🛸' && ufoVisibility(c, now) < 0.5)) {
         let dx = c.x + c.size * 0.55 - w / 2;
         let dy = c.y + c.size * 0.5 - h / 2;
@@ -3674,7 +4212,19 @@
             else c.touched = true;
             continue;
           } else if (c.fixed && ride) {
+            if (mount) dismount(now);
             mountOn(c, 'ride');             // a famous comet, or Voyager: rides like any other comet
+            continue;
+          } else if (!c.fixed && SHIPS.has(e) && layerAt(heroY) >= 4) {
+            // a satellite, rocket or UFO out in space: climb aboard (from another
+            // ship, it passes the hero on); a UFO onto a UFO adds a shield
+            const more = e === '🛸' && (mode === 'ufo' || (mode === 'ride' && mount && mount.emoji === '🛸'));
+            if (mount) dismount(now);
+            rideBurst = null;
+            if (e === '🛰️') satelliteOrbit(c);
+            mountOn(c, 'ride');
+            clouds.splice(i, 1);
+            if (more) setShields(shields + 1);
             continue;
           } else if (c.kind === 'body' || c.kind === 'home') {
             // landing: orbit it a while, shrinking, then touch down on top
@@ -3693,6 +4243,7 @@
             mount.sweep = dir * (gap + 2 * Math.PI);           // at least one full orbit
             continue;
           } else if (RIDES.has(e)) {
+            if (mount) dismount(now);
             mountOn(c, 'ride');
             clouds.splice(i, 1);
             continue;
@@ -3749,17 +4300,18 @@
       if (inSpace && !wasInSpace && !leftEarth) anchorEarth();
       wasInSpace = inSpace;
       // (riding a satellite counts as leaving: it goes all the way round Earth)
-      if (!leftEarth && !mount && (heroY < -5.5 * LAYER || (mode === 'orbit' && inSpace))) leaveEarth();
+      if (!leftEarth && !(mount && mount.src) && (heroY < -SPACE_Y - 1.5 * LAYER || ((mode === 'orbit' || onSatellite()) && inSpace))) leaveEarth();
       updateBodies(w, h, inSpace, dt);
       updateMoons(w, h, inSpace, dt);
       updateEdges(w, h, now);
     }
+    checkPoems(now, heroLayer);
 
     // The hero: its tilt, plus the flying motion of its power (bob, buzz…)
     // Riding: the hero sits small on top of the comet or meteor, centred.
     // Landing: the planet is centred and the hero circles it, shrinking and
     // turning its feet to it, until it reaches its center.
-    let fx = 0, fy = 0;
+    let fx = 0, fy = 0, heroScale = 1;
     if (mount) {
       const ms = mount.src ? mount.src.size : mount.wsize * K;
       let f, turn = 0;
@@ -3789,7 +4341,7 @@
       fx = mount.fx;
       fy = mount.fy;
       faceEl.style.fontSize = f + 'em';
-      fieldEl.style.transform = `scale(${f.toFixed(3)})`;
+      heroScale = f;
       faceEl.style.transform = turn ? `rotate(${turn.toFixed(1)}deg)` : '';
       mountEl.style.fontSize = ms + 'px';
       const tumble = MOTION[mount.emoji] ? MOTION[mount.emoji](now / 1000 + mount.phase).r || 0 : 0;
@@ -3808,14 +4360,13 @@
 
     const m = heroForm && !mount && MOTION[heroForm];
     if (mount) spin = 0;
-    if (!mount) fieldEl.style.transform = '';
-    const ship = mount ? rideUfo : heroForm === '🚀' || heroForm === '🛸';
-    bubbleEl.style.display = layerAt(heroY) >= 4 && !ship ? 'block' : 'none';
-    bubbleEl.style.transform = fieldEl.style.transform;
+    // in space, always a bubble of air round the hero
+    bubbleEl.style.display = layerAt(heroY) >= 4 ? 'block' : 'none';
+    bubbleEl.style.transform = mount ? `scale(${heroScale.toFixed(3)})` : '';
     // (when the hero shrinks, its face isn't in the middle of its box)
     const fcx = mount ? faceEl.offsetLeft + faceEl.offsetWidth / 2 + 'px' : '';
     const fcy = mount ? faceEl.offsetTop + faceEl.offsetHeight / 2 + 'px' : '';
-    for (const el of [bubbleEl, fieldEl]) { el.style.left = fcx; el.style.top = fcy; }
+    bubbleEl.style.left = fcx; bubbleEl.style.top = fcy;
     let shrink = '';
     if (mode === 'hole') {
       // spiralling in, faster and faster, smaller and smaller
@@ -3831,6 +4382,19 @@
     spin += o.r || 0;
     hero.style.transform = `translate(-50%, -50%) translate(${((o.x || 0) * K + fx).toFixed(1)}px, ` +
                            `${((o.y || 0) * K + fy).toFixed(1)}px) rotate(${spin.toFixed(1)}deg)${shrink}`;
+    if (shields) {
+      // round the ship and its rider (or the hero alone)
+      const bw = hero.offsetWidth / 2, bh = hero.offsetHeight / 2, fr = 72 * K * heroScale * 0.5;
+      let cx = 0, cy = 0, R = 72 * K * 0.75;
+      if (mode === 'ride' && mount) {
+        const ms = mount.src ? mount.src.size : mount.wsize * K;
+        const ax = faceEl.offsetLeft + faceEl.offsetWidth / 2 - bw, ay = faceEl.offsetTop + faceEl.offsetHeight / 2 - bh;
+        const sx = mount.ox - fx, sy = mount.oy - fy;
+        cx = (ax + sx) / 2; cy = (ay + sy) / 2;
+        R = Math.hypot(sx - ax, sy - ay) / 2 + Math.max(ms * 0.5, fr) + 6 * K;
+      }
+      drawShield(now, cx, cy, R, Math.atan2(vy, vx) * 180 / Math.PI, spin);
+    }
 
     // Timers (parachute updraft, steering a ride): an icon, and the seconds left
     const wait = mode === 'chute' ? chuteCool : steerable() || mode === 'orbit' ? rideCool : null;
@@ -3849,7 +4413,10 @@
     const place = mode === 'dig' ? ''                      // (nothing underground)
       : mount ? mount.name
       : leftEarth && show.regions && now < regionUntil ? regionMsg : '';
-    mapBtn.disabled = mode === 'dig';                      // no map underground
+    ejectBtn.classList.toggle('cool', !((mode === 'ride' && mount) || (['rocket', 'ufo', 'plane', 'heli'].includes(mode) && heroForm)));
+    // underground: dark, but for a little light round the hero (gone once out)
+    darkEl.style.display = mode === 'dig' ? 'block' : 'none';
+    if (mode === 'dig') darkEl.style.setProperty('--lit', (72 * K * 0.85).toFixed(1) + 'px');
     hudEl.style.display = place ? 'block' : 'none';
     if (place) hudEl.textContent = place;
   }
