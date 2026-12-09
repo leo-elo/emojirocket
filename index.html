@@ -182,7 +182,8 @@
   }
   #mapTog button[aria-pressed="false"] { background: #555; color: #bbb; }
   @media (max-width: 700px), (pointer: coarse) { #mapTog button span { display: none; } #mapTog button { text-align: center; } }
-  #timeBar input, #zoomBar input { width: clamp(90px, 24vmin, 200px); margin: 0; cursor: pointer; accent-color: #f0b400; }
+  #timeBar input, #zoomBar input { width: clamp(90px, 24vmin, 200px); margin: 0; cursor: pointer; accent-color: #f0b400; touch-action: none; }
+  body.touch #timeBar input, body.touch #zoomBar input { height: 28px; }
   #timeBar output, #zoomBar output { min-width: 2.4em; text-align: right; }
   #fullBtn {
     position: absolute; left: 10px; top: 8px; z-index: 16;
@@ -645,7 +646,10 @@
     const btn = document.getElementById('fullBtn'), root = document.documentElement;
     const enter = root.requestFullscreen || root.webkitRequestFullscreen;
     const isFull = () => document.fullscreenElement || document.webkitFullscreenElement;
-    if (!enter) btn.style.display = 'none';              // (iPhones don't allow it)
+    if (!enter) {                                        // (iPhones don't allow it)
+      btn.style.display = 'none';
+      document.getElementById('hud').style.left = '10px';
+    }
     btn.addEventListener('click', () => {
       if (isFull()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
       else enter.call(root);
@@ -738,12 +742,14 @@
     if (k === 'x' || k === ' ') keyAction = false;
     delete held[k];
   });
-  window.addEventListener('blur', () => {
+  const letGo = () => {
     for (const k in held) delete held[k];
     keyAction = mouseAction = false;
     releaseStick();
     setTouchAction(false);
-  });
+  };
+  window.addEventListener('blur', letGo);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) letGo(); });
 
   // Left mouse button (or a tap on the panel) = action
   const pointerActions = new Set();
@@ -1735,7 +1741,7 @@
     const shade = spaceEl.style.opacity || '0';   // they come out as the sky darkens
     skyEl.style.opacity = shade;
     if (+shade === 0) return;
-    const dpr = window.devicePixelRatio || 1, W = Math.round(w * dpr), H = Math.round(h * dpr);
+    const dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.round(w * dpr), H = Math.round(h * dpr);
     if (skyEl.width !== W || skyEl.height !== H) { skyEl.width = W; skyEl.height = H; }
     const g = skyEl.getContext('2d');
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -2829,7 +2835,7 @@
       }
     }
     deepEl.style.display = 'block';
-    const dpr = window.devicePixelRatio || 1, W = Math.round(w * dpr), H = Math.round(h * dpr);
+    const dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.round(w * dpr), H = Math.round(h * dpr);
     if (deepEl.width !== W || deepEl.height !== H) { deepEl.width = W; deepEl.height = H; }
     const g = deepEl.getContext('2d');
     g.setTransform(1, 0, 0, 1, 0, 0);
@@ -2991,6 +2997,40 @@
   setZoom(53);                           // opens at 3×
   zoomSlider.addEventListener('input', () => setZoom(+zoomSlider.value));
   zoomSlider.addEventListener('change', () => zoomSlider.blur());
+  // On touchscreens a slider follows the finger anywhere along it (iPhone's
+  // own only moves when its small knob is grabbed)
+  for (const inp of [timeSlider, zoomSlider]) {
+    const follow = e => {
+      const r = inp.getBoundingClientRect(), lo = +inp.min, hi = +inp.max;
+      const f = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+      inp.value = Math.round(lo + f * (hi - lo));
+      inp.dispatchEvent(new Event('input'));
+    };
+    inp.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+    inp.addEventListener('pointerdown', e => {
+      if (e.pointerType === 'mouse') return;
+      inp.setPointerCapture(e.pointerId);
+      follow(e);
+    });
+    inp.addEventListener('pointermove', e => { if (inp.hasPointerCapture(e.pointerId)) follow(e); });
+  }
+  // two fingers on the map pinch it in or out
+  const pinch = new Map();
+  let pinch0 = null;
+  const spread = () => { const [a, b] = [...pinch.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
+  panel.addEventListener('pointerdown', e => {
+    if (!mapOpen || e.pointerType === 'mouse' || e.target.closest('button, input, #timeBar, #zoomBar')) return;
+    pinch.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch.size === 2) pinch0 = { d: spread(), z: zoomPos };
+  });
+  window.addEventListener('pointermove', e => {
+    if (!pinch.has(e.pointerId)) return;
+    pinch.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch.size === 2 && pinch0 && mapOpen) setZoom(pinch0.z + 100 * Math.log(spread() / pinch0.d) / Math.log(8));
+  });
+  for (const ev of ['pointerup', 'pointercancel']) {
+    window.addEventListener(ev, e => { pinch.delete(e.pointerId); if (pinch.size < 2) pinch0 = null; });
+  }
   // the mouse wheel (or a trackpad scroll or pinch) zooms the map too:
   // away from you to zoom in
   panel.addEventListener('wheel', e => {
@@ -3018,7 +3058,7 @@
   }
 
   function drawMap(w, h) {
-    const dpr = window.devicePixelRatio || 1;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
     if (mapEl.width !== Math.round(w * dpr) || mapEl.height !== Math.round(h * dpr)) {
       mapEl.width = Math.round(w * dpr);
       mapEl.height = Math.round(h * dpr);
