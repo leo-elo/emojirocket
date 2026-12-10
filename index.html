@@ -2945,6 +2945,17 @@
   const ROCKET_REACH = Math.sqrt(1.524);     // rockets go no farther than Mars's orbit
   const VOID = OORT[1];                      // past the Oort cloud: only stars, and black holes
   function inVoid() { return sunDist() > VOID; }
+  // The long way out: past the Kuiper belt the distances stay true, but the
+  // hero covers them WARP times faster than its speed says (rising from 1 at
+  // the belt's outer edge to WARP at the start of the heliosheath). Not on a
+  // comet or Voyager (they keep their own courses), nor falling into a hole.
+  const WARP = 5;
+  let warp = 1;
+  function warpNow() {
+    if (!leftEarth || (mount && mount.src) || mode === 'hole' || mode === 'dig') return 1;
+    const d = sunDist();
+    return d <= 7.07 ? 1 : d >= 9.4 ? WARP : 1 + (WARP - 1) * (d - 7.07) / (9.4 - 7.07);
+  }
 
   // ---- Gravity ----
   // Planets and moons pull on a hero flying by rocket, by UFO or on a ride, by
@@ -3063,8 +3074,12 @@
     const g = openPoem.g || (openPoem.g = document.createElement('canvas').getContext('2d'));
     g.font = `600 100px ${POEM_FONT}`;
     const wide = Math.max(1, ...lines.map(l => g.measureText(l).width));
-    const W = panel.clientWidth * 0.52;
-    verseEl.style.fontSize = Math.max(11, Math.min(Math.max(17, panel.clientWidth / 32), 100 * W / wide)).toFixed(1) + 'px';
+    // (it stays left of the hero, in the middle: never over it)
+    const left = Math.min(64, panel.clientWidth * 0.06);
+    const W = Math.max(60, panel.clientWidth / 2 - left - 72 * K * 0.75 - 16);
+    verseEl.style.left = left + 'px';
+    verseEl.style.maxWidth = W + 'px';
+    verseEl.style.fontSize = Math.max(8, Math.min(Math.max(17, panel.clientWidth / 32), 100 * W / wide)).toFixed(1) + 'px';
     const spans = [];
     for (const l of lines) {
       const sp = document.createElement('span');
@@ -3270,7 +3285,7 @@
       if (hole) {
         // how close it came since the last moment (a fast hero could skip right over it)
         let dx = hole.wx - camX, dy = hole.wy - heroY;
-        const mx = vx * dt, my = vy * dt, mm = mx * mx + my * my;
+        const mx = vx * dt * warp, my = vy * dt * warp, mm = mx * mx + my * my;
         const back = mm > 0 ? Math.max(0, Math.min(1, -(dx * mx + dy * my) / mm)) : 0;
         if (Math.hypot(dx + mx * back, dy + my * back) < TRAP_R) {
           if (back) recenter(-mx * back * K, -my * back * K);      // caught as it went by
@@ -3859,8 +3874,8 @@
       const r = rings[i];
       r.age += dt;
       if (r.age >= RING_LIFE) { r.el.remove(); rings.splice(i, 1); continue; }
-      r.x += (r.vx - vx) * dt * K;
-      r.wy += r.vy * dt;
+      r.x += (r.vx - vx) * dt * K;                     // (puffed out behind: they keep
+      r.wy += (r.vy + vy * (warp - 1)) * dt;           //  up with a warped hero as before)
       const p = r.age / RING_LIFE;
       r.el.style.transform = `translate(${r.x.toFixed(1)}px, ${screenY(r.wy, h).toFixed(1)}px) scale(${(3 - 2.5 * p).toFixed(2)})`;
       r.el.style.opacity = (1 - p).toFixed(2);
@@ -4152,7 +4167,8 @@
     capSpeed();
     brake(dt);
     // Move the hero up or down; the ground stops it
-    if (mode !== 'dig') heroY += vy * dt;          // (underground, tunnel() has moved it)
+    warp = warpNow();
+    if (mode !== 'dig') heroY += vy * dt * warp;   // (underground, tunnel() has moved it)
     if (mode === 'dig') {
       onGround = false;
     } else if (heroY >= -HERO_HALF) {
@@ -4169,7 +4185,7 @@
     // The ground, when it's in view, scrolls by as the hero moves
     const gy = screenY(0, h);
     groundScroll -= vx * dt * K;
-    camX += vx * dt;
+    camX += vx * dt * warp;
     if (gy < h + 10) {
       groundEl.style.display = '';
       groundEl.style.top = gy + 'px';
@@ -4186,11 +4202,12 @@
     const near = { cloud: 0, flier: 0, body: 0 };
     // the stars only answer to the hero's own movement, not to being carried
     // round the Sun by a planet
-    const still = mode === 'landing' || mode === 'planet';
+    // (not so on an asteroid or comet: it flies through space, and the stars show it)
+    const still = (mode === 'landing' || mode === 'planet') && !(mount && mount.quick);
     const carried = (mode === 'drift' || mode === 'orbit' || onSatellite()) && earth ? earth : { ownVx: 0, ownVy: 0 };
     const starVx = still ? 0 : vx - carried.ownVx, starVy = still ? 0 : vy - carried.ownVy;
-    skyX += starVx * dt * K;
-    skyY += starVy * dt * K;
+    skyX += starVx * warp * dt * K;
+    skyY += starVy * warp * dt * K;
     const heroR = 0.38 * 72 * K;   // the hero's collision radius
     for (let i = clouds.length - 1; i >= 0; i--) {
       const c = clouds[i];
@@ -4216,7 +4233,7 @@
         c.x = w / 2 + (earth.wx + o.R * cos - camX) * K - c.size * 0.55;
         c.wy = earth.wyc + o.R * sin - c.size / K * 0.5;
       } else {
-        c.x += (c.ownVx - vx * c.depth) * dt * K;
+        c.x += (c.ownVx - vx * c.depth * warp) * dt * K;
         c.wy += c.ownVy * dt;
       }
       // no satellites in the atmosphere
@@ -4298,9 +4315,9 @@
         let dx = c.x + c.size * 0.55 - w / 2;
         let dy = c.y + c.size * 0.5 - h / 2;
         const hit = heroR + c.size * 0.38;
-        if (captor(c)) {
+        if (captor(c) || warp > 1) {
           // caught even when going so fast that it would skip right over it
-          const mx = (vx - c.ownVx) * dt * K, my = (vy - c.ownVy) * dt * K, mm = mx * mx + my * my;
+          const mx = (vx * warp - c.ownVx) * dt * K, my = (vy * warp - c.ownVy) * dt * K, mm = mx * mx + my * my;
           const back = mm > 0 ? Math.max(0, Math.min(1, -(dx * mx + dy * my) / mm)) : 0;
           if (Math.hypot(dx, dy) >= hit && Math.hypot(dx + mx * back, dy + my * back) < hit) {
             recenter(-mx * back, -my * back);
