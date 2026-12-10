@@ -4459,6 +4459,15 @@
             // a ship (or an asteroid) lands with the hero; a comet or Voyager goes on
             // (only a ship: a satellite, rocket or UFO, never an asteroid)
             landedShip = mount && !mount.src && mode === 'ride' && SHIPS.has(mount.emoji) ? { emoji: mount.emoji, tint: mount.tint, wsize: mount.wsize } : null;
+            if (landedShip) {
+              // it keeps the way it was pointing all through the landing
+              const look = piloted() && mount.emoji === '🛸' ? ''
+                : piloted() ? faceTransform({ el: { textContent: mount.emoji }, ownVx: Math.cos(rocketH * Math.PI / 180), ownVy: Math.sin(rocketH * Math.PI / 180) })
+                : faceTransform({ el: { textContent: mount.emoji }, ownVx: mount.vx, ownVy: mount.vy });
+              const m = look.match(/rotate\((-?[\d.]+)deg\)/);
+              landedShip.rot = m ? +m[1] : 0;
+              landedShip.flip = look.includes('scaleX(-1)') ? ' scaleX(-1)' : '';
+            }
             if (landedShip) { recenter(mount.fx, mount.fy); mount = mountEl = null; }
             else if (mount) dismount(now);
             rideBurst = null;
@@ -4616,7 +4625,10 @@
         const ox = e * (fs * 0.5 + ss * 0.55), oy = (1 - e) * (fs * 0.45 + ss * 0.2) + e * (fs - ss) / 2;
         const a = turn * Math.PI / 180, c = Math.cos(a), s2 = Math.sin(a);
         shipEl.style.fontSize = ss + 'px';
-        shipEl.style.transform = `translate(-50%, -50%) translate(${(ax + ox * c - oy * s2).toFixed(1)}px, ${(ay + ox * s2 + oy * c).toFixed(1)}px) rotate(${turn.toFixed(1)}deg)`;
+        // (its own heading while coming down; upright once it's down and stepped off)
+        const up = mode === 'planet' ? Math.min(1, (mount.t2 || 0) / 0.6) : 0, ue = up * up * (3 - 2 * up);
+        const rot = (landedShip.rot || 0) * (1 - ue) + turn * ue;
+        shipEl.style.transform = `translate(-50%, -50%) translate(${(ax + ox * c - oy * s2).toFixed(1)}px, ${(ay + ox * s2 + oy * c).toFixed(1)}px) rotate(${rot.toFixed(1)}deg)${landedShip.flip || ''}`;
       }
       const nose = piloted() && mount.thrust && mount.emoji === '🚀'
         ? { x: Math.cos(rocketH * Math.PI / 180), y: Math.sin(rocketH * Math.PI / 180) } : null;
