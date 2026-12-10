@@ -135,7 +135,7 @@
     position: absolute;
     left: 50%;
     top: 50%;
-    font-size: 72px;
+    font-size: 36px;
     line-height: 1;
     user-select: none;
     pointer-events: none;
@@ -223,6 +223,22 @@
     box-shadow: 0 0 0.12em rgba(255, 255, 255, 0.8);
   }
   /* the iris: a round opening, closing to a color and opening again */
+  /* into a black hole: once the view has closed, the hero, spinning fast,
+     shrinks from filling the sky to nothing (from Leo's Emojiscope) */
+  #tunnel { position: absolute; inset: 0; z-index: 15; display: none; overflow: hidden; pointer-events: none; container-type: size; background: #000; }
+  #tunnel.on { display: block; }
+  /* (a wormhole's: on white, without the spin) */
+  #tunnel.worm { background: #feffff; }
+  #tunnel.worm.on .t1 { animation: none; }
+  #tunnel .t0 { position: absolute; font-size: 10cqh; line-height: 1; white-space: nowrap; transform: translate(-50%, -50%); top: 50%; left: 50%; }
+  #tunnel .t1 { display: block; }
+  #tunnel.on .t1 { animation: tunnelSpin 0.1188s linear infinite; }
+  #tunnel .t2 { display: block; transform: scale(6.04); }
+  #tunnel .t3 { display: block; transform: scale(0.03); }
+  #tunnel.on .t3 { animation: tunnelGrow 3s ease-in-out forwards; }
+  @keyframes tunnelSpin { from { transform: translate(1.6cqw, 1.3cqh) rotate(0deg) translate(0.3cqw, -0.2cqh); }
+                          to { transform: translate(1.6cqw, 1.3cqh) rotate(360deg) translate(0.3cqw, -0.2cqh); } }
+  @keyframes tunnelGrow { 0% { transform: scale(250); } 100% { transform: scale(0.03); } }
   #iris { position: absolute; left: 50%; top: 50%; z-index: 15; display: none; border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; }
   /* painted planets */
   .art { position: relative; display: inline-block; line-height: 1; }
@@ -248,10 +264,11 @@
   }
   #banner.on { display: block; animation: banner 2.6s ease forwards; }
   #banner small { display: block; font-size: 0.5em; font-weight: 700; }
-  /* the texts: in the top left corner (inside the planets' markers at the edge),
-     a line a second, each fading away over 10 seconds */
+  /* the texts: from just below the top right corner (inside the planets'
+     markers at the edge), left-justified, a line a second, each fading away
+     over 10 seconds */
   #verse {
-    position: absolute; top: 22%; left: 64px; z-index: 13; pointer-events: none; max-width: 52%;
+    position: absolute; top: calc(var(--pad) + 44px); right: 64px; left: auto; text-align: left; z-index: 13; pointer-events: none; max-width: 52%;
     color: #fff; font-family: ui-monospace, Menlo, Consolas, "Courier New", monospace; font-weight: 600; white-space: pre; line-height: 1.45;
     text-shadow: 0 0 3px #000, 0 0 6px #000, 0 0 12px rgba(0, 0, 0, 0.9), 2px 2px 0 #000;
   }
@@ -677,6 +694,7 @@
     <div id="decor"></div>
     <canvas id="deep"></canvas>
     <div id="iris"></div>
+    <div id="tunnel" aria-hidden="true"><span class="t0"><span class="t1"><span class="t2"><span class="t3">🤩</span></span></span></span></div>
     <canvas id="map"></canvas>
     <div id="mapTog">
       <button data-show="planets" aria-label="Planets" title="Planets" aria-pressed="true">🪐<span> Planets</span></button>
@@ -1067,7 +1085,8 @@
     return Math.max(0.45, Math.min(1.4, Math.min(w, h) / 600));
   }
   let K = computeScale();
-  hero.style.fontSize = (72 * K) + 'px';
+  const HERO = 36;                 // the hero's size (px, before scaling by K)
+  hero.style.fontSize = (HERO * K) + 'px';
 
   // When the window is resized or the phone is turned, rescale what's in the sky
   function rescale() {
@@ -1075,7 +1094,7 @@
     if (Math.abs(k - K) < 0.001) return;
     const ratio = k / K;
     K = k;
-    hero.style.fontSize = (72 * K) + 'px';
+    hero.style.fontSize = (HERO * K) + 'px';
     for (const c of clouds) {
       c.size *= ratio;
       c.x *= ratio;
@@ -1909,6 +1928,11 @@
     }
     const c = makeCloud(kind, emoji);
     c.el.style.filter = tint;
+    // around Earth, rockets and satellites are smaller
+    if (layer >= 4 && spaceLayer(layer) <= 5 && (emoji === '🚀' || emoji === '🛰️')) {
+      c.size *= 0.6;
+      c.el.style.fontSize = c.size + 'px';
+    }
     const s = c.size * 1.3;
     if (parked) {
       // a plane standing on the ground, just out of view, for the hero to take
@@ -2988,11 +3012,12 @@
   // The long way out: past the Kuiper belt the distances stay true, but the
   // hero covers them WARP times faster than its speed says (rising from 1 at
   // the belt's outer edge to WARP at the start of the heliosheath). Not on a
-  // comet or Voyager (they keep their own courses), nor falling into a hole.
+  // comet or Voyager (they keep their own courses), nor falling into a hole,
+  // nor past the Oort cloud (where the top speed is low, to steer among the holes).
   const WARP = 5;
   let warp = 1;
   function warpNow() {
-    if (!leftEarth || (mount && mount.src) || mode === 'hole' || mode === 'dig') return 1;
+    if (!leftEarth || (mount && mount.src) || mode === 'hole' || mode === 'dig' || inVoid()) return 1;
     const d = sunDist();
     return d <= 7.07 ? 1 : d >= 9.4 ? WARP : 1 + (WARP - 1) * (d - 7.07) / (9.4 - 7.07);
   }
@@ -3030,7 +3055,7 @@
       const c = list === moons ? b.c : b, mass = (list === moons ? b.mass : MASS[b.name]) || 0;
       const solid = c && captor(c) && c.armed && !c.mounted && !(c.ignoreUntil > now);
       if (mass || solid) near.push({ b, pull: GRAV * Math.pow(mass, 0.35),
-                                     hit: solid ? 0.98 * (0.38 * 72 + c.size * 0.38 / K) : 0 });
+                                     hit: solid ? 0.98 * (0.38 * HERO + c.size * 0.38 / K) : 0 });
     }
     if (!near.length) return;
     const n = onBody ? 1 : Math.max(1, Math.min(300, Math.ceil(way / GRAV_STEP))), t = dt / n;
@@ -3116,11 +3141,11 @@
     // as large as fits, up to a comfortable size, with every line whole
     const g = openPoem.g || (openPoem.g = document.createElement('canvas').getContext('2d'));
     g.font = `600 100px ${POEM_FONT}`;
-    const wide = Math.max(1, ...lines.map(l => g.measureText(l).width));
-    // (it stays left of the hero, in the middle: never over it)
-    const left = Math.min(64, panel.clientWidth * 0.06);
-    const W = Math.max(60, panel.clientWidth / 2 - left - 72 * K * 0.75 - 16);
-    verseEl.style.left = left + 'px';
+    const wide = Math.max(1, ...lines.map(l => g.measureText(unslash(l)).width));
+    // (it stays right of the hero, in the middle: never over it)
+    const right = Math.min(64, panel.clientWidth * 0.06);
+    const W = Math.max(60, panel.clientWidth / 2 - right - HERO * K * 0.75 - 16);
+    verseEl.style.right = right + 'px';
     verseEl.style.maxWidth = W + 'px';
     verseEl.style.fontSize = Math.max(8, Math.min(Math.max(17, panel.clientWidth / 32), 100 * W / wide)).toFixed(1) + 'px';
     const pieces = [];
@@ -3135,7 +3160,8 @@
             // apart from the middle of the line, evenly
             const it = document.createElement('i');
             it.textContent = ch;
-            const off = (n++ - (l.length - 1) / 2) / Math.max(1, l.length);
+            const len = unslash(l).length;
+            const off = (n++ - (len - 1) / 2) / Math.max(1, len);
             it.style.setProperty('--dx', (off * 2.4).toFixed(3) + 'em');
             b.append(it);
           }
@@ -3150,8 +3176,9 @@
     const end = timeline(pieces, (b, t) => verseTimers.push(setTimeout(() => b.classList.add('on'), t)));
     verseTimers.push(setTimeout(() => { verseEl.innerHTML = ''; verseBusy = false; }, end + 10000));
   }
-  // a line's pieces: each "/" ends one (and stays with it)
-  const pauses = l => l.split(/(?<=\/)/);
+  // a line's pieces: each "/" ends one (the slash itself isn't shown)
+  const pauses = l => l.split(/\s*\/\s*/).map((p, j) => (j ? ' ' : '') + p);
+  const unslash = l => pauses(l).join('');
   // a line a second; within a line, each "/" waits half a second more.
   // Calls show(piece, ms) for each piece and returns when the last one shows.
   function timeline(lines, show, t = 0) {
@@ -3173,7 +3200,7 @@
     drawCloudFrame(poemFrame, poemSvg);
     const g = fitPoem.g || (fitPoem.g = document.createElement('canvas').getContext('2d'));
     g.font = `600 100px ${POEM_FONT}`;
-    const wide = Math.max(1, ...poemLines.map(l => g.measureText(l).width));
+    const wide = Math.max(1, ...poemLines.map(l => g.measureText(unslash(l)).width));
     const W = poemPanel.clientWidth * 0.88, H = poemPanel.clientHeight * 0.86;
     const size = Math.max(8, Math.floor(Math.min(100 * W / wide, H / (poemLines.length * 1.35))));
     poemText.style.fontSize = size + 'px';
@@ -3333,9 +3360,18 @@
   // when fast, so that's 6,300 px/s, less up to 450 px/s for the thing's own
   // speed: the top speed is just below.
   const MAX_SPEED = 5800, FINE_STEP = 1 / 60;
+  // Past the Oort cloud everything goes slower, so that it can be steered
+  // among the black holes (and can't outrun one)
+  const VOID_SPEED = 700;
   function capSpeed() {
-    const cap = (x, y) => { const v = Math.hypot(x, y); return v > MAX_SPEED ? MAX_SPEED / v : 1; };
-    if (mode === 'ride' && mount.src) {
+    const top = inVoid() ? VOID_SPEED : MAX_SPEED;
+    const cap = (x, y) => { const v = Math.hypot(x, y); return v > top ? top / v : 1; };
+    if (mode === 'ride' && mount.src && inVoid()) {
+      // a ridden body: its whole speed, its own course and the steering together
+      const s = mount.src, ox = s.offVx || 0, oy = s.offVy || 0;
+      const tx = (s.ownVx || 0), ty = (s.ownVy || 0), k = cap(tx, ty);
+      if (k < 1) { s.offVx = tx * k - (tx - ox); s.offVy = ty * k - (ty - oy); }
+    } else if (mode === 'ride' && mount.src) {
       const s = mount.src, k = cap(s.offVx || 0, s.offVy || 0);
       if (k < 1) { s.offVx *= k; s.offVy *= k; }
     } else if (mode === 'ride') {
@@ -3350,12 +3386,15 @@
   // ---- Out of the Oort cloud ----
   // Emerging from it, the hero slows to a stop; after that it can speed up again
   const BRAKE_TIME = 3;                      // seconds
-  let braking = 0, brakeV = null, wasOut = false;
+  let braking = 0, brakeV = null, brakeBase = null, wasOut = false;
   function brake(dt) {
     const out = inVoid(), src = mode === 'ride' && mount.src;
     if (out && !wasOut) {
       braking = BRAKE_TIME;
-      brakeV = src ? [src.offVx || 0, src.offVy || 0] : [vx, vy];
+      // (a comet, asteroid or Voyager ridden stops too: its own course is
+      // cancelled by its rider's steering)
+      brakeV = src ? [src.ownVx || 0, src.ownVy || 0] : [vx, vy];
+      brakeBase = src ? [(src.ownVx || 0) - (src.offVx || 0), (src.ownVy || 0) - (src.offVy || 0)] : null;
       rideBurst = null;
     }
     wasOut = out;
@@ -3363,7 +3402,7 @@
     if (!braking) return;
     braking = Math.max(0, braking - dt);
     const x = brakeV[0] * braking / BRAKE_TIME, y = brakeV[1] * braking / BRAKE_TIME;
-    if (src) { src.offVx = x; src.offVy = y; return; }         // (a comet keeps its own slow course)
+    if (src) { src.offVx = x - brakeBase[0]; src.offVy = y - brakeBase[1]; return; }
     vx = x;
     vy = y;
     if (mode === 'ride') { mount.vx = x; mount.vy = y; }
@@ -3376,12 +3415,33 @@
   // the Sun. Wormholes work the same way, but the iris is white and they lead
   // to the centre of the Earth.
   const HOLE_SIZE = 340, PULL_R = 1100, TRAP_R = 380, FALL_TIME = 5, IRIS_TIME = 0.9;
+  // a black hole's pull reaches twice as far as a wormhole's, and once in it
+  // nothing gets away (it's stronger than any thrust, at the top speed out there)
+  const pullR = hole => hole.worm ? PULL_R : 2 * PULL_R;
   const irisEl = document.getElementById('iris');
+  const tunnelEl = document.getElementById('tunnel'), TUNNEL_TIME = 3;
   let hole = null, nextHole = 0;
+  // the ones the hero has come across stay where they are (from the Sun), to
+  // be found again; the nearest few are marked at the edges and on the map
+  const holesKnown = [], MAX_HOLE_MARKS = 5, HOLE_ICON = { false: '⚫', true: '🌀' };
+  const holeAt = k => ({ x: SOL.x + k.sx, y: SOL.y + k.sy });
+  function nearestHoles(x, y) {
+    return holesKnown.map(k => ({ k, d: Math.hypot(SOL.x + k.sx - x, SOL.y + k.sy - y) }))
+      .sort((a, b) => a.d - b.d).slice(0, MAX_HOLE_MARKS).map(o => o.k);
+  }
+  function updateHoleMarks(w, h) {
+    const near = new Set(inVoid() && mode !== 'hole' ? nearestHoles(camX, heroY) : []);
+    for (const k of holesKnown) {
+      const at = holeAt(k), ex = (at.x - camX) * K, ey = (at.y - heroY) * K, r = HOLE_SIZE * K / 2;
+      const inView = Math.abs(ex) < w / 2 + r && Math.abs(ey) < h / 2 + r;
+      if (!near.has(k) || inView) { k.mark.style.display = 'none'; continue; }
+      placeMark(k, ex, ey, w, h);
+    }
+  }
   let iris = 1, irisColor = '#000';          // how far open: 0 to 1
   function updateIris(w, h, dt) {
     if (mode === 'hole') {
-      irisColor = hole.worm ? '#fff' : '#000';
+      irisColor = hole.worm ? '#feffff' : '#000';
       iris = 1 - step(FALL_TIME, FALL_TIME + IRIS_TIME, hole.t);
     } else iris = Math.min(1, iris + dt / IRIS_TIME);
     irisEl.style.display = iris < 1 ? 'block' : 'none';
@@ -3397,11 +3457,22 @@
         return;
       }
       if (!nextHole) nextHole = now + 8000 + Math.random() * 7000;
+      if (!hole) {
+        // one already come across, near enough: it's still there
+        const again = holesKnown.find(k => { const at = holeAt(k); return Math.hypot(at.x - camX, at.y - heroY) < 5000; });
+        if (again) {
+          const el = document.createElement('div');
+          el.className = again.worm ? 'hole worm' : 'hole';
+          panel.insertBefore(el, hero);
+          const at = holeAt(again);
+          hole = { el, worm: again.worm, wx: at.x, wy: at.y, known: again };
+        }
+      }
       if (!hole && now > nextHole) {
         // somewhere ahead, more or less, out of view
         const speed = Math.hypot(vx, vy);
         const a = speed > 1 ? Math.atan2(vy, vx) : Math.random() * 2 * Math.PI;
-        const ahead = Math.max(1500, Math.hypot(w, h) / 2 / K + HOLE_SIZE, speed * 1.5), off = (Math.random() * 2 - 1) * 1000;
+        const ahead = Math.max(2 * PULL_R + 800, Math.hypot(w, h) / 2 / K + HOLE_SIZE, speed * 1.5), off = (Math.random() * 2 - 1) * 1000;
         const el = document.createElement('div');
         const worm = Math.random() < 0.5;
         el.className = worm ? 'hole worm' : 'hole';
@@ -3419,6 +3490,12 @@
           dy += my * back;
         }
         const d = Math.hypot(dx, dy) || 1;
+        // come across: once it's in sight, it's remembered
+        if (!hole.known && Math.abs(dx * K) < w / 2 + HOLE_SIZE * K / 2 && Math.abs(dy * K) < h / 2 + HOLE_SIZE * K / 2) {
+          hole.known = { sx: hole.wx - SOL.x, sy: hole.wy - SOL.y, worm: hole.worm };
+          makeMark(hole.known, '', HOLE_ICON[hole.worm], '');
+          holesKnown.push(hole.known);
+        }
         if (d > Math.max(6000, Math.hypot(vx, vy) * 2)) {
           hole.el.remove();
           hole = null;
@@ -3436,9 +3513,10 @@
           actionBtn.textContent = ACTION_ICON.hole;
           const sp = Math.hypot(vx, vy);
           if (sp > 500) { vx *= 500 / sp; vy *= 500 / sp; }
-        } else if (d < PULL_R) {
+        } else if (d < pullR(hole)) {
           if (shields) setShields(0);                      // no shield holds against it
-          const g = 2400 * (1 - d / PULL_R) + 300;
+          const R = pullR(hole);
+          const g = hole.worm ? 2400 * (1 - d / R) + 300 : 2600 + 1200 * (1 - d / R);
           pullHero(dx / d * g * dt, dy / d * g * dt);
         }
       }
@@ -3912,6 +3990,8 @@
       emoji(e, x, y, 14 * u);
       label('ship', x, y + 8 * u, 8, '#9fd4ff');
     }
+    // the nearest black holes and wormholes come across
+    for (const k of nearestHoles(hx, hy)) emoji(HOLE_ICON[k.worm], ...from(k.sx, k.sy), 13 * u);
     if (!lost) you(...from(hx - SOL.x, hy - SOL.y), 15 * u);
     // the region of space (below the buttons)
     if (show.regions || lost) {
@@ -3985,11 +4065,11 @@
   const rings = [];
   const RING_LIFE = 0.7;     // seconds to shrink and fade away
   let ringClock = 0;
-  function puffRing(a, back = 0.5 * 72 * K, down = 0) {     // just behind the hero
+  function puffRing(a, back = 0.5 * HERO * K, down = 0) {     // just behind the hero
     const { w, h } = panelSize();
     const el = document.createElement('div');
     el.className = 'ring';
-    el.style.fontSize = (72 * K) + 'px';
+    el.style.fontSize = (HERO * K) + 'px';
     panel.insertBefore(el, hero);
     rings.push({ el, age: 0,
                  x: w / 2 - Math.cos(a) * back, wy: worldY(h / 2 + down - Math.sin(a) * back, h),
@@ -4210,8 +4290,17 @@
       vx = approach(vx, (hole.wx - camX) * 3, 5, dt);
       vy = approach(vy, (hole.wy - heroY) * 3, 5, dt);
       hole.t += dt;
-      if (hole.t >= FALL_TIME + IRIS_TIME) {
+      // (once the view has closed, the hero spins away to nothing: in the dark
+      // for a black hole, in the light for a wormhole; then the view opens on
+      // the centre of the Earth)
+      const tunnel = TUNNEL_TIME;
+      if (hole.t >= FALL_TIME + IRIS_TIME && !tunnelEl.classList.contains('on')) {
+        tunnelEl.classList.toggle('worm', hole.worm);
+        tunnelEl.classList.add('on');
+      }
+      if (hole.t >= FALL_TIME + IRIS_TIME + tunnel) {
         iris = 0;
+        tunnelEl.classList.remove('on');
         enterCore();                       // black hole or wormhole: to the Earth's core
       }
     } else if (mode === 'dig') {
@@ -4334,7 +4423,7 @@
     const starVx = still ? 0 : vx - carried.ownVx, starVy = still ? 0 : vy - carried.ownVy;
     skyX += starVx * warp * dt * K;
     skyY += starVy * warp * dt * K;
-    const heroR = 0.38 * 72 * K;   // the hero's collision radius
+    const heroR = 0.38 * HERO * K;   // the hero's collision radius
     for (let i = clouds.length - 1; i >= 0; i--) {
       const c = clouds[i];
       // rockets lifting off speed up
@@ -4573,6 +4662,7 @@
     updateSky(now);
     updateRings(dt, h);
     updateHole(w, h, now, dt);
+    updateHoleMarks(w, h);
     drawDeep(w, h);
     updateIris(w, h, dt);
     if (!earth && heroLayer >= 4) makeSolarSystem(w, h);
@@ -4599,19 +4689,19 @@
       if (mode === 'ride') {
         f = 0.4;
         mount.ox = 0;
-        mount.oy = 72 * K * f * 0.45 + ms * 0.2;
+        mount.oy = HERO * K * f * 0.45 + ms * 0.2;
         mount.fx = mount.fy = 0;
       } else {
         const p = mode === 'planet' ? 1 : Math.min(1, mount.t / (mount.quick ? QUICK_LAND : LAND_TIME));
         const ease = p * p * (3 - 2 * p);
         // (on an asteroid the hero, and its ship beside it, shrink to fit on the rock)
         const fEnd = mount.quick
-          ? Math.min(0.32, 0.4 * ms / (K * (72 + (landedShip ? landedShip.wsize / 0.4 : 0)))) : 0.32;
+          ? Math.min(0.32, 0.4 * ms / (K * (HERO + (landedShip ? landedShip.wsize / 0.4 : 0)))) : 0.32;
         f = 1 - (1 - fEnd) * ease;
         // spiral in to the very center, ending upright — except on Earth, where
         // the hero stands on the ball itself
         const center = !mount.home;
-        const rest = center ? 0 : 72 * K * f * 0.45 + ms * mount.ball;
+        const rest = center ? 0 : HERO * K * f * 0.45 + ms * mount.ball;
         const r = mount.r0 * K + (rest - mount.r0 * K) * ease;
         const th = mount.th0 + mount.sweep * ease;
         mount.fx = mount.ox + r * Math.cos(th);
@@ -4624,7 +4714,7 @@
         if (mount.quick) {
           // upright all the way; the hero and its ship end side by side in the middle
           turn = 0;
-          if (landedShip) mount.fx -= ease * (72 * K * f * 0.5 + landedShip.wsize * K * f / 0.4 * 0.55) / 2;
+          if (landedShip) mount.fx -= ease * (HERO * K * f * 0.5 + landedShip.wsize * K * f / 0.4 * 0.55) / 2;
         }
       }
       fx = mount.fx;
@@ -4644,16 +4734,22 @@
       if (shipEl) {
         const bw = hero.offsetWidth / 2, bh = hero.offsetHeight / 2;
         const ax = faceEl.offsetLeft + faceEl.offsetWidth / 2 - bw, ay = faceEl.offsetTop + faceEl.offsetHeight / 2 - bh;
-        const fs = 72 * K * f, ss = landedShip.wsize * K * f / 0.4;
-        // on board, then (once down) stepping off to stand beside it
-        const p = mount.quick ? (mode === 'planet' ? 1 : Math.min(1, mount.t / QUICK_LAND))
-                : mode === 'planet' ? Math.min(1, (mount.t2 || 0) / 0.6) : 0, e = p * p * (3 - 2 * p);
-        const ox = e * (fs * 0.5 + ss * 0.55), oy = (1 - e) * (fs * 0.45 + ss * 0.2) + e * (fs - ss) / 2;
+        // how far down: on a planet, the ship grows a little as it comes down, so it isn't tiny there
+        const pl = mode === 'planet' ? 1 : Math.min(1, mount.t / (mount.quick ? QUICK_LAND : LAND_TIME)), le = pl * pl * (3 - 2 * pl);
+        const fs = HERO * K * f, ss = landedShip.wsize * K * f / 0.4 * (mount.quick ? 1 : 1 + 0.7 * le);
+        // on board; once down the hero climbs down and walks out to stand beside it
+        // (on a rock, side by side as it lands)
+        const t2 = mode === 'planet' ? mount.t2 || 0 : 0;
+        const down = mount.quick ? 1 : Math.min(1, t2 / 0.4), de = down * down * (3 - 2 * down);
+        const walk = mount.quick ? le : Math.max(0, Math.min(1, (t2 - 0.4) / 0.9));
+        const ox = walk * (fs * 0.5 + ss * 0.55), oy = (1 - de) * (fs * 0.45 + ss * 0.2) + de * (fs - ss) / 2;
         const a = turn * Math.PI / 180, c = Math.cos(a), s2 = Math.sin(a);
         shipEl.style.fontSize = ss + 'px';
-        // (its own heading while coming down; upright once it's down and stepped off)
-        const up = mode === 'planet' ? Math.min(1, (mount.t2 || 0) / 0.6) : 0, ue = up * up * (3 - 2 * up);
-        const rot = (landedShip.rot || 0) * (1 - ue) + turn * ue;
+        // it turns, the short way, from its heading in flight to standing on the
+        // ground (a rocket nose up, a UFO level) by the time it touches down
+        const stand = landedShip.emoji === '🚀' ? (landedShip.flip ? 45 : -45) : 0;
+        const r0 = landedShip.rot || 0, turnBy = ((stand - r0) % 360 + 540) % 360 - 180;
+        const rot = r0 + turnBy * le;
         shipEl.style.transform = `translate(-50%, -50%) translate(${(ax + ox * c - oy * s2).toFixed(1)}px, ${(ay + ox * s2 + oy * c).toFixed(1)}px) rotate(${rot.toFixed(1)}deg)${landedShip.flip || ''}`;
       }
       const nose = piloted() && mount.thrust && mount.emoji === '🚀'
@@ -4702,15 +4798,15 @@
     if (aimOn) {
       const bw = hero.offsetWidth / 2, bh = hero.offsetHeight / 2;
       const ax = faceEl.offsetLeft + faceEl.offsetWidth / 2 - bw, ay = faceEl.offsetTop + faceEl.offsetHeight / 2 - bh;
-      const a = (rocketH - spin) * Math.PI / 180, r = 72 * K * heroScale * 0.62 + 7 * K;   // (the hero may be tilted)
-      pointerEl.style.fontSize = 72 * K + 'px';
+      const a = (rocketH - spin) * Math.PI / 180, r = HERO * K * heroScale * 0.62 + 7 * K;   // (the hero may be tilted)
+      pointerEl.style.fontSize = HERO * K + 'px';
       pointerEl.style.transform = `translate(-50%, -50%) translate(${(ax + Math.cos(a) * r).toFixed(1)}px, ${(ay + Math.sin(a) * r).toFixed(1)}px) ` +
                                   `rotate(${(rocketH - spin + 90).toFixed(1)}deg)`;
     }
     if (shields) {
       // round the ship and its rider (or the hero alone)
-      const bw = hero.offsetWidth / 2, bh = hero.offsetHeight / 2, fr = 72 * K * heroScale * 0.5;
-      let cx = 0, cy = 0, R = 72 * K * 0.75;
+      const bw = hero.offsetWidth / 2, bh = hero.offsetHeight / 2, fr = HERO * K * heroScale * 0.5;
+      let cx = 0, cy = 0, R = HERO * K * 0.75;
       if (mode === 'ride' && mount) {
         const ms = mount.src ? mount.src.size : mount.wsize * K;
         const ax = faceEl.offsetLeft + faceEl.offsetWidth / 2 - bw, ay = faceEl.offsetTop + faceEl.offsetHeight / 2 - bh;
@@ -4721,7 +4817,7 @@
       let hug = null;
       if (shields >= BULLET) {
         // the saucer shield: round the ship itself, turning with it (the left tip leads)
-        R = 72 * K * 0.9;
+        R = HERO * K * 0.9;
         if (mode === 'ride' && mount) {
           R = (mount.src ? mount.src.size : mount.wsize * K) * 1.05;
           cx = mount.ox - fx; cy = mount.oy - fy;
@@ -4760,7 +4856,7 @@
     }
     // underground: dark, but for a little light round the hero (gone once out)
     darkEl.style.display = mode === 'dig' ? 'block' : 'none';
-    if (mode === 'dig') darkEl.style.setProperty('--lit', (72 * K * 0.85).toFixed(1) + 'px');
+    if (mode === 'dig') darkEl.style.setProperty('--lit', (HERO * K * 0.85).toFixed(1) + 'px');
     hudEl.style.display = place ? 'block' : 'none';
     if (place && hudEl.textContent !== place) hudEl.textContent = place;
   }
