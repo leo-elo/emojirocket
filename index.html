@@ -257,11 +257,36 @@
   }
   #verse span { display: block; opacity: 0; }
   #verse span.on { animation: verse 10s linear forwards; }
-  /* each letter drifts away from the others as the line fades */
+  /* the letters drift apart, steadily, until the line has faded away */
   #verse i { display: inline-block; font-style: normal; white-space: pre; }
-  #verse span.on i { animation: drift 10s cubic-bezier(0.55, 0, 0.9, 0.6) forwards; }
+  #verse span.on i { animation: drift 10s linear forwards; }
   @keyframes verse { 0% { opacity: 0; } 6% { opacity: 1; } 45% { opacity: 1; } 100% { opacity: 0; } }
-  @keyframes drift { from { transform: none; } to { transform: translate(var(--dx), var(--dy)) rotate(var(--r)); } }
+  @keyframes drift { from { transform: none; } to { transform: translateX(var(--dx)); } }
+  /* on touchscreens the texts are a full-screen dream, black inside the cloud border, a line a second;
+     a click (or Esc / Enter) closes it and the game goes on */
+  #poemModal {
+    position: fixed; inset: 0; z-index: 100; display: none; align-items: center; justify-content: center;
+    background-color: #1b1b1b; background-image: radial-gradient(#333 1.5px, transparent 1.5px); background-size: 12px 12px;
+    cursor: pointer;
+  }
+  #poemModal { opacity: 0; transition: opacity 0.8s ease; }
+  #poemModal.on { display: flex; }
+  #poemModal.shown { opacity: 1; }
+  #poemFrame { position: relative; padding: var(--pad); }
+  #poemSvg { position: absolute; z-index: 0; overflow: visible; pointer-events: none; filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.55)); }
+  #poemPanel {
+    position: relative; z-index: 1; box-sizing: border-box; overflow: hidden;
+    width: calc(99vw - var(--cloud)); height: calc(99vh - var(--cloud)); height: calc(99dvh - var(--cloud));
+    border: clamp(3px, 0.8vmin, 6px) solid #000; border-radius: clamp(18px, 4vmin, 36px);
+    background: #000; display: flex; align-items: center; justify-content: center;
+  }
+  #poemText { color: #fff; font-family: ui-monospace, Menlo, Consolas, "Courier New", monospace; font-weight: 600; white-space: pre; line-height: 1.35; }
+  #poemText span { display: block; opacity: 0; transition: opacity 0.9s ease; }
+  #poemText span.shown { opacity: 1; }
+  #poemX {
+    position: absolute; right: 12px; top: 12px; z-index: 2; width: 40px; height: 40px; padding: 0; cursor: pointer;
+    font: bold 20px/1 ui-monospace, Menlo, Consolas, "Courier New", monospace; color: #fff; background: #000; border: 2px solid #fff; border-radius: 10px;
+  }
   @keyframes banner {
     0% { opacity: 0; transform: translate(-50%, -50%) scale(0.7); }
     12% { opacity: 1; transform: translate(-50%, -50%) scale(1.05); }
@@ -707,6 +732,11 @@
   <div id="stick" aria-label="Steer"><div id="knob"></div></div>
   <button id="action" aria-label="Action">⤴️</button>
   <button id="eject" aria-label="Eject" title="Eject">⏏️</button>
+</div>
+<div id="poemModal" role="dialog" aria-modal="true" aria-label="Text" title="Tap to close">
+  <div id="poemFrame"><svg id="poemSvg" aria-hidden="true"></svg>
+    <div id="poemPanel"><button id="poemX" aria-label="Close">✕</button><div id="poemText"></div></div>
+  </div>
 </div>
 <script>
   const panel = document.getElementById('panel');
@@ -2569,7 +2599,9 @@
     return base + (NEAR_SHARE - base) * c.grow;
   }
 
+  const MAX_MARKS = 5;                 // only the nearest few are marked at the edges
   function updateBodies(w, h, inSpace, dt) {
+    const marks = [];
     for (const c of bodies) {
       const near = step(900, 260, Math.hypot(c.wx - camX, c.wyc - heroY));
       const size = (c.def.comet || c.def.probe ? c.share : grownShare(c, c.share, near, dt)) * Math.min(w, h);
@@ -2589,8 +2621,13 @@
       c.inView = inView;
       c.el.style.display = inSpace && inView && !c.mounted ? '' : 'none';
       if (!inSpace || inView || inVoid() || !shown(c)) { c.mark.style.display = 'none'; continue; }
-      placeMark(c, ex, ey, w, h);
+      marks.push({ c, ex, ey, d: Math.hypot(ex, ey) });
     }
+    marks.sort((p, q) => p.d - q.d);
+    marks.forEach((m, i) => {
+      if (i < MAX_MARKS) placeMark(m.c, m.ex, m.ey, w, h);
+      else m.c.mark.style.display = 'none';
+    });
   }
 
   // ---- Orbits ----
@@ -3065,9 +3102,12 @@
   const verseEl = document.getElementById('verse');
   const poemSeen = new Set(), poemQueue = [];
   const POEM_FONT = 'ui-monospace, Menlo, Consolas, "Courier New", monospace';
-  const poemOpen = false;                                  // (texts no longer pause the game)
   let verseBusy = false, verseTimers = [];
+  // computers: in the corner, the game going on; touchscreens: full screen, paused
   function openPoem(key) {
+    if (document.body.classList.contains('touch')) openModal(key); else openVerse(key);
+  }
+  function openVerse(key) {
     const lines = POEMS[key].split('\n');
     verseEl.innerHTML = '';
     // as large as fits, up to a comfortable size, with every line whole
@@ -3085,13 +3125,11 @@
       const sp = document.createElement('span');
       if (!l) { sp.textContent = '\u00a0'; sp.style.height = '0.6em'; }
       else [...l].forEach((ch, n) => {
-        // apart from the middle of the line, and a little every which way
+        // apart from the middle of the line, evenly
         const it = document.createElement('i');
         it.textContent = ch;
         const off = (n - (l.length - 1) / 2) / Math.max(1, l.length);
-        it.style.setProperty('--dx', (off * 2.2 + (Math.random() - 0.5) * 0.6).toFixed(2) + 'em');
-        it.style.setProperty('--dy', ((Math.random() - 0.5) * 1.1).toFixed(2) + 'em');
-        it.style.setProperty('--r', ((Math.random() - 0.5) * 50).toFixed(0) + 'deg');
+        it.style.setProperty('--dx', (off * 2.4).toFixed(3) + 'em');
         sp.append(it);
       });
       verseEl.append(sp);
@@ -3102,6 +3140,68 @@
     verseTimers = spans.map((sp, k) => setTimeout(() => sp.classList.add('on'), 1000 * k));
     verseTimers.push(setTimeout(() => { verseEl.innerHTML = ''; verseBusy = false; }, 1000 * (spans.length - 1) + 10000));
   }
+  // ---- On touchscreens: the full-screen text, pausing the game ----
+  const poemModal = document.getElementById('poemModal'), poemFrame = document.getElementById('poemFrame');
+  const poemSvg = document.getElementById('poemSvg'), poemPanel = document.getElementById('poemPanel');
+  const poemText = document.getElementById('poemText');
+  let poemOpen = false, poemTimer = 0, poemLines = [];
+  // as large as it goes with every line whole on its own line
+  function fitPoem() {
+    if (!poemOpen) return;
+    drawCloudFrame(poemFrame, poemSvg);
+    const g = fitPoem.g || (fitPoem.g = document.createElement('canvas').getContext('2d'));
+    g.font = `600 100px ${POEM_FONT}`;
+    const wide = Math.max(1, ...poemLines.map(l => g.measureText(l).width));
+    const W = poemPanel.clientWidth * 0.88, H = poemPanel.clientHeight * 0.86;
+    const size = Math.max(8, Math.floor(Math.min(100 * W / wide, H / (poemLines.length * 1.35))));
+    poemText.style.fontSize = size + 'px';
+  }
+  if (window.ResizeObserver) new ResizeObserver(fitPoem).observe(poemPanel);
+  window.addEventListener('resize', fitPoem);
+  function openModal(key) {
+    poemLines = POEMS[key].split('\n');
+    poemText.innerHTML = '';
+    for (const l of poemLines) {
+      const sp = document.createElement('span');
+      sp.textContent = l || ' ';
+      poemText.append(sp);
+    }
+    poemOpen = true;
+    letGo();
+    poemModal.classList.add('on');
+    void poemModal.offsetWidth;
+    poemModal.classList.add('shown');                       // fades in
+    poemClosing = false;
+    fitPoem();
+    // one line a second (blank lines are just room between stanzas)
+    const spans = [...poemText.children].filter((sp, i) => poemLines[i]);
+    let k = 0;
+    clearInterval(poemTimer);
+    const next = () => { if (k < spans.length) spans[k++].classList.add('shown'); else clearInterval(poemTimer); };
+    setTimeout(next, 800);                                   // (once it has faded in)
+    poemTimer = setInterval(next, 1000);
+  }
+  // it fades out, and then the game goes on
+  let poemClosing = false;
+  function closePoem() {
+    if (!poemOpen || poemClosing) return;
+    poemClosing = true;
+    clearInterval(poemTimer);
+    poemModal.classList.remove('shown');
+    setTimeout(() => {
+      poemClosing = false;
+      poemOpen = false;
+      poemModal.classList.remove('on');
+      letGo();
+      last = performance.now();                            // (no jump in time)
+    }, 800);
+  }
+  for (const ev of ['pointerdown', 'mousedown', 'touchstart', 'wheel'])
+    poemModal.addEventListener(ev, e => e.stopPropagation(), { passive: true });
+  poemModal.addEventListener('click', e => { e.stopPropagation(); closePoem(); });
+  window.addEventListener('keydown', e => {
+    if (poemOpen && (e.key === 'Escape' || e.key === 'Enter')) { e.preventDefault(); e.stopImmediatePropagation(); closePoem(); }
+  }, true);
   function poem(key) {
     if (poemSeen.has(key) || !POEMS[key]) return;
     poemSeen.add(key);
@@ -3110,7 +3210,7 @@
   function showPoems() {
     // (not while landing: only once down, and off the ship)
     if (mode === 'landing' || (mode === 'planet' && mount && (mount.t2 || 0) < 0.8)) return;
-    if (poemQueue.length && !verseBusy) openPoem(poemQueue.shift());
+    if (poemQueue.length && !verseBusy && !poemOpen) openPoem(poemQueue.shift());
   }
   function checkPoems(now, heroLayer) {
     poem('earth');
@@ -3889,7 +3989,7 @@
   function frame(now) {
     const dt = Math.min(Math.max(0, now - last) / 1000, 0.05);
     last = now;
-    if (aboutOpen || controlsOpen) {
+    if (aboutOpen || controlsOpen || poemOpen) {
       // paused
     } else if (mapOpen) {
       const { w, h } = panelSize();           // paused, looking at the map
