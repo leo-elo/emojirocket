@@ -3125,7 +3125,7 @@
     { r: 15.2, name: 'Bow wave',          rgb: '180, 120, 255' }
   ];
   const REGIONS = [[1.45, ''], [1.82, 'Asteroid belt'], [5.5, ''], [7.07, 'Kuiper belt'], [9.4, 'Scattered disc'],
-                   [11, 'Heliosheath'], [OORT[0], 'Interstellar space'], [OORT[1], 'Oort cloud'], [Infinity, 'Interstellar space']];
+                   [11, 'Heliosheath'], [OORT[0], 'Local interstellar space'], [OORT[1], 'Oort cloud'], [Infinity, 'Deep interstellar space']];
   let region = null, lastSunDist = 0, regionMsg = '', regionUntil = 0;
   function updateEdges(w, h, now) {
     if (!leftEarth) {
@@ -3153,12 +3153,12 @@
     // name each region for a few seconds on entering it
     const name = REGIONS.find(q => d < q[0])[1];
     const crossed = region !== null && EDGES.find(e => (e.r - d) * (e.r - lastSunDist) < 0);
-    if (crossed) regionMsg = crossed.name + (name !== region ? ' → ' + (name || 'Solar system') : '');
+    if (crossed) regionMsg = crossed.name;                 // (a crossing: just its own name)
     else if (region !== null && name !== region) regionMsg = name;
     if (crossed || (region !== null && name !== region)) {
       regionUntil = now + 5000;
       const to = name || (d < 1.45 ? 'Inner solar system' : 'Outer solar system');
-      announce(crossed ? crossed.name : to, crossed ? '→ ' + to : '',
+      announce(crossed ? crossed.name : to, '',
                crossed ? crossed.rgb : REGION_TINT[name] || '255, 255, 255', crossed ? 8 : 4);
     }
     region = name;
@@ -3252,7 +3252,7 @@
   // Each region tints the stars, and crossing into one is announced: a flash
   // of its color, its name in large letters, and a jolt of the panel
   const REGION_TINT = { 'Asteroid belt': '255, 190, 120', 'Kuiper belt': '120, 200, 255', 'Scattered disc': '150, 160, 255',
-                        'Heliosheath': '255, 150, 70', 'Interstellar space': '190, 130, 255', 'Oort cloud': '170, 240, 255' };
+                        'Heliosheath': '255, 150, 70', 'Local interstellar space': '190, 130, 255', 'Deep interstellar space': '190, 130, 255', 'Oort cloud': '170, 240, 255' };
   const flashEl = document.getElementById('flash'), bannerEl = document.getElementById('banner');
   let flashA = 0, shake = 0;
   const tint = [255, 255, 255, 0];                         // the stars' tint now (r, g, b, strength)
@@ -4324,7 +4324,7 @@
     ['heliopause', 'Heliopause', () => leftEarth && sunDist() > PAUSE],
     ['bow', 'Bow wave', () => leftEarth && sunDist() > BOW],
     ['oort', 'Oort cloud', () => leftEarth && sunDist() > OORT[0]],
-    ['interstellar', 'Interstellar space', () => leftEarth && sunDist() > VOID]];
+    ['interstellar', 'Deep interstellar space', () => leftEarth && sunDist() > VOID]];
   const EARTH_REGIONS = new Set(['orbit', 'interlunar', 'system']);
   let emergeAt = 0;                      // when the next rocket comes up out of the Earth
   const earthGap = () => earth ? Math.hypot(camX - earth.wx, heroY - earth.wyc) : 0;
@@ -4585,11 +4585,12 @@
   function whereabouts() {
     if (!leftEarth) return layerAt(heroY) >= 4 ? 'Space, just above Earth' : heroY > -HERO_HALF - 5 ? 'On Earth' : 'Earth’s atmosphere';
     const d = sunDist();
-    const name = d > VOID ? 'Interstellar space, past the Oort cloud'
+    const name = d > VOID ? 'Deep interstellar space'
       : REGIONS.find(q => d < q[0])[1] || (d < 1.45 ? 'Inner solar system' : 'Outer solar system');
-    if (mount && mount.src) return `${name} · ${mode === 'ride' ? 'riding' : 'at'} ${mount.name}`;
+    if (mount && mount.src && !mount.globe) return `${name} · ${mode === 'ride' ? 'riding' : 'at'} ${mount.name}`;
     let close = null, best = 4000;
     for (const c of bodies) {
+      if (c.gone || (globeTrip && c === earth)) continue;      // (part V: not near the Earth it's on)
       const gap = Math.hypot(c.wx - camX, c.wyc - heroY);
       if (gap < best) { best = gap; close = c; }
     }
