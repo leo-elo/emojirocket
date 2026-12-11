@@ -2984,6 +2984,8 @@
         }
         put(c, SOL.x + x + (c.offX || 0), SOL.y + y + (c.offY || 0));
       } else if (c.free) {                                     // a comet that was ridden (or knocked off course)
+        const dt0 = dt;
+        if (c === earth && globeTrip) dt = dt / dilation;      // (the Earth flown in part V: in the hero's own time)
         if (c.free.gm && dt > 0) {
           // the Sun's pull: it settles into a new orbit (and the Sun can't be hit)
           const n = Math.max(1, Math.ceil(dt / 0.02)), t = dt / n, soft = 0.15 * SUN_DIST;
@@ -3003,6 +3005,7 @@
         }
         c.free.x += (c.mounted && c.offVx || 0) * dt;
         c.free.y += (c.mounted && c.offVy || 0) * dt;
+        dt = dt0;
         put(c, SOL.x + c.free.x, SOL.y + c.free.y);
         if (c.ownVx || c.ownVy) c.face = faceTransform(c);
       } else if (ORBITS[c.name]) {
@@ -3672,8 +3675,8 @@
   let dilation = 1, dilationShown = 0;
   function timeDilation(dt) {
     const src = mount && mount.src;
-    if (globeTrip) { dilationEl.style.opacity = '0'; dilationShown = 0; return 1; }
-    const v = src ? Math.hypot(src.ownVx || 0, src.ownVy || 0) : Math.hypot(vx, vy);
+    const ef = globeTrip && earth && earth.free;            // (part V: the Earth's speed)
+    const v = ef ? Math.hypot(ef.vx, ef.vy) : src ? Math.hypot(src.ownVx || 0, src.ownVy || 0) : Math.hypot(vx, vy);
     const beta = Math.min(0.97, v / LIGHT);
     const gamma = 1 / Math.sqrt(1 - beta * beta);
     const k = step(0.5, 0.65, beta);
@@ -4560,8 +4563,8 @@
     const v = src ? [src.ownVx || 0, src.ownVy || 0] : [mount.vx, mount.vy];
     const [tx, ty, tvx, tvy] = targetPoint(T);
     const dx = tx - camX, dy = ty - heroY, d = Math.hypot(dx, dy) || 1;
-    const top = (inVoid() ? VOID_SPEED : MAX_SPEED) * 0.9, A = 250 * k;
-    const sp = Math.min(top * k, 0.7 * Math.sqrt(2 * A * d));
+    const top = inVoid() ? VOID_SPEED : MAX_SPEED, A = 250 * k;
+    const sp = Math.min(top * k, 0.85 * Math.sqrt(2 * A * d));
     const ex = (tvx + dx / d * sp) / k - v[0], ey = (tvy + dy / d * sp) / k - v[1], e = Math.hypot(ex, ey);
     if (e < 40) return IDLE;
     const want = Math.atan2(ey, ex) * 180 / Math.PI;
@@ -4571,12 +4574,15 @@
   // Flying a rocket or UFO: where to, and how fast, so as to arrive at a
   // speed it can still turn round from (out there it moves warp times its speed)
   function flyTo(T) {
-    const [tx, ty, tvx, tvy, cruise] = targetPoint(T);
+    let [tx, ty, tvx, tvy, cruise] = targetPoint(T);
     const dx = tx - camX, dy = ty - heroY, d = Math.hypot(dx, dy) || 1;
-    const top = (inVoid() ? VOID_SPEED : MAX_SPEED) * 0.97, A = 1800 * warp;
-    const s = cruise ? top * warp : Math.min(top * warp, 0.85 * Math.sqrt(2 * A * d));
-    const wx = (tvx + dx / d * s) / warp, wy = (tvy + dy / d * s) / warp;
-    const ex = wx - mount.vx, ey = wy - mount.vy, e = Math.hypot(ex, ey);
+    // (the Earth in part V: its own speed and warp, and flat out all the way, since it smashes whatever it hits)
+    const ef = mount.globe && earth.free, k = ef ? (inVoid() ? 1 : warpFor(sunDist())) : warp;
+    if (ef && !inVoid()) cruise = true;
+    const top = inVoid() ? VOID_SPEED : MAX_SPEED, A = 1800 * k;
+    const s = cruise ? top * k : Math.min(top * k, Math.sqrt(2 * A * d));
+    const wx = (tvx + dx / d * s) / k, wy = (tvy + dy / d * s) / k;
+    const ex = wx - (ef ? ef.vx : mount.vx), ey = wy - (ef ? ef.vy : mount.vy), e = Math.hypot(ex, ey);
     const nose = rocketH * Math.PI / 180;
     if (e < 25) return { x: Math.cos(nose), y: Math.sin(nose), p: 1, act: false };
     const want = Math.atan2(ey, ex) * 180 / Math.PI;
