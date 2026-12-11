@@ -2988,6 +2988,11 @@
           c.free.x += c.free.vx * dt;
           c.free.y += c.free.vy * dt;
         }
+        // (the Earth flown in part V goes as fast as a UFO would: warped far out)
+        if (c === earth && globeTrip && !inVoid() && dt > 0) {
+          const wk = warpFor(sunDist()) - 1;
+          c.free.x += c.free.vx * dt * wk; c.free.y += c.free.vy * dt * wk;
+        }
         c.free.x += (c.mounted && c.offVx || 0) * dt;
         c.free.y += (c.mounted && c.offVy || 0) * dt;
         put(c, SOL.x + c.free.x, SOL.y + c.free.y);
@@ -3006,7 +3011,7 @@
       const [x, y] = onEllipse(m.a, m.e, m.peri, m.ph + m.w * solT);
       put(m, m.parent.wx + x, m.parent.wyc + y);
     };
-    around(earth.moons[0]);
+    if (!earth.moons[0].free) around(earth.moons[0]);     // (unless left behind, in part V: then on its own round the Sun)
     for (const m of moons) {
       around(m);
       if (m.c) { m.c.wx = m.wx; m.c.wyc = m.wyc; m.c.ownVx = m.ownVx || 0; m.c.ownVy = m.ownVy || 0; }
@@ -3180,7 +3185,9 @@
   let warp = 1;
   function warpNow() {
     if (!leftEarth || (mount && mount.src) || mode === 'hole' || mode === 'dig' || inVoid()) return 1;
-    const d = sunDist();
+    return warpFor(sunDist());
+  }
+  function warpFor(d) {
     return d <= 7.07 ? 1 : d >= 9.4 ? WARP : 1 + (WARP - 1) * (d - 7.07) / (9.4 - 7.07);
   }
 
@@ -3869,6 +3876,13 @@
     const ex = earth.wx - SOL.x, ey = earth.wyc - SOL.y;
     earth.free = { x: ex, y: ey, vx: ovx, vy: ovy, gm: (ovx * ovx + ovy * ovy) * Math.hypot(ex, ey) };
     earth.ownVx = ovx; earth.ownVy = ovy;
+    // the Moon stays behind: it goes on round the Sun from where it was, as it was going
+    {
+      const luna = earth.moons[0], lx = luna.wx - SOL.x, ly = luna.wyc - SOL.y;
+      const lvx = luna.ownVx || ovx, lvy = luna.ownVy || ovy;
+      luna.free = { x: lx, y: ly, vx: lvx, vy: lvy, gm: (lvx * lvx + lvy * lvy) * Math.hypot(lx, ly) };
+      luna.displaced = true;
+    }
     // the hero on it, as on any planet (at the centre, upright)
     recenter((earth.wx - camX) * K, (earth.wyc - heroY) * K);
     vx = ovx; vy = ovy;
