@@ -816,22 +816,22 @@
         <button id="controlsX" aria-label="Close">✕</button>
         <h2 id="controlsTitle">Controls</h2>
         <table>
-          <tr class="keys"><td><kbd>W</kbd></td><td>Up (a plane: nose up; a rocket or UFO: thrust; in space without a ship of your own: turn the blue triangle clockwise)</td></tr>
-          <tr class="keys"><td><kbd>A</kbd></td><td>Left (a rocket: turn left; the blue triangle: counterclockwise)</td></tr>
-          <tr class="keys"><td><kbd>S</kbd></td><td>Down (a plane: nose down; in space without a ship of your own: turn the blue triangle counterclockwise)</td></tr>
-          <tr class="keys"><td><kbd>D</kbd></td><td>Right (a rocket: turn right; the blue triangle: clockwise)</td></tr>
+          <tr class="keys"><td><kbd>W</kbd></td><td>Up</td></tr>
+          <tr class="keys"><td><kbd>A</kbd></td><td>Left</td></tr>
+          <tr class="keys"><td><kbd>S</kbd></td><td>Down</td></tr>
+          <tr class="keys"><td><kbd>D</kbd></td><td>Right</td></tr>
           <tr class="keys"><td><kbd>Q</kbd></td><td>Up and left</td></tr>
           <tr class="keys"><td><kbd>E</kbd></td><td>Up and right</td></tr>
           <tr class="keys"><td><kbd>Z</kbd></td><td>Down and left</td></tr>
           <tr class="keys"><td><kbd>C</kbd></td><td>Down and right</td></tr>
           <tr class="keys"><td><kbd>Space</kbd> or click</td><td>Action</td></tr>
-          <tr class="keys"><td><kbd>R</kbd></td><td>Eject from what you ride or fly; on a planet or moon, get back on your ship and take off</td></tr>
-          <tr class="keys"><td><kbd>M</kbd></td><td>Map (scroll to zoom)</td></tr>
+          <tr class="keys"><td><kbd>R</kbd></td><td>Eject</td></tr>
+          <tr class="keys"><td><kbd>M</kbd></td><td>Map</td></tr>
           <tr class="keys"><td><kbd>Esc</kbd></td><td>Close a window</td></tr>
           <tr class="taps"><td>Joystick</td><td>Steer</td></tr>
           <tr class="taps"><td>⤴️</td><td>Action</td></tr>
-          <tr class="taps"><td>⏏️</td><td>Eject from what you ride or fly; on a planet or moon, get back on your ship and take off</td></tr>
-          <tr class="taps"><td>🗺️</td><td>Map (pinch to zoom)</td></tr>
+          <tr class="taps"><td>⏏️</td><td>Eject</td></tr>
+          <tr class="taps"><td>🗺️</td><td>Map</td></tr>
           <tr><td>⛶</td><td>Full screen</td></tr>
         </table>
       </div>
@@ -942,7 +942,7 @@
   const LAYER = 1500;
   const SPACE_Y = 4 * LAYER + 1000;  // where space begins (the upper atmosphere is a little deeper)
   const GRAVITY = 1400;
-  const HERO_HALF = 34;     // half the hero's height (world px)
+  const HERO_HALF = 18;     // half the hero's height (world px: half of HERO, 36)
   const LAYER_FLIERS = [
     ['🪰', '🦟', '🐝', '🪂'],
     ['🦋', '🦇', '🕊️', '🎈', '🪂'],
@@ -4714,7 +4714,8 @@
       const lo = k > 0 ? REGIONS[k - 1][0] : 0, hi = REGIONS[k][0];
       const name = REGIONS[k][1] || (d < 1.45 ? 'Inner solar system' : 'Outer solar system');
       const rgbAt = r => (EDGES.find(e => e.r === r) || { rgb: '220, 190, 150' }).rgb;
-      const r0 = lo ? far(lo * SUN_DIST) : 0, r1 = far(Math.min(hi, VOID * 1.5) * SUN_DIST);
+      const r0 = lo ? far(lo * SUN_DIST) : 0;
+      const r1 = hi === Infinity ? Math.hypot(Math.max(cx, w - cx), Math.max(cy, h - cy)) + 10 : far(hi * SUN_DIST);   // (deep interstellar space: on to the map's edge)
       g.fillStyle = 'rgba(255, 212, 0, 0.07)';
       g.beginPath(); g.arc(cx, cy, r1, 0, 7); if (r0) g.arc(cx, cy, r0, 0, 7, true); g.fill();
       g.lineWidth = 1.5;
