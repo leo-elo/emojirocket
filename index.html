@@ -4173,6 +4173,7 @@
   // How deep in space: out from Earth, in layers
   function spaceLayer(layer) {
     if (!leftEarth || layer < 4) return layer;
+    if (globeTrip) return 7;                              // (part V: the Earth's left its satellites behind; open space all round)
     return 4 + Math.floor(Math.hypot(camX - earth.wx, heroY - earth.wyc) / LAYER);
   }
 
