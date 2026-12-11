@@ -3138,7 +3138,7 @@
   function openVerse(key) {
     const lines = POEMS[key].split('\n');
     verseEl.innerHTML = '';
-    // as large as fits, up to a comfortable size, with every line whole
+    // as large as fits in the corner, with every line whole
     const g = openPoem.g || (openPoem.g = document.createElement('canvas').getContext('2d'));
     g.font = `600 100px ${POEM_FONT}`;
     const wide = Math.max(1, ...lines.map(l => g.measureText(unslash(l)).width));
@@ -3147,7 +3147,10 @@
     const W = Math.max(60, panel.clientWidth / 2 - right - HERO * K * 0.75 - 16);
     verseEl.style.right = right + 'px';
     verseEl.style.maxWidth = W + 'px';
-    verseEl.style.fontSize = Math.max(8, Math.min(Math.max(17, panel.clientWidth / 32), 100 * W / wide)).toFixed(1) + 'px';
+    // and down to just above the hero
+    const H = Math.max(40, panel.clientHeight / 2 - verseEl.offsetTop - HERO * K * 0.75 - 16);
+    const rows = lines.reduce((n, l) => n + (l ? 1.45 : 0.6), 0);
+    verseEl.style.fontSize = Math.max(8, Math.min(100 * W / wide, H / rows)).toFixed(1) + 'px';
     const pieces = [];
     for (const l of lines) {
       const sp = document.createElement('span');
@@ -3157,11 +3160,12 @@
         for (const part of pauses(l)) {
           const b = document.createElement('b');
           for (const ch of part) {
-            // apart from the middle of the line, evenly
+            // apart, evenly, from the first letter (which stays put, so the
+            // lines keep their left edge as they drift)
             const it = document.createElement('i');
             it.textContent = ch;
             const len = unslash(l).length;
-            const off = (n++ - (len - 1) / 2) / Math.max(1, len);
+            const off = n++ / Math.max(1, len);
             it.style.setProperty('--dx', (off * 2.4).toFixed(3) + 'em');
             b.append(it);
           }
