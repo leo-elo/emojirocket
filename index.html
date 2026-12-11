@@ -4088,6 +4088,9 @@
       vy = -600;
       deep.out = camX;
       actionBtn.textContent = ACTION_ICON.ground;
+      // back on the surface from space: the next part now (not only once it
+      // lands, since the autopilot may fly off again before it touches down)
+      if (partOut) { partOut = false; nextPart(); }
     }
   }
   // at the surface: the dark lifts, the planet turns (that side up), and up and out
