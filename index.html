@@ -180,6 +180,14 @@
     font: bold 13px ui-monospace, Menlo, Consolas, "Courier New", monospace; cursor: pointer; touch-action: manipulation;
   }
   #mapTog button[aria-pressed="false"] { background: #555; color: #bbb; }
+  /* the autopilot: where to (Manual: no autopilot), and the Gallery */
+  #autoBox {
+    display: flex; align-items: center; gap: 5px; padding: 3px 8px; background: #fff; color: #000; border: 2px solid #000; border-radius: 10px;
+    font: bold 13px ui-monospace, Menlo, Consolas, "Courier New", monospace;
+  }
+  #autoSel { font: bold 13px ui-monospace, Menlo, Consolas, "Courier New", monospace; max-width: 11em; cursor: pointer; }
+  #galleryBtn { background: #fff !important; color: #000 !important; }
+  #galleryBtn.on { background: #ffd400 !important; }
   @media (max-width: 700px), (pointer: coarse) { .mark .lab { display: none; } #mapTog button span { display: none; } #mapTog button { text-align: center; } }
   #zoomBar input { width: clamp(90px, 24vmin, 200px); margin: 0; cursor: pointer; accent-color: #f0b400; touch-action: none; }
   body.touch #zoomBar input { height: 28px; }
@@ -697,6 +705,9 @@
     <div id="tunnel" aria-hidden="true"><span class="t0"><span class="t1"><span class="t2"><span class="t3">🤩</span></span></span></span></div>
     <canvas id="map"></canvas>
     <div id="mapTog">
+      <label id="autoBox" title="Autopilot">🧭<span> Autopilot</span>
+        <select id="autoSel" aria-label="Autopilot"><option value="">Manual</option></select></label>
+      <button id="galleryBtn" aria-label="Gallery: full autopilot" title="Gallery: full autopilot">🖼️<span> Gallery</span></button>
       <button data-show="planets" aria-label="Planets" title="Planets" aria-pressed="true">🪐<span> Planets</span></button>
       <button data-show="moons" aria-label="Moons" title="Moons" aria-pressed="true">🌕<span> Moons</span></button>
       <button data-show="asteroids" aria-label="Asteroids" title="Asteroids" aria-pressed="true">🪨<span> Asteroids</span></button>
@@ -1473,7 +1484,7 @@
   // button thrusts.
   function steerShip(ix, iy, action, push, dt) {
     if (push > 0.15) {
-      const target = Math.atan2(stick.y, stick.x) * 180 / Math.PI;
+      const target = Math.atan2(iy, ix) * 180 / Math.PI;
       const diff = ((target - rocketH) % 360 + 540) % 360 - 180;     // shortest turn
       rocketH += Math.max(-300 * dt, Math.min(300 * dt, diff));
       return action;
@@ -1565,7 +1576,7 @@
   const rockPush = () => !landedShip ? 260 : landedShip.emoji === '🛸' ? 1100 : 650;   // px/s each push
   function aim(ix, iy, push, dt) {
     if (push > 0.15) {
-      const target = Math.atan2(stick.y, stick.x) * 180 / Math.PI;
+      const target = Math.atan2(iy, ix) * 180 / Math.PI;
       const diff = ((target - rocketH) % 360 + 540) % 360 - 180;
       rocketH += Math.max(-300 * dt, Math.min(300 * dt, diff));
     } else rocketH += Math.max(-1, Math.min(1, ix - iy)) * 220 * dt;
@@ -3236,7 +3247,8 @@
     // a line a second, with the half-second pauses (once it has faded in)
     poemTimer.forEach(clearTimeout);
     poemTimer = [];
-    timeline(pieces, (b, t) => poemTimer.push(setTimeout(() => b.classList.add('shown'), t)), 800);
+    const end = timeline(pieces, (b, t) => poemTimer.push(setTimeout(() => b.classList.add('shown'), t)), 800);
+    if (auto && auto.gallery) poemTimer.push(setTimeout(closePoem, end + 4000));   // (the Gallery goes on by itself)
   }
   // it fades out, and then the game goes on
   let poemClosing = false;
@@ -3753,7 +3765,7 @@
   // (the Sun and the Voyagers always)
   const show = { planets: true, moons: true, asteroids: true, comets: true, regions: true, orbits: true };
   const togEl = document.getElementById('mapTog');
-  for (const b of togEl.children) {
+  for (const b of togEl.querySelectorAll('button[data-show]')) {
     b.addEventListener('click', () => {
       show[b.dataset.show] = !show[b.dataset.show];
       b.setAttribute('aria-pressed', show[b.dataset.show]);
@@ -3824,6 +3836,123 @@
   }, { passive: false });
   const mapImg = {};
   const MAP_SIZE = { Sun: 24, Mercury: 8, Venus: 10, Earth: 11, Mars: 9, Jupiter: 24, Saturn: 40, Uranus: 26, Neptune: 16, Pluto: 9 };
+
+  // ---- Autopilot ----
+  // From the map: pick a place and the hero flies there in a UFO and lands,
+  // then it's back to manual. The Gallery flies on its own, full screen, for
+  // ever: to the nearest planet (or the Sun) not yet visited, and the next,
+  // until it has seen them all; then out past the Oort cloud until a black
+  // hole or wormhole takes it, back to the centre of the Earth, and again.
+  const autoSel = document.getElementById('autoSel'), galleryBtn = document.getElementById('galleryBtn');
+  const GALLERY_PLACES = ['Sun', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto'];
+  for (const d of SOLAR) autoSel.append(new Option(d.name, d.name));
+  let auto = null;                       // { name, away } or { gallery, seen, goal }
+  const bodyNamed = n => bodies.find(b => b.name === n);
+  function setAuto(a) {
+    auto = a;
+    autoSel.value = a && !a.gallery ? a.name : '';
+    galleryBtn.classList.toggle('on', !!(a && a.gallery));
+  }
+  function closeMap() { if (mapOpen) mapBtn.click(); }
+  autoSel.addEventListener('change', () => {
+    setAuto(autoSel.value ? { name: autoSel.value } : null);
+    autoSel.blur();
+    if (auto) closeMap();
+  });
+  const fullRoot = document.documentElement;
+  const isFullNow = () => document.fullscreenElement || document.webkitFullscreenElement;
+  galleryBtn.addEventListener('click', () => {
+    galleryBtn.blur();
+    if (auto && auto.gallery) { setAuto(null); return; }
+    setAuto({ gallery: true, seen: new Set(), goal: null });
+    closeMap();
+    const enter = fullRoot.requestFullscreen || fullRoot.webkitRequestFullscreen;
+    if (enter && !isFullNow()) try { enter.call(fullRoot); } catch (e) {}
+  });
+  // leaving full screen (or Esc) ends the Gallery
+  for (const ev of ['fullscreenchange', 'webkitfullscreenchange'])
+    document.addEventListener(ev, () => { if (!isFullNow() && auto && auto.gallery) setAuto(null); });
+  window.addEventListener('keydown', e => { if (e.key === 'Escape' && auto && auto.gallery && !mapOpen) setAuto(null); });
+  // where it's headed: a body, or 'out' (the Gallery, once it has seen them all)
+  function autoTarget() {
+    if (!auto) return null;
+    if (!auto.gallery) return bodyNamed(auto.name) || null;
+    if (!earth) return null;
+    if (!auto.goal || auto.seen.has(auto.goal)) {
+      // the nearest one not yet visited
+      let best = null, gap = Infinity;
+      for (const n of GALLERY_PLACES) {
+        const b = bodyNamed(n);
+        if (!b || auto.seen.has(n)) continue;
+        const d = Math.hypot(b.wx - camX, b.wyc - heroY);
+        if (d < gap) { gap = d; best = n; }
+      }
+      auto.goal = best;
+    }
+    return auto.goal ? bodyNamed(auto.goal) : 'out';
+  }
+  // what the controls would be: a direction (x, y; p: how far the stick is
+  // pushed) and the action
+  const IDLE = { x: 0, y: 0, p: 0, act: false };
+  function autopilot(now) {
+    if (auto.gallery && (mode === 'dig' || mode === 'hole')) { auto.seen.clear(); auto.goal = null; }
+    if (mode === 'dig') return { x: 0, y: 0, p: 0, act: true };       // digging its way out
+    const up = { x: 0, y: -1, p: 1, act: true };
+    // on Earth or in its sky: straight up, in a UFO
+    if (!leftEarth && layerAt(heroY) < 4) {
+      if (!auto.gallery && auto.name === 'Earth' && auto.away) { setAuto(null); return null; }   // home again
+      if (mode !== 'ufo' && mode !== 'rocket') {
+        if (mount) dismount(now);
+        if (mode === 'ground') mode = 'heli';                  // (so it can take the form)
+        heroForm = null;
+        takeForm('🛸');
+      }
+      return up;
+    }
+    if (!earth) return up;
+    if (leftEarth) auto.away = true;
+    const T = autoTarget();
+    if (!T) { setAuto(null); return null; }
+    // arrived?
+    const at = mount && mount.src;
+    if (at && (mode === 'landing' || mode === 'planet' || (mode === 'ride' && at === T))) {
+      if (auto.gallery) { if (GALLERY_PLACES.includes(at.name)) auto.seen.add(at.name); }
+      else if (at === T) { setAuto(null); return null; }       // there: back to manual
+    }
+    if (mode === 'landing' || mode === 'hole' || poemOpen) return IDLE;
+    if (mode === 'planet') {
+      // a while there (for the text), then off again
+      if ((mount.t2 || 0) > (auto.gallery ? 7 : 1.5)) takeOff(now);
+      return IDLE;
+    }
+    if (mode === 'rocket' || mode === 'ufo') return up;        // (becomes a ride in space)
+    // in space: in a ship of its own
+    if (!piloted()) {
+      if (mount) dismount(now);
+      boardShip('🛸', vx, vy);
+      return IDLE;
+    }
+    // where to, and how fast: so as to arrive at a speed it can still turn
+    // round from (out there it moves warp times its speed)
+    let tx, ty, tvx = 0, tvy = 0;
+    if (T === 'out') {
+      if (hole) { tx = hole.wx; ty = hole.wy; }                // into the nearest hole
+      else {
+        const ux = camX - SOL.x, uy = heroY - SOL.y, u = Math.hypot(ux, uy) || 1;
+        tx = camX + ux / u * 1e7; ty = heroY + uy / u * 1e7;   // straight out from the Sun
+      }
+    } else { tx = T.wx; ty = T.wyc; tvx = T.ownVx || 0; tvy = T.ownVy || 0; }
+    const dx = tx - camX, dy = ty - heroY, d = Math.hypot(dx, dy) || 1;
+    const top = (inVoid() ? VOID_SPEED : MAX_SPEED) * 0.92, A = 1800 * warp;
+    const s = T === 'out' && !hole ? top * warp : Math.min(top * warp, 0.7 * Math.sqrt(2 * A * d));
+    const wx = (tvx + dx / d * s) / warp, wy = (tvy + dy / d * s) / warp;
+    const ex = wx - mount.vx, ey = wy - mount.vy, e = Math.hypot(ex, ey);
+    const nose = rocketH * Math.PI / 180;
+    if (e < 25) return { x: Math.cos(nose), y: Math.sin(nose), p: 1, act: false };
+    const want = Math.atan2(ey, ex) * 180 / Math.PI;
+    const off = Math.abs(((want - rocketH) % 360 + 540) % 360 - 180);
+    return { x: ex / e, y: ey / e, p: 1, act: off < 20 };
+  }
 
   // Where the hero is, in words
   function whereabouts() {
@@ -4133,14 +4262,17 @@
     }
     const il = Math.hypot(ix, iy);
     if (il > 1) { ix /= il; iy /= il; }
-    const push = Math.hypot(stick.x, stick.y);
+    let push = Math.hypot(stick.x, stick.y);
     if (push > 0.15) {
       stick.held += dt;
       ix = stick.x; iy = stick.y; hold = stick.held;
     } else {
       stick.held = 0;
     }
-    const action = keyAction || mouseAction || touchAction;
+    let action = keyAction || mouseAction || touchAction;
+    // the autopilot does the flying
+    const ap = auto ? autopilot(now) : null;
+    if (ap) { ix = ap.x; iy = ap.y; push = ap.p; action = ap.act; hold = 0; }
     const pressed = action && !prevAction;     // just pressed this frame
     prevAction = action;
     const prevIx = lastIx, prevIy = lastIy;
@@ -4520,7 +4652,7 @@
       // Collision with the hero (clouds and stars don't count; a vanished
       // UFO can't be hit)
       const shipRide = mode === 'ride' && !!mount && SHIPS.has(mount.emoji);
-      if ((shields < BULLET || captor(c)) &&      // (a bullet shield passes through everything but planets and moons)
+      if (((shields < BULLET && !(auto && c !== autoTarget())) || captor(c)) &&      // (a bullet shield passes through everything but planets and moons; so does the autopilot, but for where it's going)
           (c.kind === 'flier' || (c.fixed && c.armed && !c.mounted && layerAt(heroY) >= 4)) &&
           !c.touched && !(c.ignoreUntil > now) && !c.apart &&
           !(mode === 'drift' && c.kind === 'home') &&
@@ -4606,8 +4738,7 @@
             const dir = before >= 0 ? 1 : -1;
             const top = Math.random() * 2 * Math.PI;           // lands on a random spot
             mount.land = top;
-            const gap = (((dir * (top - mount.th0)) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
-            mount.sweep = dir * (gap + 2 * Math.PI);           // at least one full orbit
+            mount.sweep = dir * 0.8;                           // a gentle curve in (no orbit)
             if (landOn) {
               // an asteroid or comet: straight onto it, the view jumping to it
               mount.quick = true;
@@ -4698,23 +4829,22 @@
       } else {
         const p = mode === 'planet' ? 1 : Math.min(1, mount.t / (mount.quick ? QUICK_LAND : LAND_TIME));
         const ease = p * p * (3 - 2 * p);
-        // (on an asteroid the hero, and its ship beside it, shrink to fit on the rock)
+        // (on an asteroid the hero, and its ship beside it, shrink to fit on the rock;
+        // on a planet they get smaller as they come down, but stay in sight)
         const fEnd = mount.quick
-          ? Math.min(0.32, 0.4 * ms / (K * (HERO + (landedShip ? landedShip.wsize / 0.4 : 0)))) : 0.32;
-        f = 1 - (1 - fEnd) * ease;
-        // spiral in to the very center, ending upright — except on Earth, where
-        // the hero stands on the ball itself
+          ? Math.min(0.32, 0.4 * ms / (K * (HERO + (landedShip ? landedShip.wsize / 0.4 : 0))))
+          : landedShip ? 0.3 : 0.5;
+        const f0 = mount.quick || !landedShip ? 1 : 0.4;         // (on board, as it was flying)
+        f = f0 - (f0 - fEnd) * ease;
+        // a curve in to the very center, slowing to a stop, upright all the
+        // way — except on Earth, where the hero stands on the ball itself
         const center = !mount.home;
         const rest = center ? 0 : HERO * K * f * 0.45 + ms * mount.ball;
         const r = mount.r0 * K + (rest - mount.r0 * K) * ease;
         const th = mount.th0 + mount.sweep * ease;
         mount.fx = mount.ox + r * Math.cos(th);
         mount.fy = mount.oy + r * Math.sin(th);
-        turn = th * 180 / Math.PI + 90;
-        if (center) {
-          const end = (mount.th0 + mount.sweep) * 180 / Math.PI + 90;
-          turn -= ease * (end - 360 * Math.round(end / 360));
-        }
+        turn = center ? 0 : th * 180 / Math.PI + 90;
         if (mount.quick) {
           // upright all the way; the hero and its ship end side by side in the middle
           turn = 0;
@@ -4738,10 +4868,10 @@
       if (shipEl) {
         const bw = hero.offsetWidth / 2, bh = hero.offsetHeight / 2;
         const ax = faceEl.offsetLeft + faceEl.offsetWidth / 2 - bw, ay = faceEl.offsetTop + faceEl.offsetHeight / 2 - bh;
-        // how far down: on a planet, the ship grows a little as it comes down, so it isn't tiny there
+        // how far down (the ship gets smaller with the hero)
         const pl = mode === 'planet' ? 1 : Math.min(1, mount.t / (mount.quick ? QUICK_LAND : LAND_TIME)), le = pl * pl * (3 - 2 * pl);
-        const fs = HERO * K * f, ss = landedShip.wsize * K * f / 0.4 * (mount.quick ? 1 : 1 + 0.7 * le);
-        // on board; once down the hero climbs down and walks out to stand beside it
+        const fs = HERO * K * f, ss = landedShip.wsize * K * f / 0.4;
+        // on board; once down the hero gets out and moves a little to the side
         // (on a rock, side by side as it lands)
         const t2 = mode === 'planet' ? mount.t2 || 0 : 0;
         const down = mount.quick ? 1 : Math.min(1, t2 / 0.4), de = down * down * (3 - 2 * down);
