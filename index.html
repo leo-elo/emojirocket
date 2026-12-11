@@ -3139,7 +3139,7 @@
 "interstellar": "vast vacuum\nbeyond our bubble\ndraws in dreams\nendings / beginnings"
 };
   const verseEl = document.getElementById('verse');
-  const poemSeen = new Set(), poemQueue = [];
+  const poemQueue = [];
   const POEM_FONT = 'ui-monospace, Menlo, Consolas, "Courier New", monospace';
   let verseBusy = false, verseTimers = [];
   // computers: in the corner, the game going on; touchscreens: full screen, paused
@@ -3271,10 +3271,15 @@
   window.addEventListener('keydown', e => {
     if (poemOpen && (e.key === 'Escape' || e.key === 'Enter')) { e.preventDefault(); e.stopImmediatePropagation(); closePoem(); }
   }, true);
-  function poem(key) {
-    if (poemSeen.has(key) || !POEMS[key]) return;
-    poemSeen.add(key);
-    poemQueue.push(key);
+  // A text comes up each time the hero gets there: when it lands, or crosses
+  // into a region (again after leaving it). The first three, on Earth, as
+  // animals and with machines, come once.
+  const poemOn = new Set();
+  function poem(key, now = true, once = false) {
+    if (!now) { if (!once) poemOn.delete(key); return; }
+    if (poemOn.has(key)) return;
+    poemOn.add(key);
+    if (POEMS[key] && !poemQueue.includes(key)) poemQueue.push(key);
   }
   function showPoems() {
     // (not while landing: only once down, and off the ship)
@@ -3282,26 +3287,29 @@
     if (poemQueue.length && !verseBusy && !poemOpen) openPoem(poemQueue.shift());
   }
   function checkPoems(now, heroLayer) {
-    poem('earth');
-    if (mode === 'flap') poem('animals');
-    if (['plane', 'heli', 'balloon', 'chute'].includes(mode) || (mode === 'rocket' && !leftEarth)) poem('machines');
-    if (heroLayer >= 4 && !leftEarth || mode === 'orbit' || mode === 'drift' || onSatellite()) poem('orbit');
+    poem('earth', true, true);
+    poem('animals', mode === 'flap', true);
+    poem('machines', ['plane', 'heli', 'balloon', 'chute'].includes(mode) || (mode === 'rocket' && !leftEarth), true);
+    const nearEarth = heroLayer >= 4 && !leftEarth || mode === 'orbit' || mode === 'drift' || onSatellite();
+    poem('orbit', nearEarth);
+    // landed: on whatever it landed on
+    for (const k of [...poemOn]) if (POEMS[k] && /^[A-Z]/.test(k) && !(mode === 'planet' && mount && mount.name === k)) poemOn.delete(k);
     if (mode === 'planet' && mount && mount.name) poem(mount.name);
-    if (leftEarth && earth) {
-      const de = Math.hypot(camX - earth.wx, heroY - earth.wyc);
-      // once no satellite is in view any more
-      if (!poemSeen.has('interlunar') && mode !== 'drift' && mode !== 'orbit' && heroForm !== '🛰️' && !(mount && mount.emoji === '🛰️')) {
-        const { w, h } = panelSize();
-        if (!clouds.some(c => c.el.textContent === '🛰️' && c.x > -c.size && c.x < w && c.y > -c.size && c.y < h)) poem('interlunar');
-      }
-      if (de > 9000) poem('system');
-      const d = sunDist();
-      if (d > SHOCK) poem('shock');
-      if (d > PAUSE) poem('heliopause');
-      if (d > BOW) poem('bow');
-      if (d > OORT[0]) poem('oort');
-      if (d > VOID) poem('interstellar');
+    const out = leftEarth && earth;
+    const de = out ? Math.hypot(camX - earth.wx, heroY - earth.wyc) : 0;
+    // once no satellite is in view any more (and again only after being back in Earth's orbit)
+    if (nearEarth || !out) poem('interlunar', false);
+    else if (!poemOn.has('interlunar') && mode !== 'drift' && mode !== 'orbit' && heroForm !== '🛰️' && !(mount && mount.emoji === '🛰️')) {
+      const { w, h } = panelSize();
+      if (!clouds.some(c => c.el.textContent === '🛰️' && c.x > -c.size && c.x < w && c.y > -c.size && c.y < h)) poem('interlunar');
     }
+    const d = out ? sunDist() : 0;
+    poem('system', out && de > 9000);
+    poem('shock', out && d > SHOCK);
+    poem('heliopause', out && d > PAUSE);
+    poem('bow', out && d > BOW);
+    poem('oort', out && d > OORT[0]);
+    poem('interstellar', out && d > VOID);
     showPoems();
   }
   function updateFx(dt) {
@@ -3919,6 +3927,13 @@
       else if (at === T) { setAuto(null); return null; }       // there: back to manual
     }
     if (mode === 'landing' || mode === 'hole' || poemOpen) return IDLE;
+    // on (or riding) an asteroid or comet: steer it through the field; out of
+    // the field, back into its ship (if it came with one)
+    const rock = onRock() || (mode === 'ride' && mount && (mount.emoji === METEOR || (mount.src && mount.src.def && mount.src.def.comet)));
+    if (rock && T && !(mount.src && mount.src === T)) {
+      if (onRock() && landedShip && inBelt() < 0.05 && (mount.t2 || 0) > 1) { takeOff(now); return IDLE; }
+      return steerRock(T);
+    }
     if (mode === 'planet') {
       // a while there (for the text), then off again (as R does)
       if ((mount.t2 || 0) > (auto.gallery ? 7 : 1.5)) takeOff(now);
@@ -3975,6 +3990,25 @@
     const want = Math.atan2(dy, dx) * 180 / Math.PI;
     const off = Math.abs(((want - rocketH) % 360 + 540) % 360 - 180);
     return { x: dx / d, y: dy / d, p: 1, act: auto.tap && off < 15 };
+  }
+  // Steering an asteroid or comet: aim, and burst (every 3 seconds) toward the
+  // speed that takes it where it's going
+  function steerRock(T) {
+    const src = mount.src, k = src ? 1 : warp;
+    const v = src ? [src.ownVx || 0, src.ownVy || 0] : [mount.vx, mount.vy];
+    let tx, ty, tvx = 0, tvy = 0;
+    if (T === 'out') {
+      const ux = camX - SOL.x, uy = heroY - SOL.y, u = Math.hypot(ux, uy) || 1;
+      tx = camX + ux / u * 1e7; ty = heroY + uy / u * 1e7;
+    } else { tx = T.wx; ty = T.wyc; tvx = T.ownVx || 0; tvy = T.ownVy || 0; }
+    const dx = tx - camX, dy = ty - heroY, d = Math.hypot(dx, dy) || 1;
+    const top = (inVoid() ? VOID_SPEED : MAX_SPEED) * 0.9, A = 250 * k;
+    const sp = Math.min(top * k, 0.7 * Math.sqrt(2 * A * d));
+    const ex = (tvx + dx / d * sp) / k - v[0], ey = (tvy + dy / d * sp) / k - v[1], e = Math.hypot(ex, ey);
+    if (e < 40) return IDLE;
+    const want = Math.atan2(ey, ex) * 180 / Math.PI;
+    const off = Math.abs(((want - rocketH) % 360 + 540) % 360 - 180);
+    return { x: ex / e, y: ey / e, p: 1, act: auto.tap && off < 12 && rideCool === 0 };
   }
   // Flying a rocket or UFO: where to, and how fast, so as to arrive at a
   // speed it can still turn round from (out there it moves warp times its speed)
