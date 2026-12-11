@@ -3892,48 +3892,93 @@
     return auto.goal ? bodyNamed(auto.goal) : 'out';
   }
   // what the controls would be: a direction (x, y; p: how far the stick is
-  // pushed) and the action
+  // pushed) and the action. It plays by the same rules as anyone: on Earth
+  // it catches what flies by, working its way up to a rocket or UFO; in
+  // space it puffs or bursts its way over to one; only flying a rocket or UFO
+  // of its own does it head for where it's going.
   const IDLE = { x: 0, y: 0, p: 0, act: false };
+  // what's worth catching (more is better), and what each way of flying counts as
+  const AUTO_RANK = { '🚀': 10, '🛸': 10, '🚁': 6, '🎈': 4, '✈️': 3, '🛩️': 3, '🛰️': 3,
+                      '🦅': 2.5, '🕊️': 2.4, '🦇': 2.3, '🦋': 2, '🐝': 2, '🪰': 2, '🦟': 2 };
+  const MODE_RANK = { ground: 0, chute: 1, flap: 2, plane: 3, balloon: 4, heli: 6, float: 0, drift: 0, orbit: 3, ride: 3 };
+  const clamp1 = v => Math.max(-1, Math.min(1, v));
   function autopilot(now) {
     if (auto.gallery && (mode === 'dig' || mode === 'hole')) { auto.seen.clear(); auto.goal = null; }
     if (mode === 'dig') return { x: 0, y: 0, p: 0, act: true };       // digging its way out
-    const up = { x: 0, y: -1, p: 1, act: true };
-    // on Earth or in its sky: straight up, in a UFO
-    if (!leftEarth && layerAt(heroY) < 4) {
-      if (!auto.gallery && auto.name === 'Earth' && auto.away) { setAuto(null); return null; }   // home again
-      if (mode !== 'ufo' && mode !== 'rocket') {
-        if (mount) dismount(now);
-        if (mode === 'ground') mode = 'heli';                  // (so it can take the form)
-        heroForm = null;
-        takeForm('🛸');
-      }
-      return up;
+    auto.tap = !auto.tap;                                       // (a press, then a let-go)
+    if (!auto.gallery && auto.name === 'Earth' && !leftEarth) {
+      if (auto.away || layerAt(heroY) < 4) { setAuto(null); return null; }   // there (or never left)
     }
-    if (!earth) return up;
     if (leftEarth) auto.away = true;
-    const T = autoTarget();
-    if (!T) { setAuto(null); return null; }
+    const T = earth ? autoTarget() : undefined;
+    if (T === null) { setAuto(null); return null; }
     // arrived?
     const at = mount && mount.src;
-    if (at && (mode === 'landing' || mode === 'planet' || (mode === 'ride' && at === T))) {
+    if (T && at && (mode === 'landing' || mode === 'planet' || (mode === 'ride' && at === T))) {
       if (auto.gallery) { if (GALLERY_PLACES.includes(at.name)) auto.seen.add(at.name); }
       else if (at === T) { setAuto(null); return null; }       // there: back to manual
     }
     if (mode === 'landing' || mode === 'hole' || poemOpen) return IDLE;
     if (mode === 'planet') {
-      // a while there (for the text), then off again
+      // a while there (for the text), then off again (as R does)
       if ((mount.t2 || 0) > (auto.gallery ? 7 : 1.5)) takeOff(now);
       return IDLE;
     }
-    if (mode === 'rocket' || mode === 'ufo') return up;        // (becomes a ride in space)
-    // in space: in a ship of its own
-    if (!piloted()) {
-      if (mount) dismount(now);
-      boardShip('🛸', vx, vy);
-      return IDLE;
+    if ((mode === 'rocket' || mode === 'ufo') && !leftEarth) return { x: 0, y: -1, p: 1, act: true };   // up into space
+    if (piloted() && T) return flyTo(T);
+    return seekRide(now);
+  }
+  // Something better to fly with: the best thing in sight it could catch
+  function seekRide(now) {
+    const { w, h } = panelSize();
+    const space = leftEarth || layerAt(heroY) >= 4;
+    const have = mode === 'ride' && mount && !mount.src ? (AUTO_RANK[mount.emoji] || 1) : MODE_RANK[mode] ?? 0;
+    let best = null, score = -Infinity;
+    for (const c of clouds) {
+      if (c.kind !== 'flier' || c.fixed || c.touched || c.apart || c.ignoreUntil > now) continue;
+      const e = c.el.textContent, rank = AUTO_RANK[e];
+      if (!rank || rank <= have) continue;
+      if (space && !SHIPS.has(e)) continue;                    // (out there, only ships)
+      if (mode === 'ground' && !FROM_GROUND.has(e)) continue;
+      if (e === '🛸' && ufoVisibility(c, now) < 0.5) continue;
+      const dx = c.x + c.size * 0.55 - w / 2, dy = c.y + c.size * 0.5 - h / 2;
+      const sc = rank * 2000 - Math.hypot(dx, dy);
+      if (sc > score) { score = sc; best = { dx, dy }; }
     }
-    // where to, and how fast: so as to arrive at a speed it can still turn
-    // round from (out there it moves warp times its speed)
+    // with nothing in sight: walk on, or climb
+    if (!best) {
+      auto.lost = (auto.lost || 0) + 1 / 60;
+      if (auto.lost > 12) { auto.lost = 0; auto.way = -(auto.way || 1); }
+    } else auto.lost = 0;
+    const way = auto.way || 1;
+    const dx = best ? best.dx : 0, dy = best ? best.dy : 0, d = Math.hypot(dx, dy) || 1;
+    switch (mode) {
+      case 'ground':
+        return { x: best ? (Math.abs(dx) > 8 ? Math.sign(dx) : 0) : way, y: 0, p: 0,
+                 act: !!best && auto.tap && onGround && Math.abs(dx) < 160 && dy < -20 };
+      case 'flap':
+        return { x: best ? clamp1(dx / 150) : way, y: 0, p: 0, act: !best || dy < 0 };
+      case 'heli':
+        return best ? { x: clamp1(dx / 200), y: clamp1(dy / 200), p: 0, act: dy < -60 } : { x: way * 0.5, y: -1, p: 0, act: true };
+      case 'balloon':
+        return { x: best ? clamp1(dx / 200) : 0, y: 0, p: 0, act: !best || dy < 0 };
+      case 'chute':
+        return { x: best ? clamp1(dx / 200) : way, y: 0, p: 0, act: auto.tap && (!best || dy < 0) };
+      case 'plane': {
+        // throttle open, the nose up toward it (or to climb); far behind: turn round
+        const behind = best && dx * planeFacing < -300;
+        return { x: behind ? -planeFacing : planeFacing, y: best && !behind ? clamp1(dy / 300) : -0.4, p: 0, act: !behind };
+      }
+    }
+    // in space (floating, or on a ride): point at it and puff, or burst, that way
+    if (!best) return IDLE;
+    const want = Math.atan2(dy, dx) * 180 / Math.PI;
+    const off = Math.abs(((want - rocketH) % 360 + 540) % 360 - 180);
+    return { x: dx / d, y: dy / d, p: 1, act: auto.tap && off < 15 };
+  }
+  // Flying a rocket or UFO: where to, and how fast, so as to arrive at a
+  // speed it can still turn round from (out there it moves warp times its speed)
+  function flyTo(T) {
     let tx, ty, tvx = 0, tvy = 0;
     if (T === 'out') {
       if (hole) { tx = hole.wx; ty = hole.wy; }                // into the nearest hole
@@ -4652,7 +4697,7 @@
       // Collision with the hero (clouds and stars don't count; a vanished
       // UFO can't be hit)
       const shipRide = mode === 'ride' && !!mount && SHIPS.has(mount.emoji);
-      if (((shields < BULLET && !(auto && c !== autoTarget())) || captor(c)) &&      // (a bullet shield passes through everything but planets and moons; so does the autopilot, but for where it's going)
+      if ((shields < BULLET || captor(c)) &&      // (a bullet shield passes through everything but planets and moons)
           (c.kind === 'flier' || (c.fixed && c.armed && !c.mounted && layerAt(heroY) >= 4)) &&
           !c.touched && !(c.ignoreUntil > now) && !c.apart &&
           !(mode === 'drift' && c.kind === 'home') &&
