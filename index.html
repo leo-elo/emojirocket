@@ -278,6 +278,8 @@
   /* the texts: from just below the top right corner (inside the planets'
      markers at the edge), left-justified, a line a second, each fading away
      over 10 seconds */
+  /* (making way for the next one: a quick fade) */
+  #verse.hurry { opacity: 0; transition: opacity 0.8s ease; }
   #verse {
     position: absolute; top: calc(var(--pad) + 44px); right: 64px; left: auto; text-align: left; z-index: 13; pointer-events: none; max-width: 52%;
     color: #fff; font-family: ui-monospace, Menlo, Consolas, "Courier New", monospace; font-weight: 600; white-space: pre; line-height: 1.45;
@@ -3158,7 +3160,7 @@
   const verseEl = document.getElementById('verse');
   const poemQueue = [];
   const POEM_FONT = 'ui-monospace, Menlo, Consolas, "Courier New", monospace';
-  let verseBusy = false, verseTimers = [];
+  let verseBusy = false, verseTimers = [], verseHurry = false, verseFull = 0;
   // computers: in the corner, the game going on; touchscreens: full screen, paused
   // The texts change with each journey (from the surface of the Earth out,
   // and back). The first time: as written. The second: from a word of its
@@ -3235,6 +3237,7 @@
   function openVerse(text) {
     const lines = text.split('\n');
     verseEl.innerHTML = '';
+    verseEl.classList.remove('hurry');
     // as large as fits in the corner, with every line whole
     const g = openPoem.g || (openPoem.g = document.createElement('canvas').getContext('2d'));
     g.font = `600 100px ${POEM_FONT}`;
@@ -3275,6 +3278,7 @@
     verseBusy = true;
     verseTimers.forEach(clearTimeout);
     const end = timeline(pieces, (b, t) => verseTimers.push(setTimeout(() => b.classList.add('on'), t)));
+    verseFull = performance.now() + end + 1500;
     verseTimers.push(setTimeout(() => { verseEl.innerHTML = ''; verseBusy = false; }, end + 10000));
   }
   // a line's pieces: each "/" ends one (the slash itself isn't shown)
@@ -3370,6 +3374,13 @@
   function showPoems() {
     // (not while landing: only once down, and off the ship)
     if (mode === 'landing' || (mode === 'planet' && mount && (mount.t2 || 0) < 0.8)) return;
+    // one waiting while another shows: that one makes way (once all its lines are up)
+    if (poemQueue.length && verseBusy && !verseHurry && performance.now() > verseFull) {
+      verseHurry = true;
+      verseTimers.forEach(clearTimeout);
+      verseEl.classList.add('hurry');
+      verseTimers = [setTimeout(() => { verseEl.innerHTML = ''; verseBusy = false; verseHurry = false; }, 800)];
+    }
     if (poemQueue.length && !verseBusy && !poemOpen) openPoem(poemQueue.shift());
   }
   function checkPoems(now, heroLayer) {
