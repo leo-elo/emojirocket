@@ -369,8 +369,11 @@
   }
   #poemText { color: #fff; font-family: ui-monospace, Menlo, Consolas, "Courier New", monospace; font-weight: 600; white-space: pre; line-height: 1.35; }
   #poemText span { display: block; }
-  #poemText b { font-weight: inherit; opacity: 0; transition: opacity 0.9s ease; }
-  #poemText b.shown { opacity: 1; }
+  /* (as in the corner: each piece fades away over 10 seconds, its letters drifting apart) */
+  #poemText b { font-weight: inherit; opacity: 0; }
+  #poemText b.shown { animation: verse 10s linear forwards; }
+  #poemText i { display: inline-block; font-style: normal; white-space: pre; }
+  #poemText b.shown i { animation: drift 10s linear forwards; }
   #poemX {
     position: absolute; right: 12px; top: 12px; z-index: 2; width: 40px; height: 40px; padding: 0; cursor: pointer;
     font: bold 20px/1 ui-monospace, Menlo, Consolas, "Courier New", monospace; color: #fff; background: #000; border: 2px solid #fff; border-radius: 10px;
@@ -3482,7 +3485,7 @@
     g.font = `600 100px ${POEM_FONT}`;
     const wide = Math.max(1, ...poemLines.map(l => g.measureText(unslash(l)).width));
     const W = poemPanel.clientWidth * 0.88, H = poemPanel.clientHeight * 0.86;
-    const size = Math.max(8, Math.floor(Math.min(100 * W / wide, H / (poemLines.length * 1.35))));
+    const size = Math.max(8, Math.floor(Math.min(W / (wide / 100 + 2.4), H / (poemLines.length * 1.35))));   // (room for the drift)
     poemText.style.fontSize = size + 'px';
   }
   if (window.ResizeObserver) new ResizeObserver(fitPoem).observe(poemPanel);
@@ -3494,10 +3497,19 @@
     for (const l of poemLines) {
       const sp = document.createElement('span');
       if (!l) sp.textContent = ' ';
-      else for (const part of pauses(l)) {
-        const b = document.createElement('b');
-        b.textContent = part;
-        sp.append(b);
+      else {
+        let n = 0;
+        const len = unslash(l).length;
+        for (const part of pauses(l)) {
+          const b = document.createElement('b');
+          for (const ch of part) {                          // (the letters drift apart, as in the corner)
+            const it = document.createElement('i');
+            it.textContent = ch;
+            it.style.setProperty('--dx', (n++ / Math.max(1, len) * 2.4).toFixed(3) + 'em');
+            b.append(it);
+          }
+          sp.append(b);
+        }
       }
       poemText.append(sp);
       if (l) pieces.push([...sp.children]);
@@ -3513,7 +3525,7 @@
     poemTimer.forEach(clearTimeout);
     poemTimer = [];
     const end = timeline(pieces, (b, t) => poemTimer.push(setTimeout(() => b.classList.add('shown'), t)), 800);
-    if (auto) poemTimer.push(setTimeout(closePoem, 10000));   // (the autopilot and the Gallery go on by themselves)
+    poemTimer.push(setTimeout(closePoem, end + 10000));      // (once the last line has faded away, the game goes on)
   }
   // it fades out, and then the game goes on
   let poemClosing = false;
