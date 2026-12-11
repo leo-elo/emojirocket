@@ -1412,7 +1412,7 @@
   const ACTION_ICON = { ground: '⤴️', drift: '💨', float: '💨', hole: '🕳️', dig: '🛜' };
   const powerIcon = () =>
     steerable() ? (mount.planetRide ? mount.src.def.e || '🪐' : mount.emoji)   // riding a comet, asteroid, Voyager (or a planet)
-    : mount ? (rideUfo ? '🛸' : '🚀')          // on a planet: what it takes off with
+    : mount ? (rideUfo ? '🛸' : landedShip ? landedShip.emoji : (mode === 'planet' || mode === 'landing') ? '💨' : '🚀')   // on a planet: what it takes off with (nothing: floating)
     : heroForm || ACTION_ICON[mode];
 
   const wings = cls => `<div class="wpair ${cls}">` +
@@ -1871,9 +1871,17 @@
       return;
     }
     if (fromPlanet && layerAt(heroY) >= 4) {
-      // back on its ship (or, with none, a new rocket or UFO), straight out from where it stood
+      // back on its ship (or with UFO powers, a UFO), straight out from where it stood
       const ship = landedShip;
       landedShip = null;
+      if (!ship && !rideUfo) {
+        // came with nothing: off it floating, pushed out from where it stood
+        startFloat();
+        vx += Math.cos(land) * 350;
+        vy += Math.sin(land) * 350;
+        rocketH = land * 180 / Math.PI;
+        return;
+      }
       boardShip(ship ? ship.emoji : rideUfo ? '🛸' : '🚀', vx + Math.cos(land) * 350, vy + Math.sin(land) * 350, ship && ship.tint);
       return;
     }
@@ -3256,13 +3264,8 @@
   const flashEl = document.getElementById('flash'), bannerEl = document.getElementById('banner');
   let flashA = 0, shake = 0;
   const tint = [255, 255, 255, 0];                         // the stars' tint now (r, g, b, strength)
+  // (no name in the middle of the screen: the place shows at the top right)
   function announce(title, sub, rgb, jolt) {
-    bannerEl.innerHTML = '';
-    bannerEl.append(title);
-    if (sub) { const sm = document.createElement('small'); sm.textContent = sub; bannerEl.append(sm); }
-    bannerEl.classList.remove('on');
-    void bannerEl.offsetWidth;                             // (restart the animation)
-    bannerEl.classList.add('on');
     flashEl.style.background = `rgb(${rgb})`;
     flashA = 0.45;
     shake = Math.max(shake, jolt);
@@ -5711,7 +5714,7 @@
     // The name of where the hero is
     // (where the hero is shows only on the map; underground, not even there)
     ejectBtn.classList.toggle('cool', !((mode === 'ride' && mount) || mode === 'planet' || (['rocket', 'ufo', 'plane', 'heli'].includes(mode) && heroForm)));
-    const launch = mode === 'planet' || mode === 'landing';
+    const launch = (mode === 'planet' || mode === 'landing') && (!!landedShip || rideUfo);   // (with nothing to take off in, it's eject)
     if (ejectBtn.textContent !== (launch ? '🚀' : '⏏️')) {
       ejectBtn.textContent = launch ? '🚀' : '⏏️';
       ejectBtn.setAttribute('aria-label', launch ? 'Launch' : 'Eject');
