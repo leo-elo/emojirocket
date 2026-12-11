@@ -167,32 +167,58 @@
     background: #fff; border: 3px solid #000; border-radius: 12px; cursor: pointer; touch-action: manipulation;
     font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
   }
-  #zoomBar {
-    position: absolute; right: 60px; bottom: 10px; z-index: 16; display: none; align-items: center; gap: 8px;
-    padding: 4px 10px; background: #fff; color: #000; border: 3px solid #000; border-radius: 12px;
-    font: bold 15px ui-monospace, Menlo, Consolas, "Courier New", monospace;
+  /* the map's zoom: a button, and a slider standing up above it */
+  #zoomBar { position: relative; }
+  #zoomBtn, #mapTog #zoomBtn {
+    width: 34px; height: 34px; font-size: 17px; background: #fff; border-radius: 10px;
   }
-  #zoomBar.on { display: flex; }
-  #mapTog { position: absolute; left: 10px; bottom: 64px; z-index: 16; display: none; flex-direction: column; gap: 5px; }
+  #zoomBtn.on, #mapTog #zoomBtn.on { background: #ffd400; }
+  #zoomPop {
+    position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); display: none;
+    width: 44px; height: 190px; box-sizing: border-box; padding: 6px 0;
+    background: #fff; color: #000; border: 3px solid #000; border-radius: 12px;
+    font: bold 13px ui-monospace, Menlo, Consolas, "Courier New", monospace; text-align: center;
+  }
+  #zoomPop.on { display: block; }
+  #zoomPop input {
+    position: absolute; left: 50%; top: calc(50% + 10px); width: 140px; height: 28px; margin: 0;
+    transform: translate(-50%, -50%) rotate(-90deg);           /* (up to zoom in) */
+    cursor: pointer; accent-color: #f0b400; touch-action: none;
+  }
+  #mapTog { display: none; align-items: center; gap: 8px; flex-wrap: wrap; }
   #mapTog.on { display: flex; }
+  /* what the map shows: little squares, after "View:" */
+  #viewRow { display: flex; align-items: center; gap: 6px; padding: 3px 6px; background: #fff; color: #000; border: 2px solid #000; border-radius: 10px;
+    font: bold 13px ui-monospace, Menlo, Consolas, "Courier New", monospace; }
+  #viewSq { display: flex; gap: 4px; }
   #mapTog button {
-    padding: 3px 8px; text-align: left; background: #ffd400; color: #000; border: 2px solid #000; border-radius: 10px;
-    font: bold 13px ui-monospace, Menlo, Consolas, "Courier New", monospace; cursor: pointer; touch-action: manipulation;
+    width: 28px; height: 28px; padding: 0; text-align: center; background: #ffd400; color: #000; border: 2px solid #000; border-radius: 6px;
+    font-size: 15px; line-height: 1; font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; cursor: pointer; touch-action: manipulation;
   }
   #mapTog button[aria-pressed="false"] { background: #555; color: #bbb; }
-  /* the autopilot: where to (Manual: no autopilot), and the Gallery */
-  #autoBox {
-    display: flex; align-items: center; gap: 5px; padding: 3px 8px; background: #fff; color: #000; border: 2px solid #000; border-radius: 10px;
-    font: bold 13px ui-monospace, Menlo, Consolas, "Courier New", monospace;
-  }
-  #autoSel { font: bold 13px ui-monospace, Menlo, Consolas, "Courier New", monospace; max-width: 11em; cursor: pointer; }
-  #galleryBtn {
+  /* the autopilot: a button, and a window of where to */
+  #autoBtn {
     width: 42px; height: 42px; padding: 0; font-size: 22px; line-height: 1; color: #000;
     font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
     background: #fff; border: 3px solid #000; border-radius: 12px; cursor: pointer; touch-action: manipulation;
   }
-  #galleryBtn.on { background: #ffd400; }
-  @media (max-width: 700px), (pointer: coarse) { .mark .lab { display: none; } #mapTog button span { display: none; } #mapTog button { text-align: center; } }
+  #autoBtn.on { background: #ffd400; }
+  #autoPick { position: absolute; inset: 0; z-index: 30; display: none; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.6); }
+  #autoPick.on { display: flex; }
+  #autoPick .box {
+    position: relative; box-sizing: border-box; width: min(620px, 92%); max-height: 90%; overflow: auto; padding: 16px 22px;
+    background: #fff; color: #000; border: 4px solid #000; border-radius: 20px; font: 15px/1.4 ui-monospace, Menlo, Consolas, "Courier New", monospace; touch-action: pan-y;
+  }
+  #autoPick h2 { margin: 0 40px 8px 0; }
+  #autoPick h3 { margin: 10px 0 6px; font-size: 14px; }
+  #autoPick .picks { display: flex; flex-wrap: wrap; gap: 6px; }
+  #autoPick .picks button {
+    padding: 4px 10px; background: #fff; color: #000; border: 2px solid #000; border-radius: 10px;
+    font: bold 14px ui-monospace, Menlo, Consolas, "Courier New", monospace; cursor: pointer; touch-action: manipulation;
+  }
+  #autoPick .picks button.cur { background: #ffd400; }
+  #autoX { position: absolute; right: 10px; top: 10px; width: 36px; height: 36px; padding: 0; font: bold 20px/1 ui-monospace, Menlo, Consolas, "Courier New", monospace; color: #000; background: #fff; border: 3px solid #000; border-radius: 10px; cursor: pointer; }
+  @media (max-width: 700px), (pointer: coarse) { .mark .lab { display: none; } #viewSq { display: grid; grid-template-columns: repeat(3, 28px); } }
   #zoomBar input { width: clamp(90px, 24vmin, 200px); margin: 0; cursor: pointer; accent-color: #f0b400; touch-action: none; }
   body.touch #zoomBar input { height: 28px; }
   #zoomBar output { min-width: 2.4em; text-align: right; }
@@ -333,7 +359,7 @@
   }
   #hud {
     position: absolute;
-    left: 10px;               /* the top left corner */
+    right: 10px;              /* the top right edge */
     top: 8px;
     max-width: 46%; box-sizing: border-box;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -345,7 +371,13 @@
     border-radius: 12px;
     font: bold 16px ui-monospace, Menlo, Consolas, "Courier New", monospace;
     font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", ui-monospace, Menlo, Consolas, "Courier New", monospace;
+    opacity: 0;
   }
+  /* a new place: it comes up, and slowly fades away */
+  #hud.on { animation: hudFade 7s ease-out forwards; }
+  #hud.flip { right: auto; top: auto; left: 10px; bottom: 8px; }   /* (the panel upside down: top right on screen) */
+  body.paused #hud { animation-play-state: paused; }
+  @keyframes hudFade { 0% { opacity: 0; } 8% { opacity: 1; } 45% { opacity: 1; } 100% { opacity: 0; } }
 
   /* timers: an icon and the seconds left */
   #timer {
@@ -379,7 +411,7 @@
   }
   body.touch #ctrlBtn { display: none; }
   /* all the buttons in a row along the bottom left */
-  #dock { position: absolute; left: 10px; bottom: 10px; z-index: 16; display: flex; align-items: center; gap: 8px; }
+  #dock { position: absolute; left: 10px; bottom: 10px; z-index: 16; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; max-width: calc(100% - 20px); }
   #dock > * { position: relative !important; left: auto !important; right: auto !important; top: auto !important; bottom: auto !important; flex: none; }
   /* underground: dark, but for a little light round the hero */
   #dark {
@@ -714,30 +746,40 @@
     <div id="iris"></div>
     <div id="tunnel" aria-hidden="true"><span class="t0"><span class="t1"><span class="t2"><span class="t3">🤩</span></span></span></span></div>
     <canvas id="map"></canvas>
-    <div id="mapTog">
-      <label id="autoBox" title="Autopilot">🧭<span> Autopilot</span>
-        <select id="autoSel" aria-label="Autopilot"><option value="">Manual</option></select></label>
-      <button data-show="planets" aria-label="Planets" title="Planets" aria-pressed="true">🪐<span> Planets</span></button>
-      <button data-show="moons" aria-label="Moons" title="Moons" aria-pressed="true">🌕<span> Moons</span></button>
-      <button data-show="asteroids" aria-label="Asteroids" title="Asteroids" aria-pressed="true">🪨<span> Asteroids</span></button>
-      <button data-show="comets" aria-label="Comets" title="Comets" aria-pressed="true">☄️<span> Comets</span></button>
-      <button data-show="regions" aria-label="Regions" title="Regions" aria-pressed="true">⭕<span> Regions</span></button>
-      <button data-show="orbits" aria-label="Orbits" title="Orbits" aria-pressed="true">🌀<span> Orbits</span></button>
-    </div>
     <div id="flash"></div>
     <div id="banner"></div>
     <div id="verse" aria-live="polite"></div>
     <div id="hud"></div>
     <div id="dock">
       <button id="fullBtn" aria-label="Full screen" title="Full screen">⛶</button>
-      <button id="mapBtn" aria-label="Map of the solar system" title="Map (M)">🗺️</button>
-      <button id="ctrlBtn" aria-label="Controls" title="Controls">🕹️</button>
-      <button id="galleryBtn" aria-label="Gallery: full autopilot" title="Gallery: full autopilot">🖼️</button>
       <button id="helpBtn" aria-label="About" title="About">?</button>
-      <div id="zoomBar"><span>🔍</span><input id="zoomSlider" type="range" min="0" max="100" step="1" value="0" aria-label="Map zoom"><output id="zoomOut">1×</output></div>
+      <button id="ctrlBtn" aria-label="Controls" title="Controls">🕹️</button>
+      <button id="mapBtn" aria-label="Map of the solar system" title="Map (M)">🗺️</button>
+      <button id="autoBtn" aria-label="Autopilot" title="Autopilot">🤖</button>
+      <div id="mapTog">
+      <div id="zoomBar"><button id="zoomBtn" aria-label="Zoom" title="Zoom">🔍</button>
+        <div id="zoomPop"><output id="zoomOut">1×</output><input id="zoomSlider" type="range" min="0" max="100" step="1" value="0" aria-label="Map zoom"></div></div>
+      <div id="viewRow">View:<div id="viewSq">
+        <button data-show="planets" aria-label="Planets" title="Planets" aria-pressed="true">🪐</button>
+        <button data-show="moons" aria-label="Moons" title="Moons" aria-pressed="true">🌕</button>
+        <button data-show="asteroids" aria-label="Asteroids" title="Asteroids" aria-pressed="true">🪨</button>
+        <button data-show="comets" aria-label="Comets" title="Comets" aria-pressed="true">☄️</button>
+        <button data-show="regions" aria-label="Regions" title="Regions" aria-pressed="true">⭕</button>
+        <button data-show="orbits" aria-label="Orbits" title="Orbits" aria-pressed="true">🌀</button>
+      </div></div>
+      </div>
     </div>
     <div id="timer"></div>
     <div id="dark"></div>
+    <div id="autoPick" role="dialog" aria-modal="true" aria-labelledby="autoTitle">
+      <div class="box">
+        <button id="autoX" aria-label="Close">✕</button>
+        <h2 id="autoTitle">🤖 Autopilot</h2>
+        <div class="picks"><button data-v="">Manual</button><button data-v="tour">Full Tour</button></div>
+        <h3>Places</h3><div class="picks" id="pickPlaces"></div>
+        <h3>Regions</h3><div class="picks" id="pickRegions"></div>
+      </div>
+    </div>
     <div id="controls" role="dialog" aria-modal="true" aria-labelledby="controlsTitle">
       <div class="box">
         <button id="controlsX" aria-label="Close">✕</button>
@@ -786,6 +828,7 @@
   const groundEl = document.getElementById('ground');
   const spaceEl = document.getElementById('space');
   const hudEl = document.getElementById('hud');
+  let hudWant = '', hudSince = 0;
   const timerEl = document.getElementById('timer');
   let wasChute = false;
 
@@ -911,7 +954,7 @@
     const k = e.key.toLowerCase();
     if (k === 'm' && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) { mapBtn.click(); return; }
     if (k === ' ') { keyAction = true; e.preventDefault(); return; }
-    if (k === 'r' && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) { if (!aboutOpen && !controlsOpen && !poemOpen) ejectAsked = true; return; }
+    if (k === 'r' && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) { if (!aboutOpen && !controlsOpen && !poemOpen && !autoOpen) ejectAsked = true; return; }
     if (DIRS[k]) {
       if (!(k in held)) held[k] = 0;
       e.preventDefault();
@@ -934,7 +977,7 @@
   // Left mouse button (or a tap on the panel) = action
   const pointerActions = new Set();
   window.addEventListener('pointerdown', e => {
-    if (e.target.closest && e.target.closest('#touch, #fullBtn, #helpBtn, #about, #ctrlBtn, #controls, #mapBtn, #galleryBtn, #zoomBar, #mapTog')) return;
+    if (e.target.closest && e.target.closest('#touch, #fullBtn, #helpBtn, #about, #ctrlBtn, #controls, #mapBtn, #autoBtn, #autoPick, #zoomBar, #mapTog')) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     pointerActions.add(e.pointerId);
     mouseAction = true;
@@ -1334,7 +1377,7 @@
   let planePitch = 0, planeSpeed = 0, planeTurn = 0;       // pitch: degrees, + = nose up
   // The action button on touchscreens shows what the hero draws its power
   // from; with no power, what the action does
-  const ACTION_ICON = { ground: '⤴️', drift: '💨', float: '💨', hole: '🕳️', dig: '⛏️' };
+  const ACTION_ICON = { ground: '⤴️', drift: '💨', float: '💨', hole: '🕳️', dig: '🛜' };
   const powerIcon = () =>
     steerable() ? mount.emoji                  // riding a comet, asteroid or Voyager
     : mount ? (rideUfo ? '🛸' : '🚀')          // on a planet: what it takes off with
@@ -1517,9 +1560,17 @@
     fieldEl.style.display = shields ? 'block' : 'none';
   }
   // R: its size round (cx, cy) in px, relative to the hero's box; ang: the way it goes; turn: the hero's tilt
-  function drawShield(now, cx, cy, R, ang, turn, hug) {
+  // The 🛸's own outline (measured from the emoji): how far its edge is from
+  // its centre, in em, every 7.5° clockwise from the right
+  const UFO_EDGE = [0.341, 0.3, 0.287, 0.244, 0.228, 0.212, 0.203, 0.194, 0.188, 0.181, 0.188, 0.188, 0.191, 0.2, 0.219, 0.234, 0.25, 0.291, 0.316, 0.356, 0.409, 0.534, 0.438, 0.35, 0.294, 0.25, 0.25, 0.256, 0.25, 0.25, 0.247, 0.244, 0.244, 0.241, 0.241, 0.237, 0.237, 0.237, 0.241, 0.241, 0.237, 0.234, 0.256, 0.284, 0.334, 0.425, 0.509, 0.397];
+  const ufoEdge = th => {
+    const f = ((th / (2 * Math.PI)) % 1 + 1) % 1 * UFO_EDGE.length, i = Math.floor(f), k = f - i;
+    return UFO_EDGE[i] * (1 - k) + UFO_EDGE[(i + 1) % UFO_EDGE.length] * k;
+  };
+  // saucer: in the ship's shape (on a UFO, at every level; on anything, at BULLET)
+  function drawShield(now, cx, cy, R, ang, turn, hug, saucer) {
     if (!shields) return;
-    const t = now / 1000, amp = Math.max(1.2, R * (shields < BULLET ? 0.035 : 0.018)), sw = Math.max(1.5, R * (shields < BULLET ? 0.045 : 0.022));
+    const t = now / 1000, amp = Math.max(1.2, R * (!saucer ? 0.035 : 0.014)), sw = Math.max(1.5, R * (!saucer ? 0.045 : 0.02));
     const wavy = (rf, k, ph) => {
       let d = '';
       for (let i = 0; i <= 96; i++) {
@@ -1529,31 +1580,26 @@
       return `<path d="${d}Z"/>`;
     };
     let paths = '', S;
-    if (shields < BULLET) {
+    if (!saucer) {
       for (let i = 0; i < shields; i++) {
         const r = R * (1 + 0.16 * i);
         paths += wavy(() => r, 9 + 2 * i, t * (2.5 + i) * (i % 2 ? -1 : 1));
       }
       S = R * (1 + 0.16 * (shields - 1)) + amp + sw;
     } else {
-      // five layers, close round the ship, in the shape of a flying saucer
-      // (R here is the ship's size): a wide flat disc, with a dome on top
-      // and a bulge that hugs the rider, wherever the ship's turn puts it
-      const A = R * 0.62, B = R * 0.3, D = R * 0.12, Q = R * 0.36;
+      // close round the ship, following its outline (R here is the ship's
+      // size), one layer a shield (five at BULLET), with a bulge that hugs
+      // the rider, wherever the ship's turn puts it
       const ra = -(ang - turn) * Math.PI / 180;
       const hx = hug ? hug.x * Math.cos(ra) - hug.y * Math.sin(ra) : 0, hy = hug ? hug.x * Math.sin(ra) + hug.y * Math.cos(ra) : 0;
       const round = (c, s, x, y, q) => {                     // out along (c, s) to the far side of a circle
         const b = c * x + s * y, k = b * b - x * x - y * y + q * q;
         return k >= 0 ? Math.max(0, b + Math.sqrt(k)) : 0;
       };
-      const saucer = q => th => {
-        const c = Math.cos(th), s = Math.sin(th);
-        const disc = 1 / Math.sqrt((c / A) ** 2 + (s / B) ** 2);
-        const dome = round(c, s, 0, -D, Q);                  // (centred D above)
-        return q * Math.max(disc, dome, hug ? round(c, s, hx, hy, hug.r) : 0);
-      };
-      for (let i = 0; i < 5; i++) paths += wavy(saucer(1 + 0.07 * i), 14 + 2 * i, t * (3 + i) * (i % 2 ? -1 : 1));
-      S = Math.max(A, hug ? Math.hypot(hx, hy) + hug.r : 0) * 1.3 + amp + sw;
+      const gap = Math.max(3, R * 0.05), layers = Math.min(BULLET, shields);
+      const shape = i => th => Math.max(R * ufoEdge(th), hug ? round(Math.cos(th), Math.sin(th), hx, hy, hug.r) : 0) + amp + sw + gap * (1 + i);
+      for (let i = 0; i < layers; i++) paths += wavy(shape(i), 14 + 2 * i, t * (3 + i) * (i % 2 ? -1 : 1));
+      S = Math.max(R * 0.55, hug ? Math.hypot(hx, hy) + hug.r : 0) + amp * 2 + sw * 2 + gap * (layers + 1);
     }
     const rot = (ang - turn).toFixed(1);
     fieldEl.style.width = fieldEl.style.height = 2 * S + 'px';
@@ -1561,7 +1607,7 @@
     fieldEl.style.top = `calc(50% + ${cy.toFixed(1)}px)`;
     fieldEl.style.margin = `${-S}px 0 0 ${-S}px`;
     fieldEl.innerHTML = `<svg width="${2 * S}" height="${2 * S}" viewBox="${-S} ${-S} ${2 * S} ${2 * S}">` +
-      `<g transform="rotate(${shields >= BULLET ? rot : 0})" fill="rgba(255, 220, 60, 0.08)" stroke="#ffd83a" stroke-width="${sw.toFixed(1)}">${paths}</g></svg>`;
+      `<g transform="rotate(${saucer ? rot : 0})" fill="rgba(255, 220, 60, 0.08)" stroke="#ffd83a" stroke-width="${sw.toFixed(1)}">${paths}</g></svg>`;
   }
 
   // Steering a comet or asteroid: a tap of any direction nudges its course for
@@ -1710,7 +1756,7 @@
   const ejectBtn = document.getElementById('eject');
   ejectBtn.addEventListener('pointerdown', e => {
     e.preventDefault();
-    if (!aboutOpen && !controlsOpen && !poemOpen) ejectAsked = true;
+    if (!aboutOpen && !controlsOpen && !poemOpen && !autoOpen) ejectAsked = true;
     ejectBtn.classList.add('on');
   });
   for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) ejectBtn.addEventListener(ev, () => ejectBtn.classList.remove('on'));
@@ -3342,7 +3388,7 @@
     poemTimer.forEach(clearTimeout);
     poemTimer = [];
     const end = timeline(pieces, (b, t) => poemTimer.push(setTimeout(() => b.classList.add('shown'), t)), 800);
-    if (auto && auto.gallery) poemTimer.push(setTimeout(closePoem, end + 4000));   // (the Gallery goes on by itself)
+    if (auto) poemTimer.push(setTimeout(closePoem, 10000));   // (the autopilot and the Gallery go on by themselves)
   }
   // it fades out, and then the game goes on
   let poemClosing = false;
@@ -3428,6 +3474,7 @@
     shake = shake < 0.3 ? 0 : shake * Math.exp(-5 * dt);
     // (the last stage of the journeys: everything upside down)
     const flip = journey % 5 === 4 ? 'rotate(180deg) ' : '';
+    hudEl.classList.toggle('flip', !!flip);                // (still at the top right)
     panel.style.transform = (flip + (shake ? `translate(${((Math.random() * 2 - 1) * shake).toFixed(1)}px, ${((Math.random() * 2 - 1) * shake).toFixed(1)}px)` : '')) || '';
     // the stars ease into the region's tint
     const want = leftEarth && REGION_TINT[region] ? REGION_TINT[region].split(',').map(Number).concat(0.45) : [255, 255, 255, 0];
@@ -3830,14 +3877,9 @@
     anchorEarth();
   }
   function tunnel(ix, iy, action, dt) {
-    let ax = ix, ay = iy;
-    const r0 = Math.hypot(deep.x, deep.y);
+    const ax = ix, ay = iy;
     if (deep.rise !== undefined) return riseOut(dt);
-    if (action && Math.hypot(ax, ay) < 0.15) {             // digging, no direction held: outward
-      ax = r0 > 1 ? deep.x / r0 : 0;
-      ay = r0 > 1 ? deep.y / r0 : -1;
-    }
-    const speed = action ? 560 : 320;
+    const speed = 320;                                     // (the button is only the 🛜)
     vx = approach(vx, ax * speed, 5, dt);
     vy = approach(vy, ay * speed, 5, dt);
     deep.x += vx * dt;
@@ -3853,7 +3895,9 @@
     }
     deepTrail(r);
   }
-  const SURFACE_GAP = 220;                   // (how far below the grass it stops, to turn)
+  const SURFACE_GAP = 220;
+  const SCAN_TIME = 1, SCAN_RELOAD = 3;
+  let scanT = 0, scanCool = 0, scanDir = -Math.PI / 2;   // (the cone of light underground)                   // (how far below the grass it stops, to turn)
   function deepTrail(r) {
     heroY = EARTH_R - r;                                   // how far below the grass
     onGround = false;
@@ -4020,7 +4064,7 @@
     mapBtn.classList.toggle('on', mapOpen);
     hudEl.style.visibility = mapOpen ? 'hidden' : '';       // (the map says where, itself)
     timerEl.style.visibility = mapOpen ? 'hidden' : '';     // (the map's switches take its place)
-    document.getElementById('zoomBar').classList.toggle('on', mapOpen);
+    if (!mapOpen) { zoomPop.classList.remove('on'); zoomBtn.classList.remove('on'); }
     togEl.classList.toggle('on', mapOpen);
     mapBtn.blur();
     if (mapOpen && !earth) { const { w, h } = panelSize(); makeSolarSystem(w, h); }
@@ -4043,17 +4087,20 @@
     return c.def.comet ? show.comets : c.def.moon ? show.moons : show.planets;
   }
   // The map's zoom: 1× shows everything, out to the Oort cloud; zooming in
-  // closes in on the hero, up to 8×
+  // closes in on the hero, up to ZOOM_MAX
   let mapZoom;
+  const ZOOM_MAX = 64;
   const zoomSlider = document.getElementById('zoomSlider');
   let zoomPos;                           // 0 to 100 along the slider
   function setZoom(pos) {
     zoomPos = Math.max(0, Math.min(100, pos));
     zoomSlider.value = zoomPos;
-    mapZoom = Math.pow(8, zoomPos / 100);
-    document.getElementById('zoomOut').textContent = +mapZoom.toFixed(1) + '×';
+    mapZoom = Math.pow(ZOOM_MAX, zoomPos / 100);
+    document.getElementById('zoomOut').textContent = +mapZoom.toFixed(mapZoom < 10 ? 1 : 0) + '×';
   }
-  setZoom(53);                           // opens at 3×
+  setZoom(100 * Math.log(3) / Math.log(ZOOM_MAX));   // opens at 3×
+  const zoomBtn = document.getElementById('zoomBtn'), zoomPop = document.getElementById('zoomPop');
+  zoomBtn.addEventListener('click', () => { zoomBtn.classList.toggle('on', zoomPop.classList.toggle('on')); zoomBtn.blur(); });
   zoomSlider.addEventListener('input', () => setZoom(+zoomSlider.value));
   zoomSlider.addEventListener('change', () => zoomSlider.blur());
   // On touchscreens a slider follows the finger anywhere along it (iPhone's
@@ -4085,7 +4132,7 @@
   window.addEventListener('pointermove', e => {
     if (!pinch.has(e.pointerId)) return;
     pinch.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (pinch.size === 2 && pinch0 && mapOpen) setZoom(pinch0.z + 100 * Math.log(spread() / pinch0.d) / Math.log(8));
+    if (pinch.size === 2 && pinch0 && mapOpen) setZoom(pinch0.z + 100 * Math.log(spread() / pinch0.d) / Math.log(ZOOM_MAX));
   });
   for (const ev of ['pointerup', 'pointercancel']) {
     window.addEventListener(ev, e => { pinch.delete(e.pointerId); if (pinch.size < 2) pinch0 = null; });
@@ -4093,7 +4140,7 @@
   // the mouse wheel (or a trackpad scroll or pinch) zooms the map too:
   // away from you to zoom in
   panel.addEventListener('wheel', e => {
-    if (!mapOpen || aboutOpen || controlsOpen) return;
+    if (!mapOpen || aboutOpen || controlsOpen || autoOpen) return;
     e.preventDefault();                  // (so a pinch doesn't zoom the page)
     const px = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1);
     setZoom(zoomPos - px * (e.ctrlKey ? 0.6 : 0.1));
@@ -4107,7 +4154,7 @@
   // ever: to the nearest planet (or the Sun) not yet visited, and the next,
   // until it has seen them all; then out past the Oort cloud until a black
   // hole or wormhole takes it, back to the centre of the Earth, and again.
-  const autoSel = document.getElementById('autoSel'), galleryBtn = document.getElementById('galleryBtn');
+  const autoBtn = document.getElementById('autoBtn'), autoPick = document.getElementById('autoPick');
   const GALLERY_PLACES = ['Sun', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto'];
   // the regions with texts, outward from the surface of the Earth (and how
   // to tell it's there: away from Earth, or from the Sun)
@@ -4123,36 +4170,46 @@
   const EARTH_REGIONS = new Set(['orbit', 'interlunar', 'system']);
   const earthGap = () => earth ? Math.hypot(camX - earth.wx, heroY - earth.wyc) : 0;
   {
-    const places = document.createElement('optgroup'), regions = document.createElement('optgroup');
-    places.label = 'Places'; regions.label = 'Regions';
-    for (const d of SOLAR) places.append(new Option(d.name, d.name));
-    for (const [k, label] of AUTO_REGIONS) regions.append(new Option(label, 'region:' + k));
-    autoSel.append(places, regions, new Option('Full Tour', 'tour'));
+    const pick = (box, v, label) => { const b = document.createElement('button'); b.dataset.v = v; b.textContent = label; box.append(b); };
+    for (const d of SOLAR) pick(document.getElementById('pickPlaces'), d.name, d.name);
+    const regions = document.getElementById('pickRegions');
+    for (const [k, label] of AUTO_REGIONS) pick(regions, 'region:' + k, label);
+    pick(regions, 'beyond', 'Beyond');                 // (into the first black hole or wormhole, and on, every time)
   }
-  let auto = null;                       // { name, away }, { region } or { gallery, list, seen, goal }
+  // the window: pauses the game; the one it's on is marked
+  let autoOpen = false;
+  const autoValue = a => !a ? '' : a.gallery ? 'tour' : a.beyond ? 'beyond' : a.region ? 'region:' + a.region : a.name;
+  function setAutoPick(on) {
+    autoOpen = on;
+    autoPick.classList.toggle('on', on);
+    const v = autoValue(auto);
+    for (const b of autoPick.querySelectorAll('.picks button')) b.classList.toggle('cur', b.dataset.v === v);
+    if (document.activeElement) document.activeElement.blur();
+  }
+  autoBtn.addEventListener('click', () => setAutoPick(true));
+  autoPick.addEventListener('click', e => {
+    if (e.target === autoPick || e.target.id === 'autoX') { setAutoPick(false); return; }
+    const b = e.target.closest('.picks button');
+    if (!b) return;
+    const v = b.dataset.v;
+    setAutoPick(false);
+    if (v === 'tour') { if (!(auto && auto.gallery)) startGallery(); return; }   // the Full Tour: the Gallery
+    setAuto(!v ? null : v === 'beyond' ? { beyond: true } : v.startsWith('region:') ? { region: v.slice(7) } : { name: v });
+    if (auto) closeMap();
+  });
+  window.addEventListener('keydown', e => {
+    if (autoOpen && e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); setAutoPick(false); }
+  }, true);
+  let auto = null;                       // { name, away }, { region }, { beyond } or { gallery, list, seen, goal }
   const bodyNamed = n => bodies.find(b => b.name === n);
   function setAuto(a) {
     auto = a;
-    // (the Gallery shows in the pull-down as the Full Tour, so that Manual ends it)
-    autoSel.value = !a ? '' : a.gallery ? 'tour' : a.region ? 'region:' + a.region : a.name;
     if (!a) { stick.x = stick.y = 0; prevAction = false; }   // (the player's again, from a standstill of the controls)
-    galleryBtn.classList.toggle('on', !!(a && a.gallery));
+    autoBtn.classList.toggle('on', !!a);
   }
   function closeMap() { if (mapOpen) mapBtn.click(); }
-  autoSel.addEventListener('change', () => {
-    const v = autoSel.value;
-    if (v === 'tour') { autoSel.blur(); if (!(auto && auto.gallery)) startGallery(); return; }   // the Full Tour: the Gallery
-    setAuto(!v ? null : v.startsWith('region:') ? { region: v.slice(7) } : { name: v });
-    autoSel.blur();
-    if (auto) closeMap();
-  });
   const fullRoot = document.documentElement;
   const isFullNow = () => document.fullscreenElement || document.webkitFullscreenElement;
-  galleryBtn.addEventListener('click', () => {
-    galleryBtn.blur();
-    if (auto && auto.gallery) { setAuto(null); return; }
-    startGallery();
-  });
   function startGallery() {
     setAuto({ gallery: true, list: GALLERY_PLACES, seen: new Set(), goal: null });
     closeMap();
@@ -4168,6 +4225,7 @@
   function autoTarget() {
     if (!auto) return null;
     if (auto.region) return { region: auto.region };
+    if (auto.beyond) return 'out';                       // out to whatever hole comes first
     if (!auto.list) return bodyNamed(auto.name) || null;
     if (!earth) return null;
     if (!auto.goal || auto.seen.has(auto.goal)) {
@@ -4196,7 +4254,10 @@
   const clamp1 = v => Math.max(-1, Math.min(1, v));
   function autopilot(now) {
     if (auto.gallery && (mode === 'dig' || mode === 'hole')) { auto.seen.clear(); auto.goal = null; }
-    if (mode === 'dig') return { x: 0, y: 0, p: 0, act: true };       // digging its way out
+    if (mode === 'dig') {                                                // digging its way out
+      const r0 = Math.hypot(deep.x, deep.y);
+      return { x: r0 > 1 ? deep.x / r0 : 0, y: r0 > 1 ? deep.y / r0 : -1, p: 1, act: false };
+    }
     auto.tap = !auto.tap;                                       // (a press, then a let-go)
     if (!auto.gallery && auto.name === 'Earth' && !leftEarth) {
       if (auto.away || layerAt(heroY) < 4) { setAuto(null); return null; }   // there (or never left)
@@ -4207,7 +4268,7 @@
       const r = AUTO_REGIONS.find(q => q[0] === auto.region);
       if (!r || r[2]()) { setAuto(null); return null; }
     }
-    const T = earth ? autoTarget() : auto.region ? { region: auto.region } : undefined;
+    const T = earth ? autoTarget() : auto.beyond ? 'out' : auto.region ? { region: auto.region } : undefined;
     if (T === null) { setAuto(null); return null; }
     // arrived?
     const at = mount && mount.src;
@@ -4534,45 +4595,6 @@
       g.fillText(text, cx, ty);
     }
 
-    // close-up of the nearest planet with moons, in the corner (its distances
-    // are squeezed so that inner and outer moons all show)
-    if (!show.moons || lost) return;
-    let p = null, best = Infinity;
-    for (const c of bodies) if (c.moons) {
-      const d = Math.hypot(c.wx - hx, c.wyc - hy);
-      if (d < best) { best = d; p = c; }
-    }
-    const R = min * 0.2, ix = R + 14 * u, iy = h - R - 14 * u;
-    const reach = 1.35 * Math.max(...p.moons.map(m => m.a));
-    if (best > Math.max(reach, 4000)) return;                  // only when the hero is near it
-    const at = (x, y) => {
-      const dx = x - p.wx, dy = y - p.wyc, d = Math.hypot(dx, dy) || 1, r = Math.min(R * 0.92, R * 0.92 * Math.pow(d / reach, 0.4));
-      return [ix + dx / d * r, iy + dy / d * r];
-    };
-    g.fillStyle = 'rgba(16, 22, 56, 0.95)';
-    dot(ix, iy, R);
-    g.strokeStyle = '#fff'; g.lineWidth = 2;
-    g.beginPath(); g.arc(ix, iy, R, 0, 7); g.stroke();
-    if (show.planets) icon(p, ix, iy, R * (p.name === 'Saturn' || p.name === 'Uranus' ? 0.42 : 0.24));
-    g.strokeStyle = 'rgba(150, 180, 255, 0.35)'; g.lineWidth = 1;
-    for (const m of show.orbits ? p.moons : []) {              // their orbits
-      g.beginPath();
-      for (let i = 0; i <= 60; i++) {
-        const [ox, oy] = atAnomaly(m.a, m.e, m.peri, i / 30 * Math.PI);
-        g.lineTo(...at(p.wx + ox, p.wyc + oy));
-      }
-      g.stroke();
-    }
-    for (const m of p.moons) {
-      const [x, y] = at(m.wx, m.wyc);
-      const main = m.main || m.def;                            // (def: Earth's Moon)
-      moonDot(x, y, (main ? 2.6 : 1.4) * u);
-    }
-    const big = p.moons.filter(m => m.main || m.def);
-    for (const m of big) { const [x, y] = at(m.wx, m.wyc); label(m.name, x, y + 3 * u, 8, '#ffe9a8'); }
-    const [yx, yy] = at(hx, hy);
-    you(yx, yy, 12 * u);
-    if (show.planets) label(p.name, ix, iy - R - 14 * u, 11, '#fff');
   }
 
   // Satellites go round Earth's centre, at their own speed, either way round
@@ -4620,7 +4642,8 @@
   function frame(now) {
     const dt = Math.min(Math.max(0, now - last) / 1000, 0.05);
     last = now;
-    if (aboutOpen || controlsOpen || poemOpen) {
+    document.body.classList.toggle('paused', aboutOpen || controlsOpen || poemOpen || mapOpen || autoOpen);
+    if (aboutOpen || controlsOpen || poemOpen || autoOpen) {
       // paused
     } else if (mapOpen) {
       const { w, h } = panelSize();           // paused, looking at the map
@@ -4630,13 +4653,16 @@
       // (and smaller ones when fast, so that nothing is skipped over)
       const step = Math.hypot(vx, vy) > 1500 ? FINE_STEP : 0.05;
       const total = dt, n = Math.max(1, Math.ceil(total / step - 1e-6));
-      for (let i = 0; i < n; i++) {
-        gameNow += total / n * 1000;
-        tick(gameNow, total / n);
-      }
-      const { w, h } = panelSize();
-      drawSky(w, h, now);
-      updateFx(dt);
+      // (an error in one frame is logged, and the game goes on)
+      try {
+        for (let i = 0; i < n; i++) {
+          gameNow += total / n * 1000;
+          tick(gameNow, total / n);
+        }
+        const { w, h } = panelSize();
+        drawSky(w, h, now);
+        updateFx(dt);
+      } catch (err) { console.error(err); }
     }
     requestAnimationFrame(frame);
   }
@@ -4695,6 +4721,8 @@
     gravity(dt, now);
     rideCool = Math.max(0, rideCool - dt);
     puffCool = Math.max(0, puffCool - dt);
+    scanCool = Math.max(0, scanCool - dt);
+    scanT = Math.max(0, scanT - dt);
     if (aiming()) aim(ix, iy, push, dt);
     if (mode !== 'ride' && mode !== 'orbit') rideBurst = null;
     if (!onRock()) rockBurst = null;
@@ -4848,7 +4876,10 @@
         if (journey % 5 === 4 && !globeTrip) enterGlobe(); else enterCore();
       }
     } else if (mode === 'dig') {
+      // the 🛜 lights a cone the way it's headed, for a second; then 3 s to the next
+      if (pressed && scanCool === 0 && deep.rise === undefined) { scanT = SCAN_TIME; scanCool = SCAN_RELOAD; }
       tunnel(ix, iy, action, dt);
+      if (Math.hypot(vx, vy) > 20) scanDir = Math.atan2(vy, vx);
     } else if (mode === 'ride' || mode === 'landing' || mode === 'planet') {
       // carried along its course: only taking off, and bursts of steering
       steerRide(ix, iy, (ix < -0.5 && !(prevIx < -0.5)) || (ix > 0.5 && !(prevIx > 0.5)) ||
@@ -5361,25 +5392,27 @@
         R = Math.hypot(sx - ax, sy - ay) / 2 + Math.max(ms * 0.5, fr) + 6 * K;
       }
       let hug = null;
-      if (shields >= BULLET) {
+      const ufoRide = mode === 'ride' && mount && mount.emoji === '🛸';
+      const saucer = shields >= BULLET || ufoRide;
+      if (saucer) {
         // the saucer shield: round the ship itself, turning with it (the left tip leads)
-        R = HERO * K * 0.9;
+        R = HERO * K * 0.9 / 0.534 * 0.5;
         if (mode === 'ride' && mount) {
-          R = (mount.src ? mount.src.size : mount.wsize * K) * 1.05;
+          R = mount.src ? mount.src.size : mount.wsize * K;
           cx = mount.ox - fx; cy = mount.oy - fy;
           const ax = faceEl.offsetLeft + faceEl.offsetWidth / 2 - bw, ay = faceEl.offsetTop + faceEl.offsetHeight / 2 - bh;
           hug = { x: ax - cx, y: ay - cy, r: fr * 1.2 };       // the rider, from the ship's centre
         } else { cx = cy = 0; }
       }
       const head = piloted() ? rocketH : Math.atan2(vy, vx) * 180 / Math.PI;
-      drawShield(now, cx, cy, R, piloted() && mount.emoji === '🛸' ? 0 : head - 180, spin, hug);   // (a UFO stays level)
+      drawShield(now, cx, cy, R, piloted() && mount.emoji === '🛸' ? 0 : head - 180, spin, hug, saucer);   // (a UFO stays level)
     }
 
     // Timers (parachute updraft, steering a ride): an icon, and the seconds left
-    const wait = mode === 'chute' ? chuteCool : mode === 'float' || mode === 'drift' ? puffCool
+    const wait = mode === 'dig' ? (deep && deep.rise === undefined ? scanCool : null) : mode === 'chute' ? chuteCool : mode === 'float' || mode === 'drift' ? puffCool
       : (steerable() && !piloted()) || mode === 'orbit' || onRock() ? rideCool : null;
     timerEl.style.display = wait === null ? 'none' : 'block';
-    if (wait !== null) timerEl.textContent = `${mode === 'chute' || mode === 'float' || mode === 'drift' || (onRock() && !landedShip) ? '💨'
+    if (wait !== null) timerEl.textContent = `${mode === 'dig' ? '🛜' : mode === 'chute' || mode === 'float' || mode === 'drift' || (onRock() && !landedShip) ? '💨'
       : onRock() ? (landedShip.emoji === '🛸' ? '🔵' : '🔥') : rideUfo && mode !== 'orbit' ? '🔵' : '🔥'} ${Math.ceil(wait)}`;
     if (mode === 'chute') {
       const noAir = layerAt(heroY) >= 4;
@@ -5392,7 +5425,6 @@
     }
     // The name of where the hero is
     // (where the hero is shows only on the map; underground, not even there)
-    const place = '';
     ejectBtn.classList.toggle('cool', !((mode === 'ride' && mount) || mode === 'planet' || (['rocket', 'ufo', 'plane', 'heli'].includes(mode) && heroForm)));
     const launch = mode === 'planet' || mode === 'landing';
     if (ejectBtn.textContent !== (launch ? '🚀' : '⏏️')) {
@@ -5403,9 +5435,25 @@
     // underground: dark, but for a little light round the hero (gone once out)
     darkEl.style.display = mode === 'dig' ? 'block' : 'none';
     if (mode === 'dig') darkEl.style.setProperty('--lit', (HERO * K * 0.85).toFixed(1) + 'px');
+    if (mode === 'dig' && scanT > 0) {
+      // the cone: clear to the edge, fading in and out over its second
+      const t = SCAN_TIME - scanT, v = Math.min(1, t / 0.12, scanT / 0.35);
+      const d = scanDir * 180 / Math.PI + 90, c = `rgba(0,0,0,${(1 - v).toFixed(3)})`;
+      darkEl.style.maskImage = darkEl.style.webkitMaskImage =
+        `conic-gradient(from ${(d - 30).toFixed(1)}deg at 50% 50%, #000 0deg, ${c} 8deg, ${c} 52deg, #000 60deg, #000 360deg)`;
+    } else if (darkEl.style.maskImage) darkEl.style.maskImage = darkEl.style.webkitMaskImage = '';
     darkEl.style.opacity = mode === 'dig' && deep && deep.rise !== undefined ? Math.max(0, 1 - deep.rise / 0.8).toFixed(3) : '1';
-    hudEl.style.display = place ? 'block' : 'none';
-    if (place && hudEl.textContent !== place) hudEl.textContent = place;
+    // where it is, when that changes (and has stayed so a moment); not underground
+    const here = mode === 'dig' || mode === 'hole' ? '' : whereabouts();
+    if (here !== hudWant) { hudWant = here; hudSince = performance.now(); }
+    else if (here && here !== hudEl.textContent && performance.now() - hudSince > 250) {
+      hudEl.textContent = here;
+      hudEl.style.display = 'block';
+      hudEl.classList.remove('on');
+      void hudEl.offsetWidth;                              // (start the fade over)
+      hudEl.classList.add('on');
+    }
+    if (!here && hudEl.style.display !== 'none') { hudEl.style.display = 'none'; hudEl.textContent = ''; }
   }
   requestAnimationFrame(frame);
 </script>
