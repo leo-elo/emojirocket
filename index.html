@@ -4241,6 +4241,7 @@
     ['oort', 'Oort cloud', () => leftEarth && sunDist() > OORT[0]],
     ['interstellar', 'Interstellar space', () => leftEarth && sunDist() > VOID]];
   const EARTH_REGIONS = new Set(['orbit', 'interlunar', 'system']);
+  let emergeAt = 0;                      // when the next rocket comes up out of the Earth
   const earthGap = () => earth ? Math.hypot(camX - earth.wx, heroY - earth.wyc) : 0;
   {
     const pick = (box, v, label) => { const b = document.createElement('button'); b.dataset.v = v; b.textContent = label; box.append(b); };
@@ -5148,7 +5149,13 @@
       }
       // on screen or just about to enter
       if (c.x < w + 20 && c.x > -s - 20 && c.y < h + 20 && c.y > -s - 20) near[c.kind]++;
-      c.el.style.transform = `translate(${c.x}px, ${c.y}px)${c.wait > 0 || c.parked ? '' : motionTransform(c, now)}${c.face}`;
+      // a rocket coming out of the Earth: tiny at first, full size once clear of it
+      if (c.emerge) {
+        const d = Math.hypot(camX + (c.x + c.size * 0.55 - w / 2) / K - earth.wx, c.wy + c.size / K * 0.5 - earth.wyc);
+        c.grow = Math.max(0.04, Math.min(1, d / (earth.size * EARTH_BALL / K)));
+        if (c.grow >= 1 || !earth || earth.gone) { c.emerge = false; c.grow = 1; c.ignoreUntil = 0; c.el.style.zIndex = ''; }
+      }
+      c.el.style.transform = `translate(${c.x}px, ${c.y}px)${c.wait > 0 || c.parked ? '' : motionTransform(c, now)}${c.face}${c.emerge ? ` scale(${c.grow.toFixed(3)})` : ''}`;
       if (c.kind === 'cloud') {                      // clouds fade away as the sky turns to space
         const f = 1 - spaceFade();
         if (f === 0) { c.el.remove(); clouds.splice(i, 1); continue; }
@@ -5345,6 +5352,32 @@
       }
     }
 
+    // In Earth's orbit: now and then a rocket comes up out of the Earth, any
+    // way at all, tiny at first and growing as it leaves
+    if (leftEarth && earth && earth.inView && !earth.gone && !globeTrip && earthGap() < 4000 &&
+        mode !== 'hole' && mode !== 'dig' && now > emergeAt) {
+      emergeAt = now + 1500 + Math.random() * 2500;
+      const { w, h } = panelSize();
+      if (clouds.filter(c => c.emerge).length < 6) {
+        const c = makeCloud('flier', '🚀');
+        c.size *= 0.6;                                        // (around Earth, rockets are smaller)
+        c.el.style.fontSize = c.size + 'px';
+        const a = Math.random() * 2 * Math.PI, sp = REAL_SPEED['🚀'] * (0.8 + Math.random() * 0.5);
+        c.ownVx = Math.cos(a); c.ownVy = Math.sin(a);
+        c.face = faceTransform(c);                            // (nose first, the way it goes)
+        c.ownVx = (earth.ownVx || 0) + Math.cos(a) * sp;
+        c.ownVy = (earth.ownVy || 0) + Math.sin(a) * sp;
+        c.depth = 1;
+        c.x = w / 2 + (earth.wx - camX) * K - c.size * 0.55;
+        c.wy = earth.wyc - c.size / K * 0.5;
+        c.y = screenY(c.wy, h);
+        c.emerge = true;
+        c.grow = 0.04;
+        c.ignoreUntil = Infinity;                             // (not to be caught inside the Earth)
+        c.el.style.zIndex = 2;
+        clouds.push(c);
+      }
+    }
     // Keep the sky full: bring in new things at the edge you're heading
     // toward, as long as that part of the sky holds them
     const heroLayer = layerAt(heroY);
