@@ -4891,9 +4891,8 @@
         mount.fy = mount.oy + r * Math.sin(th);
         turn = center ? 0 : th * 180 / Math.PI + 90;
         if (mount.quick) {
-          // upright all the way; the hero and its ship end side by side in the middle
+          // upright all the way, on board its ship, in the middle
           turn = 0;
-          if (landedShip) mount.fx -= ease * (HERO * K * f * 0.5 + landedShip.wsize * K * f / 0.4 * 0.55) / 2;
         }
       }
       fx = mount.fx;
@@ -4916,12 +4915,8 @@
         // how far down (the ship gets smaller with the hero)
         const pl = mode === 'planet' ? 1 : Math.min(1, mount.t / (mount.quick ? QUICK_LAND : LAND_TIME)), le = pl * pl * (3 - 2 * pl);
         const fs = HERO * K * f, ss = landedShip.wsize * K * f / 0.4;
-        // on board; once down the hero gets out and moves a little to the side
-        // (on a rock, side by side as it lands)
-        const t2 = mode === 'planet' ? mount.t2 || 0 : 0;
-        const down = mount.quick ? 1 : Math.min(1, t2 / 0.4), de = down * down * (3 - 2 * down);
-        const walk = mount.quick ? le : Math.max(0, Math.min(1, (t2 - 0.4) / 0.9));
-        const ox = walk * (fs * 0.5 + ss * 0.55), oy = (1 - de) * (fs * 0.45 + ss * 0.2) + de * (fs - ss) / 2;
+        // the hero stays on board, landed or not
+        const ox = 0, oy = fs * 0.45 + ss * 0.2;
         const a = turn * Math.PI / 180, c = Math.cos(a), s2 = Math.sin(a);
         shipEl.style.fontSize = ss + 'px';
         // it turns, the short way, from its heading in flight to standing on the
