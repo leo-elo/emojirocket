@@ -60,6 +60,19 @@
     font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji",
                  "Android Emoji", "Samsung Color Emoji", sans-serif;
   }
+  /* the Earth turning: 🌍 to 🌎 to 🌏 and round again, every 6 s (from Leo's Emojiscope) */
+  .earthm { display: inline-grid; justify-items: center; }
+  .earthm > span { grid-area: 1 / 1; opacity: 0; }
+  .earthm .m0 { animation: earthm0 6s ease-in-out infinite; }
+  .earthm .m1 { animation: earthm1 6s ease-in-out infinite; }
+  .earthm .m2 { animation: earthm2 6s ease-in-out infinite; }
+  @keyframes earthm0 { 0% { opacity: 1; } 33.33% { opacity: 0; } 66.67% { opacity: 0; } 100% { opacity: 1; } }
+  @keyframes earthm1 { 0% { opacity: 0; } 33.33% { opacity: 1; } 66.67% { opacity: 0; } 100% { opacity: 0; } }
+  @keyframes earthm2 { 0% { opacity: 0; } 33.33% { opacity: 0; } 66.67% { opacity: 1; } 100% { opacity: 0; } }
+  /* something coming apart */
+  .shatter { position: absolute; z-index: 2; width: 0; height: 0; pointer-events: none; }
+  .shard { position: absolute; left: 0; top: 0; line-height: 1; white-space: nowrap; transform-origin: 55% 50%;
+           margin: -0.5em 0 0 -0.55em; font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
   .cloud {
     position: absolute;
     left: 0;
@@ -276,6 +289,16 @@
   #tunnel.on .t3 { animation: tunnelGrow 3s ease-in-out forwards; }
   @keyframes tunnelSpin { from { transform: translate(1.6cqw, 1.3cqh) rotate(0deg) translate(0.3cqw, -0.2cqh); }
                           to { transform: translate(1.6cqw, 1.3cqh) rotate(360deg) translate(0.3cqw, -0.2cqh); } }
+  /* the end of journey V: the Earth, turning, from bigger than the sky to nothing (from Leo's Emojiscope) */
+  #tunnel .te { display: none; position: absolute; font-size: 10cqh; line-height: 1; white-space: nowrap; transform: translate(-50%, -50%); top: 50%; left: 50%;
+                font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
+  #tunnel .te .e1 { display: block; transform: scale(3.82); }
+  #tunnel .te .e2 { display: block; }
+  #tunnel.earth, #tunnel.earth.worm { background: #000; }
+  #tunnel.earth .t0 { display: none; }
+  #tunnel.earth .te { display: block; }
+  #tunnel.earth.on .te .e2 { animation: earthGone 1s ease-in-out forwards; }
+  @keyframes earthGone { 0% { transform: scale(750); } 100% { transform: scale(0); } }
   @keyframes tunnelGrow { 0% { transform: scale(250); } 100% { transform: scale(0.03); } }
   /* time dilation: at high speed, a blue-violet haze closes in from the edges */
   #dilation { position: absolute; inset: 0; z-index: 12; pointer-events: none; opacity: 0;
@@ -316,6 +339,8 @@
     text-shadow: 0 0 3px #000, 0 0 6px #000, 0 0 12px rgba(0, 0, 0, 0.9), 2px 2px 0 #000;
   }
   #verse span { display: block; }
+  /* (the panel upside down: put where it lands at the top right, and turned back upright) */
+  #verse.flip { top: auto; bottom: calc(var(--pad) + 44px); right: auto !important; left: var(--vr, 64px); transform: rotate(180deg); }
   /* a line comes in a piece at a time: a "/" holds the rest back half a second */
   #verse b { font-weight: inherit; opacity: 0; }
   #verse b.on { animation: verse 10s linear forwards; }
@@ -744,7 +769,7 @@
     <canvas id="deep"></canvas>
     <div id="dilation"></div>
     <div id="iris"></div>
-    <div id="tunnel" aria-hidden="true"><span class="t0"><span class="t1"><span class="t2"><span class="t3">🤩</span></span></span></span></div>
+    <div id="tunnel" aria-hidden="true"><span class="t0"><span class="t1"><span class="t2"><span class="t3">🤩</span></span></span></span><span class="te"><span class="e1"><span class="e2"></span></span></span></div>
     <canvas id="map"></canvas>
     <div id="flash"></div>
     <div id="banner"></div>
@@ -1379,7 +1404,7 @@
   // from; with no power, what the action does
   const ACTION_ICON = { ground: '⤴️', drift: '💨', float: '💨', hole: '🕳️', dig: '🛜' };
   const powerIcon = () =>
-    steerable() ? mount.emoji                  // riding a comet, asteroid or Voyager
+    steerable() ? (mount.planetRide ? mount.src.def.e || '🪐' : mount.emoji)   // riding a comet, asteroid, Voyager (or a planet)
     : mount ? (rideUfo ? '🛸' : '🚀')          // on a planet: what it takes off with
     : heroForm || ACTION_ICON[mode];
 
@@ -1447,7 +1472,7 @@
   let rideUfo = false;          // riding or landed with UFO powers
 
   function mountOn(c, how) {
-    mount = { emoji: c.el.textContent, kind: c.kind, wsize: c.size / K, tint: c.el.style.filter,
+    mount = { emoji: c.kind === 'home' ? EARTHS[0] : c.el.textContent, kind: c.kind, wsize: c.size / K, tint: c.el.style.filter,
               vx: c.ownVx, vy: c.ownVy, phase: c.phase, ox: 0, oy: 0, fx: 0, fy: 0, t: 0,
               home: c.kind === 'home', name: c.name, ball: c.ball || 0.42 };
     if (c.fixed) { mount.src = c; c.mounted = true; }    // the solar system stays put
@@ -1464,7 +1489,7 @@
     heroForm = mount.emoji;
     mode = how;
     gearEl.className = '';
-    gearEl.innerHTML = `<div class="g mount">${c.fixed ? c.el.innerHTML : mount.emoji}</div><div class="g jet">🔥</div>`;
+    gearEl.innerHTML = `<div class="g mount">${c.kind === 'home' ? earthHTML() : c.fixed ? c.el.innerHTML : mount.emoji}</div><div class="g jet">🔥</div>`;
     mountEl = gearEl.firstChild;
     mountEl.style.filter = mount.tint;
     faceEl.textContent = '🤩';
@@ -1554,6 +1579,8 @@
   const pointerEl = document.getElementById('pointer');
   const bubbleEl = document.getElementById('bubble');
   const BULLET = 5;
+  const EARTH_BALL = 0.49;                 // (the Earth emoji's radius, measured, as a share of its size)
+  let wasGlobeBubble = false;
   let shields = 0;
   function setShields(n) {
     shields = Math.max(0, n);
@@ -1568,8 +1595,8 @@
     return UFO_EDGE[i] * (1 - k) + UFO_EDGE[(i + 1) % UFO_EDGE.length] * k;
   };
   // saucer: in the ship's shape (on a UFO, at every level; on anything, at BULLET)
-  function drawShield(now, cx, cy, R, ang, turn, hug, saucer) {
-    if (!shields) return;
+  function drawShield(now, cx, cy, R, ang, turn, hug, saucer, globe) {
+    if (!shields && !globe) return;
     const t = now / 1000, amp = Math.max(1.2, R * (!saucer ? 0.035 : 0.014)), sw = Math.max(1.5, R * (!saucer ? 0.045 : 0.02));
     const wavy = (rf, k, ph) => {
       let d = '';
@@ -1596,10 +1623,11 @@
         const b = c * x + s * y, k = b * b - x * x - y * y + q * q;
         return k >= 0 ? Math.max(0, b + Math.sqrt(k)) : 0;
       };
-      const gap = Math.max(3, R * 0.05), layers = Math.min(BULLET, shields);
-      const shape = i => th => Math.max(R * ufoEdge(th), hug ? round(Math.cos(th), Math.sin(th), hx, hy, hug.r) : 0) + amp + sw + gap * (1 + i);
+      // (round the Earth itself, on the last journey: R is its ball, and it's always full)
+      const gap = Math.max(3, R * (globe ? 0.03 : 0.05)), layers = globe ? BULLET : Math.min(BULLET, shields);
+      const shape = i => th => Math.max(globe ? R : R * ufoEdge(th), hug ? round(Math.cos(th), Math.sin(th), hx, hy, hug.r) : 0) + amp + sw + gap * (1 + i);
       for (let i = 0; i < layers; i++) paths += wavy(shape(i), 14 + 2 * i, t * (3 + i) * (i % 2 ? -1 : 1));
-      S = Math.max(R * 0.55, hug ? Math.hypot(hx, hy) + hug.r : 0) + amp * 2 + sw * 2 + gap * (layers + 1);
+      S = Math.max(R * (globe ? 1 : 0.55), hug ? Math.hypot(hx, hy) + hug.r : 0) + amp * 2 + sw * 2 + gap * (layers + 1);
     }
     const rot = (ang - turn).toFixed(1);
     fieldEl.style.width = fieldEl.style.height = 2 * S + 'px';
@@ -1610,13 +1638,38 @@
       `<g transform="rotate(${saucer ? rot : 0})" fill="rgba(255, 220, 60, 0.08)" stroke="#ffd83a" stroke-width="${sw.toFixed(1)}">${paths}</g></svg>`;
   }
 
+  // Coming apart: the thing breaks into wedges that fly off, turning, and fade
+  // (x, y: its centre in the panel; size: its font size)
+  function disintegrate(el, x, y, size) {
+    const box = document.createElement('div');
+    box.className = 'shatter';
+    box.style.left = x + 'px'; box.style.top = y + 'px';
+    const N = 10, html = el.innerHTML;
+    for (let i = 0; i < N; i++) {
+      const p = document.createElement('div');
+      p.className = 'shard';
+      p.innerHTML = html;
+      p.style.fontSize = size + 'px';
+      p.style.filter = el.style.filter;
+      const a0 = i / N * 2 * Math.PI, a1 = (i + 1) / N * 2 * Math.PI, pt = a => `${(55 + 160 * Math.cos(a)).toFixed(1)}% ${(50 + 160 * Math.sin(a)).toFixed(1)}%`;
+      p.style.clipPath = `polygon(55% 50%, ${pt(a0)}, ${pt((a0 + a1) / 2)}, ${pt(a1)})`;
+      box.append(p);
+      const am = (a0 + a1) / 2 + (Math.random() - 0.5) * 0.4, dist = size * (0.8 + Math.random() * 0.9);
+      p.animate([{ transform: 'translate(0, 0) rotate(0deg)', opacity: 1 },
+                 { transform: `translate(${(Math.cos(am) * dist).toFixed(1)}px, ${(Math.sin(am) * dist).toFixed(1)}px) rotate(${((Math.random() - 0.5) * 240).toFixed(0)}deg)`, opacity: 0 }],
+                { duration: 1100 + Math.random() * 400, easing: 'ease-out', fill: 'forwards' });
+    }
+    panel.insertBefore(box, hero);
+    setTimeout(() => box.remove(), 1600);
+  }
+
   // Steering a comet or asteroid: a tap of any direction nudges its course for
   // a moment, then it takes RIDE_RELOAD seconds before the next
   const RIDE_RELOAD = 3, BURST_TIME = 0.4, BURST_PUSH = 1200;
   let rideCool = 0, rideBurst = null;
   const rideSize = () => mount.src ? mount.src.size : mount.wsize * K;
   const onVoyager = () => !!(mount && mount.src && mount.src.def && mount.src.def.probe);
-  const steerable = () => mode === 'ride' && (RIDES.has(mount.emoji) || SHIPS.has(mount.emoji) || onVoyager());
+  const steerable = () => mode === 'ride' && (RIDES.has(mount.emoji) || SHIPS.has(mount.emoji) || onVoyager() || !!mount.planetRide);
   const onSatellite = () => !!(mount && !mount.src && mount.emoji === '🛰️');
   // a rocket or UFO ridden in space is flown as before: turn the nose, and thrust
   const piloted = () => mode === 'ride' && !!mount && !mount.src && (mount.emoji === '🚀' || mount.emoji === '🛸');
@@ -2357,7 +2410,10 @@
   // each time it comes into sight; landing on Earth drops the hero back into
   // its atmosphere under a parachute.
   const EARTHS = ['🌍', '🌎', '🌏'];
-  const pickEarth = () => EARTHS[Math.floor(Math.random() * EARTHS.length)];
+  // (all in step: each starts as far into the 6 s as the page has run)
+  const earthHTML = () => { const d = `animation-delay:${(-(performance.now() % 6000) / 1000).toFixed(2)}s`;
+    return `<span class="earthm">${EARTHS.map((e, i) => `<span class="m${i}" style="${d}">${e}</span>`).join('')}</span>`; };
+  const earthNow = () => EARTHS[Math.round((performance.now() % 6000) / 2000) % 3];   // (the one showing, for the map)
   const SUN_DIST = 24000;    // Earth to the Sun (world px)
   // size: share of the
   // window's shorter side (planets go by the square root of their real sizes,
@@ -2650,7 +2706,8 @@
 
   function makeSolarSystem(w, h) {
     for (const d of SOLAR) {
-      const c = makeCloud('body', d.home ? pickEarth() : d.e);
+      const c = makeCloud('body', d.home ? EARTHS[0] : d.e);
+      if (d.home) c.el.innerHTML = earthHTML();
       c.kind = d.home ? 'home' : 'body';
       c.fixed = true;
       c.name = d.name;
@@ -2708,12 +2765,8 @@
       if (!c.armed && inSpace && Math.hypot(ex, ey) / K > 1500) c.armed = true;
       const r = c.size * 0.6;
       const inView = Math.abs(ex) < w / 2 + r && Math.abs(ey) < h / 2 + r;
-      if (c.kind === 'home' && inView && !c.inView && inSpace) {   // comes into sight: a fresh view
-        c.el.textContent = pickEarth();
-        c.markIco.textContent = c.el.textContent;
-      }
       c.inView = inView;
-      c.el.style.display = inSpace && inView && !c.mounted ? '' : 'none';
+      c.el.style.display = inSpace && inView && !c.mounted && !c.gone ? '' : 'none';
       if (!inSpace || inView || inVoid() || !shown(c)) { c.mark.style.display = 'none'; continue; }
       marks.push({ c, ex, ey, d: Math.hypot(ex, ey) });
     }
@@ -3222,23 +3275,32 @@
   // At the last stage, the hole leads not to the centre of the Earth but onto
   // it: the hero stands on the planet and flies it (globeTrip)
   let globeTrip = false;
-  // With the texts, the ways of flying come undone, a little more each
-  // journey: what's caught gives another's way of flying (a third of them,
-  // then more, then all), the thrust and the pull of the ground change,
-  // left and right swap, then up and down, then every direction is turned a
-  // quarter round. As written again, all is as it was.
-  const SCRAMBLE_FORMS = ['🪰', '🦟', '🐝', '🦋', '🦅', '🕊️', '🦇', '🛩️', '✈️', '🚁', '🎈', '🪂', '🚀', '🛸', '🛰️'];
+  // The journeys, five and round again (each its own Part on the map):
+  // I, as written; II, what's caught gives another's way of flying; III and
+  // IV, planets too are ridden like comets, and things bounce off them (IV
+  // upside down, but for the texts); V, riding the Earth itself, in its
+  // bubble. The titles and texts come undone more each time.
+  // (rockets and UFOs always fly as themselves)
+  const SCRAMBLE_FORMS = ['🪰', '🦟', '🐝', '🦋', '🦅', '🕊️', '🦇', '🛩️', '✈️', '🚁', '🎈', '🪂', '🛰️'];
   let scr = { forms: {}, flipX: false, flipY: false, turn: false, thrust: 1, grav: 1 };
+  const TITLE = 'I dream of flying.', TITLE_SEEDS = [null, 'I', 'dream', 'of', 'flying'];
+  let journeyTitle = TITLE;
+  const planetRides = () => journey % 5 === 2 || journey % 5 === 3;
   function scramble(stage) {
-    const k = stage / 4, shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-    scr = { forms: {}, flipX: stage >= 2, flipY: stage >= 3, turn: stage >= 4,
-            thrust: stage ? 1 + (Math.random() * 2 - 1) * 0.5 * k : 1,
-            grav: stage ? 1 + (Math.random() * 2 - 1) * 0.6 * k : 1 };
-    if (!stage) return;
-    // which ones are mixed up, and into what (never itself)
-    const some = shuffle(SCRAMBLE_FORMS.slice()).slice(0, Math.max(2, Math.round(SCRAMBLE_FORMS.length * (stage === 4 ? 1 : k * 0.9))));
-    const to = some.slice(1).concat(some[0]);                 // (each to the next: a ring)
+    const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    scr = { forms: {}, flipX: false, flipY: false, turn: false, thrust: 1, grav: 1 };
+    journeyTitle = stage ? markovWords(TITLE_SEEDS[stage], 5 - stage, 4) : TITLE;   // 4, 3, 2, then 1 letter
+    if (stage < 1 || stage > 3) return;
+    // every one gives another's way of flying (never its own: a ring)
+    const some = shuffle(SCRAMBLE_FORMS.slice());
+    const to = some.slice(1).concat(some[0]);
     some.forEach((e, i) => { scr.forms[e] = to[i]; });
+  }
+  // the next journey: its title, its ways of flying, and its first texts again
+  function nextJourney() {
+    journey++;
+    scramble(journey % 5);
+    for (const k of ['earth', 'animals', 'machines']) poemOn.delete(k);
   }
   const pick = a => a[Math.floor(Math.random() * a.length)];
   const POEM_LINES = Object.values(POEMS).map(t => t.split('\n').map(l => l.trim()).filter(Boolean));
@@ -3273,12 +3335,30 @@
     }
     return out;
   }
+  // a few words, from a seed (for the titles)
+  function markovWords(seed, n, count) {
+    const M = letters(n);
+    let text = ' ' + seed;
+    for (let guard = 0; guard < 300; guard++) {
+      let k = n, opts;
+      while (k > 0 && !(opts = M[text.slice(-k)])) k--;
+      const c = opts ? pick(opts) : ' ';
+      if (c === ' ' && text.trim().split(/\s+/).length >= count) break;
+      if (c === ' ' && text.endsWith(' ')) continue;
+      text += c;
+    }
+    return text.trim().replace(/[.,;:!?—-]+$/, '') + '.';
+  }
   function markovPoem(key) {
     const own = POEMS[key].split('\n').map(l => l.trim()).filter(Boolean);
     const stage = journey % 5;
     if (stage === 0) return POEMS[key];                         // as written
-    const word = pick(own[0].split(/\s+/).filter(w => w !== '/'));   // (a word of its first line)
-    return letterLines(word, 5 - stage).join('\n');            // 4, 3, 2, then 1 letter
+    // seeded from its first line: a word (II), then a piece as long as the memory
+    const n = 5 - stage, line = own[0].replace(/\s*\/\s*/g, ' ');   // 4, 3, 2, then 1 letter
+    let seed;
+    if (stage === 1) seed = pick(own[0].split(/\s+/).filter(w => w !== '/'));
+    else { const i = Math.floor(Math.random() * Math.max(1, line.length - n + 1)); seed = line.slice(i, i + n); }
+    return letterLines(seed, n).join('\n');
   }
   function openPoem(key) {
     const text = markovPoem(key);
@@ -3296,9 +3376,11 @@
     const right = Math.min(64, panel.clientWidth * 0.06);
     const W = Math.max(60, panel.clientWidth / 2 - right - HERO * K * 0.75 - 16);
     verseEl.style.right = right + 'px';
+    verseEl.style.setProperty('--vr', right + 'px');
     verseEl.style.maxWidth = W + 'px';
-    // and down to just above the hero
-    const H = Math.max(40, panel.clientHeight / 2 - verseEl.offsetTop - HERO * K * 0.75 - 16);
+    // and all the way down that side (it's beside the hero, so never over it)
+    const topGap = verseEl.classList.contains('flip') ? parseFloat(getComputedStyle(verseEl).bottom) || 0 : verseEl.offsetTop;
+    const H = Math.max(40, panel.clientHeight - topGap - 16);
     const rows = lines.reduce((n, l) => n + (l ? 1.45 : 0.6), 0);
     verseEl.style.fontSize = Math.max(8, Math.min(100 * W / wide, H / rows)).toFixed(1) + 'px';
     const pieces = [];
@@ -3439,9 +3521,7 @@
     if (leftEarth) journeyOut = true;
     else if (journeyOut && mode === 'ground' && onGround) {
       journeyOut = false;
-      journey++;
-      scramble(journey % 5);
-      for (const k of ['earth', 'animals', 'machines']) poemOn.delete(k);
+      nextJourney();
     }
     poem('earth', true, true);
     poem('animals', mode === 'flap', true);
@@ -3449,8 +3529,9 @@
     const nearEarth = heroLayer >= 4 && !leftEarth || mode === 'orbit' || mode === 'drift' || onSatellite();
     poem('orbit', nearEarth);
     // landed: on whatever it landed on
-    for (const k of [...poemOn]) if (POEMS[k] && /^[A-Z]/.test(k) && !(mode === 'planet' && mount && mount.name === k)) poemOn.delete(k);
-    if (mode === 'planet' && mount && mount.name) poem(mount.name);
+    const onBody = mount && mount.name && (mode === 'planet' || (mode === 'ride' && mount.planetRide));
+    for (const k of [...poemOn]) if (POEMS[k] && /^[A-Z]/.test(k) && !(onBody && mount.name === k)) poemOn.delete(k);
+    if (onBody) poem(mount.name);
     const out = leftEarth && earth;
     const de = out ? Math.hypot(camX - earth.wx, heroY - earth.wyc) : 0;
     // once no satellite is in view any more (and again only after being back in Earth's orbit)
@@ -3472,8 +3553,9 @@
     flashA = Math.max(0, flashA - dt * 0.75);
     flashEl.style.opacity = flashA.toFixed(3);
     shake = shake < 0.3 ? 0 : shake * Math.exp(-5 * dt);
-    // (the last stage of the journeys: everything upside down)
-    const flip = journey % 5 === 4 ? 'rotate(180deg) ' : '';
+    // (the fourth journey: everything upside down, but for the texts)
+    const flip = journey % 5 === 3 ? 'rotate(180deg) ' : '';
+    verseEl.classList.toggle('flip', !!flip);
     hudEl.classList.toggle('flip', !!flip);                // (still at the top right)
     panel.style.transform = (flip + (shake ? `translate(${((Math.random() * 2 - 1) * shake).toFixed(1)}px, ${((Math.random() * 2 - 1) * shake).toFixed(1)}px)` : '')) || '';
     // the stars ease into the region's tint
@@ -3619,7 +3701,7 @@
   // nothing gets away (it's stronger than any thrust, at the top speed out there)
   const pullR = hole => hole.worm ? PULL_R : 2 * PULL_R;
   const irisEl = document.getElementById('iris');
-  const tunnelEl = document.getElementById('tunnel'), TUNNEL_TIME = 3;
+  const tunnelEl = document.getElementById('tunnel'), TUNNEL_TIME = 3, EARTH_GONE_TIME = 1;
   let hole = null, nextHole = 0;
   // the ones the hero has come across stay where they are (from the Sun), to
   // be found again; the nearest few are marked at the edges and on the map
@@ -3702,7 +3784,7 @@
           nextHole = now + 10000 + Math.random() * 15000;
         } else if (d < TRAP_R) {
           setShields(0);
-          if (mount) dismount(now);
+          if (mount && !mount.globe) dismount(now);         // (on the Earth, the hero stays on it: they fall in together)
           const ex = camX - hole.wx, ey = heroY - hole.wy;
           hole.t = 0;
           hole.r0 = Math.hypot(ex, ey);
@@ -3784,43 +3866,28 @@
     }
     const top = inVoid() ? VOID_SPEED : MAX_SPEED, v = Math.hypot(e.vx, e.vy);
     if (v > top) { e.vx *= top / v; e.vy *= top / v; }
-    // running into things
+    // running into things: in the bubble, they come apart (the Sun can't be hit)
+    const BR = earth.size * EARTH_BALL * 1.25;
     for (const b of bodies) {
-      if (b === earth || b.name === 'Sun' || b.def.moon) continue;
-      const dx = b.wx - earth.wx, dy = b.wyc - earth.wyc, d = Math.hypot(dx, dy) || 1;
-      const hit = (earth.size + b.size) * 0.38 / K;
-      if (d > hit * 1.3) { b.globeHit = false; continue; }
-      if (d > hit || b.globeHit) continue;
-      b.globeHit = true;
-      if (!b.def.comet && !b.def.probe) poem(b.name);       // a planet: its text
-      const nx = dx / d, ny = dy / d;
-      const closing = (earth.ownVx - (b.ownVx || 0)) * nx + (earth.ownVy - (b.ownVy || 0)) * ny;
-      const kick = Math.max(400, closing * 1.6);
-      if (b.def.probe) { b.offVx = (b.offVx || 0) + nx * kick; b.offVy = (b.offVy || 0) + ny * kick; }
-      else {
-        if (!b.free || !b.free.gm) {
-          const bx = b.wx - SOL.x, by = b.wyc - SOL.y, bv2 = (b.ownVx || 0) ** 2 + (b.ownVy || 0) ** 2;
-          b.free = { x: bx, y: by, vx: (b.free ? b.free.vx : b.ownVx) || 0, vy: (b.free ? b.free.vy : b.ownVy) || 0,
-                     gm: (bv2 || ovr2()) * Math.hypot(bx, by) };
-          b.displaced = true;
-        }
-        b.free.vx += nx * kick; b.free.vy += ny * kick;
-      }
-      e.vx -= nx * kick * 0.3; e.vy -= ny * kick * 0.3;     // (the Earth recoils a little)
+      if (b === earth || b.name === 'Sun' || b.gone) continue;
+      const d = Math.hypot(b.wx - earth.wx, b.wyc - earth.wyc);
+      if (d > (BR + b.size * 0.38) / K) continue;
+      b.gone = b.globeHit = true;
+      if (!b.def.comet && !b.def.probe) poem(b.name);       // a planet or moon: its text
+      if (b.inView) disintegrate(b.el, b.x + b.size * 0.55, b.y + b.size * 0.5, b.size);
+      b.el.style.display = 'none';
+      b.mark.style.display = 'none';
       shake = Math.max(shake, 12);
     }
-    // smaller things just bounce off
-    const { w, h } = panelSize(), R = earth.size * 0.38;
-    for (const c of clouds) {
+    const { w, h } = panelSize();
+    for (let i = clouds.length - 1; i >= 0; i--) {
+      const c = clouds[i];
       if (c.fixed || c.kind !== 'flier') continue;
-      const dx = c.x + c.size * 0.55 - w / 2, dy = c.y + c.size * 0.5 - h / 2, d = Math.hypot(dx, dy) || 1;
-      if (d > R + c.size * 0.38) continue;
-      const nx = dx / d, ny = dy / d, closing = (e.vx - c.ownVx) * nx + (e.vy - c.ownVy) * ny;
-      if (closing <= 0 && d > R * 0.5) continue;
-      const kick = Math.max(300, closing * 2);
-      c.ownVx += nx * kick; c.ownVy += ny * kick;
-      if (c.orbit) c.orbit = null;
-      c.face = faceTransform(c);
+      const dx = c.x + c.size * 0.55 - w / 2, dy = c.y + c.size * 0.5 - h / 2;
+      if (Math.hypot(dx, dy) > BR + c.size * 0.38) continue;
+      disintegrate(c.el, dx + w / 2, dy + h / 2, c.size);
+      c.el.remove();
+      clouds.splice(i, 1);
     }
   }
   const ovr2 = () => { const [x, y] = orbitVelocity(earth); return x * x + y * y; };
@@ -3843,13 +3910,17 @@
   let deep = null;       // x, y: the hero from Earth's centre, as seen; turn: how far the planet is turned
   function enterCore() {
     if (globeTrip) {
-      // back to the beginning: everything on its own orbit again
+      // back to the beginning, Part I: everything whole, on its own orbit again
       globeTrip = false;
-      for (const b of bodies) if (b.displaced || b === earth) {
-        b.free = null; b.displaced = false; b.shrink = undefined;
-        b.offX = b.offY = 0; b.offVx = b.offVy = undefined; b.globeHit = false;
+      if (mount) { if (mount.src) mount.src.mounted = false; mount = mountEl = null; faceEl.style.fontSize = ''; }
+      for (const b of bodies) {
+        if (b.displaced || b === earth) { b.free = null; b.displaced = false; }
+        b.shrink = undefined; b.gone = false; b.globeHit = false;
+        b.offX = b.offY = 0; b.offVx = b.offVy = undefined;
       }
       moveSystem(0);
+      nextJourney();
+      journeyOut = false;                                  // (it is already)
     }
     for (let i = clouds.length - 1; i >= 0; i--) {
       if (!clouds[i].fixed) { clouds[i].el.remove(); clouds.splice(i, 1); }
@@ -4025,8 +4096,9 @@
     const ahead = 120 + Math.hypot(vx, vy) * K * 0.1;          // (in time to catch a fast hero)
     for (const m of moons) {
       const ex = (m.wx - camX) * K, ey = (m.wyc - heroY) * K;
-      const near = inSpace && Math.abs(ex) < w / 2 + ahead && Math.abs(ey) < h / 2 + ahead;
+      const near = inSpace && Math.abs(ex) < w / 2 + ahead && Math.abs(ey) < h / 2 + ahead && !m.parent.gone;
       let c = m.c;
+      if (m.parent.gone && c && !c.mounted && c.el.style.display !== 'none') disintegrate(c.el, c.x + c.size * 0.55, c.y + c.size * 0.5, c.size);
       if (!near && c && !c.mounted) {
         c.el.remove();
         const i = clouds.indexOf(c);
@@ -4083,6 +4155,7 @@
     });
   }
   function shown(c) {
+    if (c.gone) return false;
     if (c.name === 'Sun' || c.def.probe) return true;
     return c.def.comet ? show.comets : c.def.moon ? show.moons : show.planets;
   }
@@ -4286,6 +4359,11 @@
       }
       return flyTo(T || 'out');
     }
+    // riding a planet (journeys III and IV): off again after a while
+    if (mode === 'ride' && mount && mount.planetRide) {
+      if (now - (mount.since || now) > (auto.list ? 3500 : 1000)) dismount(now);
+      return IDLE;
+    }
     // on (or riding) an asteroid or comet: steer it through the field; out of
     // the field, back into its ship (if it came with one)
     const rock = onRock() || (mode === 'ride' && mount && (mount.emoji === METEOR || (mount.src && mount.src.def && (mount.src.def.comet || mount.src.def.probe))));
@@ -4477,7 +4555,7 @@
     const icon = (c, x, y, size) => {
       const im = PORTRAITS[c.name] && (mapImg[c.name] || (mapImg[c.name] = Object.assign(new Image(), { src: portrait(c.name) })));
       if (im) { if (im.complete) g.drawImage(im, x - size / 2, y - size / 2, size, size); }
-      else emoji(c.el.textContent, x, y, size);
+      else emoji(c.kind === 'home' ? earthNow() : c.el.textContent, x, y, size);
     };
     const you = (x, y, size) => {
       g.save();
@@ -4551,7 +4629,7 @@
     // hidden under the planet, so they're spread out (more as you zoom in),
     // each in its true direction. Their names are on the close-up only.
     if (show.moons) for (const q of bodies) {
-      if (!q.moons) continue;
+      if (!q.moons || q.gone) continue;
       const [px, py] = XY(q), reach = Math.max(...q.moons.map(m => m.a));
       const inner = (MAP_SIZE[q.name] || 13) * u / 2, span = (10 + 5 * (mapZoom - 1)) * u;
       const ring = m => inner + span * Math.sqrt(m.a / reach);
@@ -4560,6 +4638,7 @@
         for (const m of q.moons) { g.beginPath(); g.arc(px, py, ring(m), 0, 7); g.stroke(); }
       }
       for (const m of q.moons) {
+        if (m.gone) continue;
         const a = Math.atan2(m.wyc - q.wyc, m.wx - q.wx), r = ring(m);
         moonDot(px + r * Math.cos(a), py + r * Math.sin(a), (m.main || m.def ? 1.9 : 1.2) * u);
       }
@@ -4574,11 +4653,15 @@
     // the nearest black holes and wormholes come across
     for (const k of nearestHoles(hx, hy)) emoji(HOLE_ICON[k.worm], ...from(k.sx, k.sy), 13 * u);
     if (!lost) you(...from(hx - SOL.x, hy - SOL.y), 15 * u);
-    // which time round this is, in roman numerals, in the top left corner
+    // which journey this is (in roman numerals) and its title, in the top left corner
     g.font = `bold ${20 * u}px ui-monospace, Menlo, Consolas, "Courier New", monospace`;
     g.textAlign = 'left'; g.textBaseline = 'top';
     g.fillStyle = '#ffd400';
-    g.fillText(roman(journey + 1), 14, 12);
+    {
+      const part = `Part ${roman(journey + 1)}: ${journeyTitle}`, wide = g.measureText(part).width;
+      if (wide > w - 28) g.font = `bold ${20 * u * (w - 28) / wide}px ui-monospace, Menlo, Consolas, "Courier New", monospace`;
+      g.fillText(part, 14, 12);
+    }
     // the region of space (below the buttons)
     if (show.regions || lost) {
       const text = lost ? 'RECALIBRATING' : whereabouts();
@@ -4863,17 +4946,20 @@
       // (once the view has closed, the hero spins away to nothing: in the dark
       // for a black hole, in the light for a wormhole; then the view opens on
       // the centre of the Earth)
-      const tunnel = TUNNEL_TIME;
+      const tunnel = globeTrip ? EARTH_GONE_TIME : TUNNEL_TIME;
       if (hole.t >= FALL_TIME + IRIS_TIME && !tunnelEl.classList.contains('on')) {
         tunnelEl.classList.toggle('worm', hole.worm);
+        tunnelEl.classList.toggle('earth', globeTrip);         // (the Earth's going: from Leo's Emojiscope)
+        if (globeTrip) tunnelEl.querySelector('.te .e2').innerHTML = earthHTML();
         tunnelEl.classList.add('on');
       }
       if (hole.t >= FALL_TIME + IRIS_TIME + tunnel) {
         iris = 0;
         tunnelEl.classList.remove('on');
-        // black hole or wormhole: to the Earth's core (at the last stage, the
-        // first time, onto the Earth itself)
-        if (journey % 5 === 4 && !globeTrip) enterGlobe(); else enterCore();
+        tunnelEl.classList.remove('earth');
+        // black hole or wormhole: to the Earth's core (at the end of journey
+        // IV, onto the Earth itself, for journey V)
+        if (journey % 5 === 3 && !globeTrip) { nextJourney(); enterGlobe(); } else enterCore();
       }
     } else if (mode === 'dig') {
       // the 🛜 lights a cone the way it's headed, for a second; then 3 s to the next
@@ -5089,6 +5175,35 @@
 
       // something just left: touchable again once the hero is clear of it
       if (c.apart && Math.hypot(c.x + c.size * 0.55 - w / 2, c.y + c.size * 0.5 - h / 2) > heroR + c.size * 0.38 + 30 * K) c.apart = false;
+      // riding a planet: things bounce off it, every which way
+      if (mode === 'ride' && mount && mount.planetRide && c.kind === 'flier' && !(c.ignoreUntil > now)) {
+        const pr = mount.src.size * (mount.ball || 0.42);
+        const dx = c.x + c.size * 0.55 - w / 2 - mount.ox, dy = c.y + c.size * 0.5 - h / 2 - mount.oy;
+        if (Math.hypot(dx, dy) < pr + c.size * 0.38) {
+          const a = Math.atan2(dy, dx) + (Math.random() * 2 - 1) * 1.1, sp = Math.max(400, Math.hypot(c.ownVx, c.ownVy) * 1.5);
+          c.ownVx = (mount.src.ownVx || 0) + Math.cos(a) * sp;
+          c.ownVy = (mount.src.ownVy || 0) + Math.sin(a) * sp;
+          if (c.orbit) c.orbit = null;
+          c.face = faceTransform(c);
+          c.ignoreUntil = now + 800;
+          continue;
+        }
+      }
+      // a full force field (five): what it touches comes apart
+      if (shields >= BULLET && c.kind === 'flier' && !c.apart && !(c.ignoreUntil > now) &&
+          mode !== 'hole' && mode !== 'dig' && mode !== 'landing' && mode !== 'planet' &&
+          !(c.el.textContent === '🛸' && ufoVisibility(c, now) < 0.5)) {
+        const dx = c.x + c.size * 0.55 - w / 2, dy = c.y + c.size * 0.5 - h / 2;
+        if (Math.hypot(dx, dy) < heroR * 1.6 + c.size * 0.38) {
+          disintegrate(c.el, dx + w / 2, dy + h / 2, c.size);
+          if (tracked === c) tracked = null;
+          if (leftBehind === c) leftBehind = null;
+          if (orbitSat === c) orbitSat = null;
+          c.el.remove();
+          clouds.splice(i, 1);
+          continue;
+        }
+      }
       // Collision with the hero (clouds and stars don't count; a vanished
       // UFO can't be hit)
       const shipRide = mode === 'ride' && !!mount && SHIPS.has(mount.emoji);
@@ -5142,6 +5257,14 @@
             mountOn(c, 'ride');
             clouds.splice(i, 1);
             if (more) setShields(shields + 1);
+            continue;
+          } else if (planetRides() && c.kind === 'body' && c.def && ORBITS[c.name] && !c.def.comet && c.name !== 'Sun') {
+            // (journeys III and IV) a planet is ridden like a comet
+            if (mount) dismount(now);
+            rideBurst = null;
+            mountOn(c, 'ride');
+            mount.planetRide = true;
+            mount.since = now;
             continue;
           } else if (c.kind === 'body' || c.kind === 'home' || landOn) {
             // landing: orbit it a while, shrinking, then touch down on top
@@ -5380,7 +5503,17 @@
       pointerEl.style.transform = `translate(-50%, -50%) translate(${(ax + Math.cos(a) * r).toFixed(1)}px, ${(ay + Math.sin(a) * r).toFixed(1)}px) ` +
                                   `rotate(${(rocketH - spin + 90).toFixed(1)}deg)`;
     }
-    if (shields) {
+    // the last journey: an alien bubble round the Earth itself, close to its
+    // outline, that nothing wears away (it goes into the hole with it)
+    const globeBubble = globeTrip && earth && ((mode === 'planet' && mount && mount.globe) || mode === 'hole');
+    if (globeBubble) {
+      const ms = mount && mount.globe ? mount.src.size : earth.size;
+      const gx = mount && mount.globe ? mount.ox - mount.fx : 0, gy = mount && mount.globe ? mount.oy - mount.fy : 0;
+      fieldEl.style.display = 'block';
+      drawShield(now, gx, gy, ms * EARTH_BALL, 0, 0, null, true, true);
+    } else if (wasGlobeBubble) fieldEl.style.display = shields ? 'block' : 'none';
+    wasGlobeBubble = globeBubble;
+    if (shields && !globeBubble) {
       // round the ship and its rider (or the hero alone)
       const bw = hero.offsetWidth / 2, bh = hero.offsetHeight / 2, fr = HERO * K * heroScale * 0.5;
       let cx = 0, cy = 0, R = HERO * K * 0.75;
