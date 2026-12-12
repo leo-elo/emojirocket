@@ -4612,7 +4612,7 @@
     const d = sunDist();
     const name = d > VOID ? 'Deep interstellar space'
       : REGIONS.find(q => d < q[0])[1] || (d < 1.45 ? 'Inner solar system' : 'Outer solar system');
-    if (mount && mount.src && !mount.globe) return `${mode === 'ride' ? 'Riding' : 'At'} ${mount.name}`;   // (one place at a time: the nearest thing, or else the region)
+    if (mount && mount.src && !mount.globe) return mode === 'ride' ? name : `At ${mount.name}`;   // (riding something: just the region)
     let close = null, best = 4000;
     for (const c of bodies) {
       if (c.gone || (globeTrip && c === earth)) continue;      // (part V: not near the Earth it's on)
@@ -5123,7 +5123,18 @@
         }
       }
       if (mode === 'ride' && onGround && mount.vy > 0) mount.vy = -mount.vy;  // bounces off the ground
-      if (mount.src) { mount.vx = mount.src.ownVx; mount.vy = mount.src.ownVy; }   // goes round with it
+      // goes round with it (its speed is in the solar system's time, which runs
+      // faster with time dilation: so as much faster here, or it slips away)
+      if (mount.src) { mount.vx = mount.src.ownVx * dilation; mount.vy = mount.src.ownVy * dilation; }
+      // riding it (or the Earth, in part V): kept where it got on (whatever
+      // slips, it's pulled back), so that the map shows them together
+      if (mount.src && (mode === 'ride' || mount.globe) && dt > 0) {
+        const s = mount.src;
+        if (!mount.rel) mount.rel = [camX - s.wx, heroY - s.wyc];
+        const k = Math.min(1, 6 * dt) / dt;
+        mount.vx += (s.wx + mount.rel[0] - camX) * k;
+        mount.vy += (s.wyc + mount.rel[1] - heroY) * k;
+      }
       vx = mount.vx;
       vy = mount.vy;
       if (mode !== 'ride') {
