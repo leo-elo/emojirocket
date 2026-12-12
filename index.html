@@ -3344,7 +3344,7 @@
   }
   // the next part: its title, its ways of flying, and its first texts again
   function nextPart() {
-    part++;
+    part = (part + 1) % 5;                     // (after Part V, Part I again)
     scramble(part % 5);
     for (const k of ['earth', 'animals', 'machines']) poemOn.delete(k);
   }
@@ -4612,14 +4612,14 @@
     const d = sunDist();
     const name = d > VOID ? 'Deep interstellar space'
       : REGIONS.find(q => d < q[0])[1] || (d < 1.45 ? 'Inner solar system' : 'Outer solar system');
-    if (mount && mount.src && !mount.globe) return `${name} · ${mode === 'ride' ? 'riding' : 'at'} ${mount.name}`;
+    if (mount && mount.src && !mount.globe) return `${mode === 'ride' ? 'Riding' : 'At'} ${mount.name}`;   // (one place at a time: the nearest thing, or else the region)
     let close = null, best = 4000;
     for (const c of bodies) {
       if (c.gone || (globeTrip && c === earth)) continue;      // (part V: not near the Earth it's on)
       const gap = Math.hypot(c.wx - camX, c.wyc - heroY);
       if (gap < best) { best = gap; close = c; }
     }
-    return close ? `${name} · near ${close.name}` : name;
+    return close ? `Near ${close.name}` : name;
   }
 
   function roman(n) {
